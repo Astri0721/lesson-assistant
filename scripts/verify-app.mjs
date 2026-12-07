@@ -29,9 +29,10 @@ const PROFILE_PATCH = 'C:\\Users\\13914\\.dsh\\profiles\\web\\cordis.patch.yml'
 const CONTROL = join(ROOT, '.state', 'app-control.json')
 const ENGINE = join(ROOT, '.state', 'engine.json')
 const CORE = join(ROOT, 'shared', 'notes-core.mjs')
-const PANEL_SERVER = join(ROOT, 'web', 'server.mjs')
-const PANEL_HTML = join(ROOT, 'web', 'public', 'index.html')
-const LAUNCHER = join(ROOT, 'web', 'launch.vbs')
+const PANEL_SERVER = join(ROOT, 'backend', 'lesson-assistant', 'dist', 'main.js')
+const PANEL_HTML = join(ROOT, 'frontend', 'lesson-assistant', 'dist', 'index.html')
+const LAUNCHER = join(ROOT, 'scripts', 'launch.vbs')
+const FE_RENDERER = join(ROOT, 'frontend', 'lesson-assistant', 'src', 'utils', 'md.ts')
 const SHORTCUT = join(process.env.USERPROFILE || '', 'Desktop', '课程助手.lnk')
 const PANEL_URL = 'http://127.0.0.1:43130'
 const BILI_CORE = join(ROOT, 'shared', 'bili.mjs')
@@ -95,8 +96,8 @@ async function main() {
     ['笔记中心', NOTES],
     ['桥接插件', PLUGIN],
     ['应用 README', join(ROOT, 'README.md')],
-    ['面板服务', PANEL_SERVER],
-    ['面板页面', PANEL_HTML],
+    ['后端入口 dist/main.js', PANEL_SERVER],
+    ['前端产物 dist/index.html', PANEL_HTML],
     ['启动器 launch.vbs', LAUNCHER],
     ['笔记核心 notes-core', CORE],
     ['B站对接 bili.mjs', BILI_CORE],
@@ -245,7 +246,7 @@ async function main() {
     if (data.ok) ok('面板在线：' + PANEL_URL)
     else warn('面板返回异常：' + JSON.stringify(data))
   } catch {
-    warn('面板未运行（双击桌面「课程助手」，或 node web/server.mjs 启动）')
+    warn('面板未运行（双击桌面「课程助手」，或运行 scripts\launch.vbs 启动）')
   }
   if (existsSync(SHORTCUT)) ok('桌面快捷方式：' + SHORTCUT)
   else warn('桌面快捷方式不存在：' + SHORTCUT)
@@ -351,12 +352,12 @@ async function main() {
     if (same) ok('md2docx.py 安装副本与 patches 版一致（表格/高亮/公式渲染已就位）')
     else warn('md2docx.py 安装副本与 patches 版不一致 → 运行 node scripts/apply-patches.mjs')
   }
-  if (existsSync(PANEL_HTML)) {
-    const html = readFileSync(PANEL_HTML, 'utf8')
-    const renderMarkers = ['<mark>', 'math-block', '<table>', '.replace(/==([^=\\n]+)==/g']
-    const missing = renderMarkers.filter((m) => html.indexOf(m) === -1)
-    if (missing.length === 0) ok('面板预览渲染器支持表格/高亮/公式')
-    else warn('面板渲染器缺：' + missing.join('、'))
+  if (existsSync(FE_RENDERER)) {
+    const renderer = readFileSync(FE_RENDERER, 'utf8')
+    const renderMarkers = ['<mark>', 'math-block', '<table>', '==(']
+    const missing = renderMarkers.filter((m) => renderer.indexOf(m) === -1)
+    if (missing.length === 0) ok('前端预览渲染器支持表格/高亮/公式')
+    else warn('前端渲染器缺：' + missing.join('、'))
   }
   section('10. 高亮归一化（==🟡️== 成对修复）')
   const HIGHLIGHT = join(ROOT, 'shared', 'highlight.mjs')

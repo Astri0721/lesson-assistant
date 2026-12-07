@@ -83,7 +83,9 @@ backend/lesson-assistant/src/
 | 24866f5 | ③ notes 域（9 单测） | ✅ |
 | 187272d | ④ import 域（12 单测） | ✅ |
 | 6ca0ded | ⑤ logs+origin 校验（8 单测） | ✅ |
-| — | ⑥ main 静态托管+launch.vbs 切换+web/ 归档 legacy/ | ⬜ 阶段3 |
+| （frontend/main+plugins） | 前端 naive-ui 按需引入（Q4=B，chunk 1.45MB→724.7KB） | ✅ 阶段3 |
+| （backend/main+paths） | ⑥ main 静态托管 frontend/dist+SPA 回退；前台脚本路径迁 scripts/ | ✅ 阶段3 |
+| （ops+docs） | ⑥ launch.vbs 重写指向 dist\main.js、停旧面板、web/ git mv 归档 legacy/、桌面快捷方式重建、verify-app 与全部文档更新 | ✅ 阶段3 |
 
 - 阶段2 全绿：pnpm build 通过、35 单测、lint 0/0、e2e 通过、43132 实机 smoke（/api/state、/api/logs 200 行、/api/notes 真实 id 命中与 404、/api/import/resolve BV1TD4y137mP?p=2 → 64 集 defaultSelected=[2]、跨站 origin 403「拒绝跨站写入」）。
 

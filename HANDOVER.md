@@ -18,23 +18,24 @@
 E:\课程助手\
 ├─ frontend\lesson-assistant\     ←【新】Vue3 + TS + naive-ui + pinia 前端（已迁移完成）
 │  ├─ src\{App.vue, main.ts, styles.css, types.ts, api.ts}
+│  ├─ src\plugins\naive.ts     naive-ui 按需注册（35 个组件，Q4=B）
 │  ├─ src\stores\app.ts           pinia：快照/笔记选择/导入状态，SSE 驱动
 │  ├─ src\utils\md.ts             Markdown 渲染（表格/🟡️高亮/LaTeX/列表/围栏）
 │  ├─ src\views\{Overview,Poll,Summary,Notes,Import,Settings}View.vue
-│  └─ dist\                       生产构建产物（已构建通过）
+│  └─ dist\                       生产构建产物（按需引入后 724.7KB，gzip 209.8KB）
 ├─ backend\lesson-assistant\      ←【新】用户 nest 脚手架（NestJS 12，唯一标准，见 §6）
-│  ├─ src\{main,app.module,app.controller,app.service}.ts   脚手架样例（待改造为面板 API）
+│  ├─ src\{main,app.module}.ts     main.ts 静态托管 dist + SPA 回退；app.module 装配 state/notes/import/logs/origin 五域
 │  ├─ test\app.e2e-spec.ts        e2e（vitest）
 │  ├─ nest-cli.json / AGENTS.md / tsconfig.json（ESM nodenext、严格 TS、vitest、oxlint/prettier）
 │  └─ 依赖已安装（node_modules ✓，@nestjs/* ^12）
-├─ web\                            ←【旧】零依赖 Node 面板（server.mjs + public/index.html），仍在线，后端验收后退役
+├─ legacy\web\                     ←【归档】旧零依赖面板（server.mjs + public/index.html，2026-12-07 退役归档）
 ├─ plugin\dsh-course-notes\       ←【引擎侧】桥接插件 0.3.4（DSH host 插件）
 ├─ shared\                         ← 共用模块（纯 ESM 零依赖，前后端都 import）
 │  ├─ notes-core.mjs              笔记分块/重建/改学科/台账/docx 重生成
 │  ├─ bili.mjs                    B站链接解析/合辑·分P 枚举/单集抓取（按各自 cid）
 │  └─ highlight.mjs               ==🟡️高亮== 行级归一化
 ├─ patches\md2docx.py             Markdown→Word（表格/黄高亮/等宽公式）
-├─ scripts\                       apply-patches.mjs / verify-app.mjs / test-*.mjs
+├─ scripts\                       apply-patches.mjs / verify-app.mjs / test-*.mjs / launch.vbs（启动器）/ poll-fg.ps1（前台探测）
 ├─ docs\面板API.md                面板 API 与文件契约
 └─ 知识地图\ / 笔记中心\ / .state\   运行数据
 ```
@@ -44,13 +45,13 @@ E:\课程助手\
 | 项 | 状态 | 说明 |
 | --- | --- | --- |
 | 前端（naive-ui） | ✅ 已完成 | 六页签全实现；vue-tsc 通过；vite build 产出 dist |
-| 后端（NestJS） | ✅ 阶段2 完成（notes/import/logs+origin） | commits 24866f5(notes) 187272d(import) 6ca0ded(logs+origin)；35 单测全绿、lint 0/0、e2e 过；43132 实机 smoke 全过（state/logs/notes GET/import resolve 真实解析/origin 403）。剩阶段3：静态托管 frontend/dist + launch.vbs 切换 + web/ 归档 legacy/ |
-| 前端 naive-ui 按需 | ⬜ 待做（Q4=B） | 用户选定按需引入，切换生产构建前重构 |
+| 后端（NestJS） | ✅ 阶段3 完成（切换上线） | 静态托管+SPA 回退+launch.vbs 切换+归档全交付；43130 实机验收全过（见 README 验收记录「阶段3」） |
+| 前端 naive-ui 按需 | ✅ 已完成（Q4=B） | plugins/naive.ts 显式注册 35 组件；chunk 1.45MB → 724.7KB（gzip 209.8KB） |
 | 插件恢复 | ✅ 全部恢复 | 三插件重装完毕+补丁重放；重启后验证全绿（桥接心跳、coursemap 10 学科、sessionEnabled=true） |
 | git | ✅ 6 个 commit | .gitignore/去跟踪、docs、后端阶段1、notes、import、logs+origin；remote 存在但 **push 禁止** |
-| 旧面板 web/ | 🟢 仍在运行 | 43130 继续服务，NestJS 验收通过后再切换 |
+| 旧面板 web/ | ✅ 已归档 | 旧进程（node web\server.mjs）已停；web/ 全部 git mv 到 legacy/web/；launch.vbs/poll-fg.ps1 迁到 scripts/ |
 | 引擎侧 | ✅ 逻辑在库 | 桥接 0.3.4 源码、coursemap 补丁（apply-patches）、md2docx 均在仓库内，重装后可一键重放 |
-| 桌面快捷方式 | 🟢 暂指向旧面板 | 后端切换后更新 launch.vbs（§7） |
+| 桌面快捷方式 | ✅ 指向新后端 | 「课程助手」→ scripts\launch.vbs（探 /api/health → 隐藏拉起 node backend\lesson-assistant\dist\main.js） |
 
 ## 4. 用户给的关键约定
 
@@ -84,8 +85,8 @@ E:\课程助手\
 3. ✅ controllers：app（/api/state、/api/control、/api/engine/start、/api/foreground、@Sse('/api/events')）+ notes（/api/notes/:id）+ import（/api/import/resolve|start|cancel）+ logs（/api/logs）。
 4. ✅ POST Origin 校验（127.0.0.1/localhost，OriginGuard）。
 5. ✅ 测试：35 个单测（state 6 + notes 9 + import 12 + origin 5 + tailText 3）+ e2e；lint 0 警告 0 错误。
-6. ⬜ pnpm build && pnpm start:prod → 43130 出 naive-ui 控制台 → 按 T 系列验收。
-7. ⬜ 切换：更新 web/launch.vbs 指向新后端 → 重启面板 → 桌面快捷方式不变。
+6. ✅ 43130 出 naive-ui 控制台（2026-12-07 实测：/ 与 /overview 都回退 index.html、assets 200、/api/state 17.8KB、/api/foreground、logs 200 行、import resolve 64 集 defaultSelected=[2]、跨站 origin 403）。
+7. ✅ 切换完成：scripts/launch.vbs 指向 node backend\lesson-assistant\dist\main.js（node 不在 PATH 回落 D:\Nodejs 2026\node.exe）；旧面板 pid 14776 已停；桌面快捷方式重建指向 scripts\launch.vbs。
 8. ✅ web/ 退役方式已定（Q2=A）：归档 legacy/ 保留。
 
 ## 7. 关键机制速查
@@ -98,6 +99,7 @@ E:\课程助手\
 | 批量导入 | import-job.json（面板写）→ 桥接串行执行 → import-status.json；两次分类判 false 也按「未分类」导入，永不丢课 |
 | 改笔记串行化 | 写前 enabled=false 等 applied 生效（≤12s）→ 写 → 恢复 |
 | Word 转换 | patches/md2docx.py，python 运行时读取，改完立即生效 |
+| 生产托管 | main.ts：useStaticAssets(frontend/dist) + 非 /api 的 GET 回退 index.html；launch.vbs 探 /api/health，没起就隐藏拉起 dist\main.js |
 | 分块规则 | 以 `## 标题` 开头 + 空行 `---` 分隔；改动要同步 shared 与插件两侧 |
 
 ## 8. 踩过的坑（接手必读）

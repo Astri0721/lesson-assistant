@@ -117,7 +117,7 @@ E:\课程助手\
 
 ## 控制台（前端页面，重点）
 
-**打开方式**：双击桌面 **「课程助手」** 快捷方式（不启动 DSH 也能进）；或手动 `node web\server.mjs`；地址 `http://127.0.0.1:43130`。
+**打开方式**：双击桌面 **「课程助手」** 快捷方式（不启动 DSH 也能进）；或手动 `cd backend\lesson-assistant && node dist\main.js`；地址 `http://127.0.0.1:43130`（同一端口托管前端页面与 API）。
 面板只监听 `127.0.0.1`，无账号、无外网暴露；POST 会拒绝跨站来源。
 
 **五个页签**
@@ -246,12 +246,24 @@ node scripts\verify-app.mjs
 | 只有标题级总结、没有弹幕/评论 | B 站搜索反查没匹配到视频（相似度 < 0.5）或抓取失败 → 看 `poll.log` 的 `bili fetch` 行，属静默降级 |
 | 队列堆积 | `maxDeliverPerPoll=1` + `pollMs=8000`：一次连看很多课会排队慢慢交付；可调大或手动 `course_notes_deliver` |
 | 改了插件代码不生效 | host 插件有模块缓存：`node_modules\dsh-course-notes` 是 pnpm 的硬链接**副本**（不是符号链接），改工作区源码后必须 `dsh plugin --profile web add "file:..."` 重装 + 重启 DSH |
-| 面板打不开 | 端口被占用（用 `node web\server.mjs --port 43140` 换端口）或服务没起（看是否 `node` 在 PATH；launch.vbs 会尝试 `D:\Nodejs 2026\node.exe`） |
+| 面板打不开 | 端口被占用（`cd backend\lesson-assistant` 后 `PORT=43140 node dist\main.js` 换端口）或服务没起（看是否 `node` 在 PATH；scripts\launch.vbs 会尝试 `D:\Nodejs 2026\node.exe`） |
 | 开关点了没反应 | 面板 `设置/日志 → engine.json` 看有无心跳：没有心跳 = 桥接插件没加载（需重启 DSH），此时设置只会写进控制文件 |
 | 改了笔记但 Word 没变 | 面板「设置」里 python/md2docx 是否探测到；Word 被打开占用也会失败，Markdown 已经改好 |
 | 状态条一直「引擎已启动，等待桥接心跳…」 | DSH 在跑但桥接没上报：检查 `plugin\dsh-course-notes` 是否已装进 profile（`dsh plugin --profile web add file:…`）并重启过 |
 | 批量导入一直「已排队，等待引擎领取」 | 桥接插件还是旧版（无导入执行器）：重装 + 重启 DSH；或引擎没开 |
 | 批量导入某集失败 | 「任务进度」里有逐集原因；常见是 B 站接口限流（等一会重试）或该集需要登录 |
+
+### 阶段3 切换验收（2026-12-07，Nest 后端上线 43130 后实测）
+
+| 验收项 | 结果 | 证据 |
+| --- | --- | --- |
+| 前端按需引入构建 | ✅ | chunk 1.45MB → 724.7KB（gzip 209.8KB），vue-tsc 通过 |
+| 后端静态托管 | ✅ | `/` 与 `/overview` 都回 `index.html`（title 课程助手控制台），assets 200 |
+| 43130 切换 | ✅ | 停旧面板（node web\server.mjs）→ scripts\launch.vbs 隐藏拉起 `backend\lesson-assistant\dist\main.js`，/api/health 200 |
+| API 回归 | ✅ | /api/state（10 学科、ledger 68）、/api/logs 200 行、/api/foreground、/api/import/resolve BV1TD4y137mP?p=2 → 64 集 defaultSelected=[2] |
+| 跨站防护 | ✅ | POST /api/control 带 Origin http://evil.example.com → 403 |
+| 旧面板归档 | ✅ | web/ 全部 git mv 到 legacy/web/；launch.vbs/poll-fg.ps1 迁到 scripts/ |
+| 自检 | ✅ | `node scripts\verify-app.mjs` → 失败 0 / 警告 0 |
 
 ## 已知限制
 

@@ -1,12 +1,13 @@
-' 课程助手 · 启动器（无窗口拉起面板服务 + 打开浏览器）
-' 由桌面快捷方式「课程助手」调用；也可以直接双击运行。
+' Course Assistant launcher (hidden start of Nest backend + open browser)
+' Called by desktop shortcut "Course Assistant"; can also be double-clicked.
 Option Explicit
 
-Dim fso, shell, root, url, nodeExe, i
+Dim fso, shell, root, backendDir, url, nodeExe, i
 Set fso = CreateObject("Scripting.FileSystemObject")
 Set shell = CreateObject("WScript.Shell")
 
 root = fso.GetParentFolderName(fso.GetParentFolderName(WScript.ScriptFullName))
+backendDir = root & "\backend\lesson-assistant"
 url = "http://127.0.0.1:43130/"
 
 If Not ServerAlive(url & "api/health") Then
@@ -15,8 +16,8 @@ If Not ServerAlive(url & "api/health") Then
   Else
     nodeExe = "node"
   End If
-  shell.CurrentDirectory = root
-  shell.Run """" & nodeExe & """ web\server.mjs --no-open", 0, False
+  shell.CurrentDirectory = backendDir
+  shell.Run """" & nodeExe & """ dist\main.js", 0, False
   For i = 1 To 50
     WScript.Sleep 200
     If ServerAlive(url & "api/health") Then Exit For

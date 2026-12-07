@@ -1,6 +1,6 @@
 # 课程助手控制台 · 接口与文件契约
 
-> 面板 = `web/server.mjs`（零依赖 Node 服务，仅监听 127.0.0.1:43130）+ `web/public/index.html`（单页）。
+> 面板 = `backend/lesson-assistant`（NestJS 12，仅监听 127.0.0.1:43130，同时静态托管 `frontend/dist`）。旧实现已归档 `legacy/web/`（server.mjs + public/index.html）。
 > 桥接插件 = `plugin/dsh-course-notes`（跑在 DSH 宿主里）。两者只通过两个 JSON 文件 + 一个请求队列通信，
 > 所以**面板在 DSH 关闭时依然可用**：能看、能改、能调参数，只是引擎侧暂不生效。
 
@@ -68,9 +68,9 @@
 
 ## 4. 桌面快捷方式
 
-`%USERPROFILE%\Desktop\课程助手.lnk` → `wscript.exe "E:\课程助手\web\launch.vbs"`：
+`%USERPROFILE%\Desktop\课程助手.lnk` → `wscript.exe "E:\课程助手\scripts\launch.vbs"`：
 
-1. 探 `http://127.0.0.1:43130/api/health`，没起就以隐藏窗口拉起 `node web\server.mjs --no-open`（`node` 不在 PATH 时回落 `D:\Nodejs 2026\node.exe`）；
+1. 探 `http://127.0.0.1:43130/api/health`，没起就以隐藏窗口拉起 `node backend\lesson-assistant\dist\main.js`（cwd 设到 backend\lesson-assistant；`node` 不在 PATH 时回落 `D:\Nodejs 2026\node.exe`）；
 2. 等端口就绪（最多 10s）后用默认浏览器打开面板。
 
 ## 5. 批量导入（合辑 / 分P）

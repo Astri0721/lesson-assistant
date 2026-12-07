@@ -10,14 +10,15 @@ pnpm build      # 类型检查 + 生产构建 → dist/
 pnpm preview    # 预览 dist
 ```
 
-> 43131 是 strictPort；后端（现为 web/server.mjs，重构后为 backend/ NestJS）必须跑在 43130。
+> 43131 是 strictPort；后端为 backend/ NestJS（NestJS 12）。生产形态：后端静态托管 dist 并跑在 43130。
 
 ## 目录
 
 ```
 src/
 ├─ App.vue                    布局：状态条（运行/暂停/离线 + 生成开关 + 启动引擎）+ 六页签
-├─ main.ts                    naive-ui 全量引入
+├─ main.ts                    入口（naive-ui 按需注册，见 plugins/naive.ts）
+├─ plugins/naive.ts          按需引入：显式注册 35 个用到的组件（Q4=B，chunk 1.45MB→724.7KB）
 ├─ styles.css                 全局样式 + Markdown 预览样式（mark/table/math/mono）
 ├─ types.ts                   API 类型（按后端实际响应编写，改契约要同步）
 ├─ api.ts                     fetch 封装（getState/postControl/notes/import/logs/engine）
