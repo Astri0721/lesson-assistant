@@ -32,7 +32,7 @@ export const paths = {
   deliveryLog: join(workspaceRoot, '.state', 'delivery.log'),
   importJobPath: join(workspaceRoot, '.state', 'import-job.json'),
   importStatusPath: join(workspaceRoot, '.state', 'import-status.json'),
-  foregroundScript: join(workspaceRoot, 'web', 'poll-fg.ps1'),
+  foregroundScript: join(workspaceRoot, 'scripts', 'poll-fg.ps1'),
   foregroundOut: join(workspaceRoot, '.state', 'foreground.txt'),
   frontendDist: join(workspaceRoot, 'frontend', 'lesson-assistant', 'dist'),
   // 新环境 GUI 在 3080；exe 路径可被环境变量覆盖
