@@ -44,10 +44,10 @@ E:\课程助手\
 | 项 | 状态 | 说明 |
 | --- | --- | --- |
 | 前端（naive-ui） | ✅ 已完成 | 六页签全实现；vue-tsc 通过；vite build 产出 dist |
-| 后端（NestJS） | 🟡 阶段1 完成（state 域） | commit af059c4：core/paths+shared-loader、state 模块（服务/控制器/SSE/6 单测/e2e）、43132 实机 smoke 通过。后续：notes→import→logs/origin→静态托管→切换 |
+| 后端（NestJS） | ✅ 阶段2 完成（notes/import/logs+origin） | commits 24866f5(notes) 187272d(import) 6ca0ded(logs+origin)；35 单测全绿、lint 0/0、e2e 过；43132 实机 smoke 全过（state/logs/notes GET/import resolve 真实解析/origin 403）。剩阶段3：静态托管 frontend/dist + launch.vbs 切换 + web/ 归档 legacy/ |
 | 前端 naive-ui 按需 | ⬜ 待做（Q4=B） | 用户选定按需引入，切换生产构建前重构 |
 | 插件恢复 | ✅ 全部恢复 | 三插件重装完毕+补丁重放；重启后验证全绿（桥接心跳、coursemap 10 学科、sessionEnabled=true） |
-| git | ✅ 3 个 commit | .gitignore/去跟踪、docs、后端阶段1；remote 存在但 **push 禁止** |
+| git | ✅ 6 个 commit | .gitignore/去跟踪、docs、后端阶段1、notes、import、logs+origin；remote 存在但 **push 禁止** |
 | 旧面板 web/ | 🟢 仍在运行 | 43130 继续服务，NestJS 验收通过后再切换 |
 | 引擎侧 | ✅ 逻辑在库 | 桥接 0.3.4 源码、coursemap 补丁（apply-patches）、md2docx 均在仓库内，重装后可一键重放 |
 | 桌面快捷方式 | 🟢 暂指向旧面板 | 后端切换后更新 launch.vbs（§7） |
@@ -79,14 +79,14 @@ E:\课程助手\
 - AGENTS.md（脚手架自带）要点：优先用 Nest 官方包；改什么行为就配什么测试。
 
 **待做清单（按序，动工前先给用户过计划）**：
-1. 规划确认：路由表/服务拆分/端口（沿用 43130）/静态托管（express.static frontend/dist + 非 /api 回退 index.html，用 @nestjs/platform-express 的 adapter 拿 express 实例）。
-2. 移植 web/server.mjs 逻辑到 service 层（复用 shared/*.mjs 动态 import，不复制逻辑）：控制文件/心跳/前台读取/poll.log 解析/快照/导入摘要/withEnginePaused。
-3. controllers：app（/api/state、/api/control、/api/engine/start、/api/foreground、@Sse('/api/events')）+ notes（/api/notes/:id）+ import（/api/import/resolve|start|cancel）+ logs（/api/logs）。
-4. POST Origin 校验（127.0.0.1/localhost）。
-5. 测试：为移植的关键行为写 spec（控制文件读写、快照字段、笔记操作与串行化、导入任务契约——用临时目录 fixture）；沿用 T1–T9 验收标准（docs/约定-后端重构阶段.md）。
-6. pnpm build && pnpm start:prod → 43130 出 naive-ui 控制台 → 按 T 系列验收。
-7. 切换：更新 web/launch.vbs 指向新后端 → 重启面板 → 桌面快捷方式不变。
-8. web/ 退役方式待用户定（归档/删除/停用）。
+1. ✅ 规划确认：路由表/服务拆分/端口（沿用 43130）/静态托管（express.static frontend/dist + 非 /api 回退 index.html，用 @nestjs/platform-express 的 adapter 拿 express 实例）。
+2. ✅ 移植 web/server.mjs 逻辑到 service 层（复用 shared/*.mjs 动态 import，不复制逻辑）：控制文件/心跳/前台读取/poll.log 解析/快照/导入摘要/withEnginePaused。
+3. ✅ controllers：app（/api/state、/api/control、/api/engine/start、/api/foreground、@Sse('/api/events')）+ notes（/api/notes/:id）+ import（/api/import/resolve|start|cancel）+ logs（/api/logs）。
+4. ✅ POST Origin 校验（127.0.0.1/localhost，OriginGuard）。
+5. ✅ 测试：35 个单测（state 6 + notes 9 + import 12 + origin 5 + tailText 3）+ e2e；lint 0 警告 0 错误。
+6. ⬜ pnpm build && pnpm start:prod → 43130 出 naive-ui 控制台 → 按 T 系列验收。
+7. ⬜ 切换：更新 web/launch.vbs 指向新后端 → 重启面板 → 桌面快捷方式不变。
+8. ✅ web/ 退役方式已定（Q2=A）：归档 legacy/ 保留。
 
 ## 7. 关键机制速查
 

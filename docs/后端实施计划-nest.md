@@ -74,6 +74,19 @@ backend/lesson-assistant/src/
 - 建议 commit 拆分：① 模块骨架与路径/加载器 ② state 移植+spec ③ notes 移植+spec ④ import 移植+spec ⑤ logs+origin 校验 ⑥ main 静态托管与切换。每个 commit 可独立通过 tsc。
 - 本轮先提交「插件恢复 + .gitignore/数据去跟踪」两个 commit（不 push）。
 
+## 6.1 提交进度（2026-12-07 晚更新）
+
+| commit | 内容 | 状态 |
+| --- | --- | --- |
+| af059c4 | ① 模块骨架+state 域（6 单测+e2e） | ✅ |
+| 2415c2b | docs：open questions 答复与进度 | ✅ |
+| 24866f5 | ③ notes 域（9 单测） | ✅ |
+| 187272d | ④ import 域（12 单测） | ✅ |
+| 6ca0ded | ⑤ logs+origin 校验（8 单测） | ✅ |
+| — | ⑥ main 静态托管+launch.vbs 切换+web/ 归档 legacy/ | ⬜ 阶段3 |
+
+- 阶段2 全绿：pnpm build 通过、35 单测、lint 0/0、e2e 通过、43132 实机 smoke（/api/state、/api/logs 200 行、/api/notes 真实 id 命中与 404、/api/import/resolve BV1TD4y137mP?p=2 → 64 集 defaultSelected=[2]、跨站 origin 403「拒绝跨站写入」）。
+
 ## 7. 暂不确认项（请在确认时一并答复）
 
 - Q2 旧 web/ 退役方式（归档 legacy/ 或删除或停用）；
