@@ -22,10 +22,11 @@ E:\课程助手\
 │  ├─ src\utils\md.ts             Markdown 渲染（表格/🟡️高亮/LaTeX/列表/围栏）
 │  ├─ src\views\{Overview,Poll,Summary,Notes,Import,Settings}View.vue
 │  └─ dist\                       生产构建产物（已构建通过）
-├─ backend\                        ←【新】NestJS 后端（骨架已建，逻辑未移植，见 §6）
-│  ├─ src\main.ts                 NestFactory + 静态托管 frontend/dist，端口 43130
-│  ├─ src\app.module.ts           模块声明（controllers/services 已声明但文件未建）
-│  └─ package.json / tsconfig.json 已建（依赖尚未安装）
+├─ backend\lesson-assistant\      ←【新】用户 nest 脚手架（NestJS 12，唯一标准，见 §6）
+│  ├─ src\{main,app.module,app.controller,app.service}.ts   脚手架样例（待改造为面板 API）
+│  ├─ test\app.e2e-spec.ts        e2e（vitest）
+│  ├─ nest-cli.json / AGENTS.md / tsconfig.json（ESM nodenext、严格 TS、vitest、oxlint/prettier）
+│  └─ 依赖已安装（node_modules ✓，@nestjs/* ^12）
 ├─ web\                            ←【旧】零依赖 Node 面板（server.mjs + public/index.html），仍在线，后端验收后退役
 ├─ plugin\dsh-course-notes\       ←【引擎侧】桥接插件 0.3.4（DSH host 插件）
 ├─ shared\                         ← 共用模块（纯 ESM 零依赖，前后端都 import）
@@ -42,11 +43,12 @@ E:\课程助手\
 
 | 项 | 状态 | 说明 |
 | --- | --- | --- |
-| 前端（naive-ui） | ✅ 已完成 | 六页签全实现；vue-tsc 通过；vite build 产出 dist（1.45MB 单 chunk，仅体积告警） |
-| 后端（NestJS） | 🟡 骨架已建，逻辑未移植 | main.ts/app.module.ts 已写；service/controller 待建（§6 清单） |
-| 后端依赖安装 | ⏳ 待做 | 约定：装依赖找用户；也可直接 backend 下 pnpm install |
+| 前端（naive-ui） | ✅ 已完成 | 六页签全实现；vue-tsc 通过；vite build 产出 dist |
+| 后端（NestJS） | 🟡 脚手架就位，业务未写 | 用户 nest 新建 backend/lesson-assistant（Nest 12，依赖已装）；我旧的手搓 backend/ 骨架已被脚手架取代 |
+| 插件恢复 | 🟡 重装中 | 2026-12-07 用户误删三个课程插件；coursemap 已装回，memory-evolve/course-notes 安装中；cordis.patch.yml 已重建 |
+| git | 🟡 待 commit | 已补 .gitignore、数据目录去跟踪；remote 存在但 **push 禁止** |
 | 旧面板 web/ | 🟢 仍在运行 | 43130 继续服务，NestJS 验收通过后再切换 |
-| 引擎侧 | ✅ 无需改动 | 桥接 0.3.4、coursemap 补丁、md2docx 均已就绪 |
+| 引擎侧 | ✅ 逻辑在库 | 桥接 0.3.4 源码、coursemap 补丁（apply-patches）、md2docx 均在仓库内，重装后可一键重放 |
 | 桌面快捷方式 | 🟢 暂指向旧面板 | 后端切换后更新 launch.vbs（§7） |
 
 ## 4. 用户给的关键约定
@@ -56,6 +58,8 @@ E:\课程助手\
 3. **包管理用 pnpm**；需要新依赖**先找用户**。
 4. 迁移顺序：先前端后后端。
 5. **不要一次性全做完——分阶段交付，每阶段给 handover/README + todo**。
+6. **git 纪律（2026-12-07 新增，强制）**：push 禁止、永远不执行；每次完工只 commit；工作量大可拆多个 commit；.gitignore 必须覆盖依赖/构建产物/运行数据（已建）。
+7. **后端以用户 nest 脚手架为唯一标准**（backend/lesson-assistant：NestJS 12、ESM nodenext、严格 TS、vitest、oxlint/prettier、相对导入带 .js、spec 与代码同目录）；先规划经用户确认后再动工。
 
 ## 5. 前端已交付（frontend/lesson-assistant）
 
@@ -65,18 +69,23 @@ E:\课程助手\
 - Markdown 渲染 src/utils/md.ts：表格 / `==🟡️==` mark / 行内与块级公式 / 列表 / 围栏，先转义再包标签。
 - 状态：pinia + EventSource('/api/events') 每 3s 全量刷新。
 
-## 6. 后端 NestJS 待做清单（按序）
+## 6. 后端 NestJS（以用户脚手架为唯一标准）· 待做清单
 
-1. backend 下 pnpm install（用户代跑或自己跑）。
-2. src/app.service.ts：移植 web/server.mjs 逻辑（约 500 行）——路径/控制文件/心跳/前台读取/poll.log 解析/快照/导入摘要/withEnginePaused。
-3. src/app.controller.ts：GET /api/state、POST /api/control、POST /api/engine/start、GET /api/foreground、@Sse('api/events')。
-4. src/notes.service.ts + notes.controller.ts：/api/notes/:id 的 GET 与 POST（edit/recategorize/delete/redeliver）。
-5. src/import.service.ts + import.controller.ts：/api/import/resolve | start | cancel。
-6. src/logs.controller.ts：/api/logs?kind=…。
-7. POST Origin 校验（127.0.0.1/localhost）。
-8. pnpm build && pnpm start → 43130 出现 naive-ui 控制台 → 验收。
-9. 更新 web/launch.vbs 指向新后端 → 重启面板 → 桌面快捷方式不变。
-10. 归档 web/（或保留参考）。
+**脚手架事实（backend/lesson-assistant，2026-12-07 用户 nest 新建，依赖已装）**：
+- NestJS 12；package.json "type":"module" + tsconfig module/moduleResolution: nodenext、strict:true；相对导入必须带 .js 后缀；import.meta.dirname 代替 __dirname；根 tsconfig rootDir "."。
+- 测试：vitest（npm test / test:e2e），单测与代码同目录 *.spec.ts；lint 用 oxlint、格式化 prettier。
+- 现有文件是样例（main.ts 监听 process.env.PORT ?? 3000，AppController 返回 Hello World）。改造时保留其结构与风格。
+- AGENTS.md（脚手架自带）要点：优先用 Nest 官方包；改什么行为就配什么测试。
+
+**待做清单（按序，动工前先给用户过计划）**：
+1. 规划确认：路由表/服务拆分/端口（沿用 43130）/静态托管（express.static frontend/dist + 非 /api 回退 index.html，用 @nestjs/platform-express 的 adapter 拿 express 实例）。
+2. 移植 web/server.mjs 逻辑到 service 层（复用 shared/*.mjs 动态 import，不复制逻辑）：控制文件/心跳/前台读取/poll.log 解析/快照/导入摘要/withEnginePaused。
+3. controllers：app（/api/state、/api/control、/api/engine/start、/api/foreground、@Sse('/api/events')）+ notes（/api/notes/:id）+ import（/api/import/resolve|start|cancel）+ logs（/api/logs）。
+4. POST Origin 校验（127.0.0.1/localhost）。
+5. 测试：为移植的关键行为写 spec（控制文件读写、快照字段、笔记操作与串行化、导入任务契约——用临时目录 fixture）；沿用 T1–T9 验收标准（docs/约定-后端重构阶段.md）。
+6. pnpm build && pnpm start:prod → 43130 出 naive-ui 控制台 → 按 T 系列验收。
+7. 切换：更新 web/launch.vbs 指向新后端 → 重启面板 → 桌面快捷方式不变。
+8. web/ 退役方式待用户定（归档/删除/停用）。
 
 ## 7. 关键机制速查
 
