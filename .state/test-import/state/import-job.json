@@ -1,0 +1,21 @@
+{
+  "id": "imp-test-3",
+  "createdAt": 1796614671182,
+  "cancel": true,
+  "options": {
+    "autoDeliver": false
+  },
+  "collection": {
+    "title": "测试合辑",
+    "kind": "multipart"
+  },
+  "episodes": [
+    {
+      "index": 5,
+      "title": "P5 第五节",
+      "bvid": "BVtest00005",
+      "cid": 115,
+      "aid": 225
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "dsh-course-notes",
+  "version": "0.3.4",
+  "private": true,
+  "description": "课程笔记自动交付桥：监听 dsh-video-coursemap 生成的学科手册，把每份新增笔记写进笔记中心，并新建一个 DSH 会话把笔记投递到对话框（复用 dsh-memory-evolve 的 de_session）。",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "README.md"
+  ],
+  "license": "MIT",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "course-notes",
+    "knowledge-map"
+  ]
+}

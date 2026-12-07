@@ -1,0 +1,122 @@
+{
+  "id": "imp-1796620585893",
+  "createdAt": 1796620585893,
+  "cancel": false,
+  "options": {
+    "autoDeliver": false
+  },
+  "collection": {
+    "title": "【完整版】《概率论/概率论与数理统计》3.5小时快速突击|期末不挂科必备【蜂考】",
+    "kind": "multipart",
+    "count": 15,
+    "mainTitle": "【完整版】《概率论/概率论与数理统计》3.5小时快速突击|期末不挂科必备【蜂考】",
+    "currentPage": 2
+  },
+  "episodes": [
+    {
+      "index": 1,
+      "title": "P1 01事件的概率及运算",
+      "bvid": "BV1eZCzYUEtz",
+      "cid": 27919846223,
+      "aid": 113718369194971
+    },
+    {
+      "index": 2,
+      "title": "P2 02全概率公式、贝叶斯公式",
+      "bvid": "BV1eZCzYUEtz",
+      "cid": 27919909556,
+      "aid": 113718369194971
+    },
+    {
+      "index": 3,
+      "title": "P3 03一维随机变量",
+      "bvid": "BV1eZCzYUEtz",
+      "cid": 27919976531,
+      "aid": 113718369194971
+    },
+    {
+      "index": 4,
+      "title": "P4 04五种重要分布",
+      "bvid": "BV1eZCzYUEtz",
+      "cid": 27542292452,
+      "aid": 113718369194971
+    },
+    {
+      "index": 5,
+      "title": "P5 05离散型二维随机变量",
+      "bvid": "BV1eZCzYUEtz",
+      "cid": 27542292524,
+      "aid": 113718369194971
+    },
+    {
+      "index": 6,
+      "title": "P6 06连续型二维随机变量",
+      "bvid": "BV1eZCzYUEtz",
+      "cid": 27542294017,
+      "aid": 113718369194971
+    },
+    {
+      "index": 7,
+      "title": "P7 07连续型二维随机变量函数的分布",
+      "bvid": "BV1eZCzYUEtz",
+      "cid": 27542294094,
+      "aid": 113718369194971
+    },
+    {
+      "index": 8,
+      "title": "P8 08数学期望、方差、协方差",
+      "bvid": "BV1eZCzYUEtz",
+      "cid": 27542294086,
+      "aid": 113718369194971
+    },
+    {
+      "index": 9,
+      "title": "P9 09大数定理及中心极限定理",
+      "bvid": "BV1eZCzYUEtz",
+      "cid": 27542356373,
+      "aid": 113718369194971
+    },
+    {
+      "index": 10,
+      "title": "P10 10抽样分布",
+      "bvid": "BV1eZCzYUEtz",
+      "cid": 27542357596,
+      "aid": 113718369194971
+    },
+    {
+      "index": 11,
+      "title": "P11 11参数估计",
+      "bvid": "BV1eZCzYUEtz",
+      "cid": 27542357731,
+      "aid": 113718369194971
+    },
+    {
+      "index": 12,
+      "title": "P12 12区间估计",
+      "bvid": "BV1eZCzYUEtz",
+      "cid": 27542357571,
+      "aid": 113718369194971
+    },
+    {
+      "index": 13,
+      "title": "P13 13假设检验",
+      "bvid": "BV1eZCzYUEtz",
+      "cid": 27724090111,
+      "aid": 113718369194971
+    },
+    {
+      "index": 14,
+      "title": "P14 14二重积分---直角坐标系（附赠）",
+      "bvid": "BV1eZCzYUEtz",
+      "cid": 27724090594,
+      "aid": 113718369194971
+    },
+    {
+      "index": 15,
+      "title": "P15 15二重积分---极坐标系（附赠）",
+      "bvid": "BV1eZCzYUEtz",
+      "cid": 27724090783,
+      "aid": 113718369194971
+    }
+  ]
+}

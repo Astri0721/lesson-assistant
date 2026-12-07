@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "primed": true,
+  "notes": {
+    "测试导入#第一讲 基础概念": {
+      "subject": "测试导入",
+      "title": "第一讲 基础概念",
+      "hash": "2f63768966f2a6fd",
+      "noteFile": "E:\\课程助手\\.state\\test-import\\notes\\测试导入\\20261207-1137-第一讲 基础概念.md",
+      "status": "baseline",
+      "attempts": 0,
+      "sessionId": "",
+      "deliveredAt": 0,
+      "lastError": "",
+      "importedAt": 1796614669021,
+      "importJobId": "imp-test-1"
+    },
+    "测试导入#第二讲 进阶概念": {
+      "subject": "测试导入",
+      "title": "第二讲 进阶概念",
+      "hash": "3705e6a4e3f30bd7",
+      "noteFile": "E:\\课程助手\\.state\\test-import\\notes\\测试导入\\20261207-1137-第二讲 进阶概念.md",
+      "status": "baseline",
+      "attempts": 0,
+      "sessionId": "",
+      "deliveredAt": 0,
+      "lastError": "",
+      "importedAt": 1796614669037,
+      "importJobId": "imp-test-1"
+    }
+  },
+  "updatedAt": 1796614669037
+}

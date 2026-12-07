@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>课程助手控制台</title>
+<style>
+  :root {
+    --bg: #0f1420; --panel: #161d2c; --panel2: #1d2637; --line: #27324a;
+    --text: #e6ecf5; --dim: #93a1b8; --accent: #4f8cff; --ok: #2fbf71; --warn: #e6a52f; --bad: #e05c5c;
+    --mono: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.6 "Microsoft YaHei", system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 14px 18px; background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 10; }
+  .brand { font-size: 17px; font-weight: 700; }
+  .brand .sub { font-size: 12px; color: var(--dim); font-weight: 400; margin-left: 8px; }
+  .statusbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--dim); box-shadow: 0 0 0 3px rgba(255,255,255,.06); }
+  .dot.running { background: var(--ok); } .dot.paused { background: var(--warn); } .dot.offline { background: var(--bad); } .dot.online { background: var(--accent); }
+  #stateText { font-size: 13px; color: var(--dim); }
+  button { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: 13px; }
+  button:hover { border-color: var(--accent); }
+  button.active { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.danger { border-color: var(--bad); color: #ffb3b3; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .switch { position: relative; display: inline-block; width: 52px; height: 28px; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch span { position: absolute; inset: 0; background: #3a4358; border-radius: 999px; transition: .2s; }
+  .switch span::after { content: ""; position: absolute; width: 22px; height: 22px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s; }
+  .switch input:checked + span { background: var(--ok); }
+  .switch input:checked + span::after { transform: translateX(24px); }
+  nav { display: flex; gap: 6px; padding: 10px 18px 0; flex-wrap: wrap; }
+  nav button { border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom-color: transparent; }
+  nav button.active { background: var(--panel); border-color: var(--line); border-bottom-color: var(--panel); color: var(--accent); font-weight: 700; }
+  main { padding: 0 18px 40px; }
+  section.tab { display: none; background: var(--panel); border: 1px solid var(--line); border-top: 0; border-radius: 0 10px 10px 10px; padding: 16px; }
+  section.tab.active { display: block; }
+  h2 { font-size: 15px; margin: 4px 0 12px; }
+  h3 { font-size: 13px; color: var(--dim); margin: 18px 0 8px; font-weight: 600; }
+  .grid { display: grid; gap: 12px; }
+  .cards { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+  .card { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .card .k { font-size: 12px; color: var(--dim); }
+  .card .v { font-size: 20px; font-weight: 700; margin-top: 4px; }
+  .card .s { font-size: 12px; color: var(--dim); margin-top: 4px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .muted { color: var(--dim); font-size: 12px; }
+  .mono { font-family: var(--mono); font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--dim); font-weight: 600; font-size: 12px; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; border: 1px solid var(--line); color: var(--dim); }
+  .pill.ok { color: var(--ok); border-color: var(--ok); } .pill.warn { color: var(--warn); border-color: var(--warn); } .pill.bad { color: var(--bad); border-color: var(--bad); }
+  .stages { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 16px; }
+  .stage { flex: 1 1 160px; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+  .stage.done { border-color: var(--ok); }
+  .stage .t { font-size: 12px; color: var(--dim); }
+  .stage .d { font-size: 13px; margin-top: 6px; word-break: break-all; }
+  .notes { display: grid; grid-template-columns: 300px 1fr; gap: 14px; }
+  @media (max-width: 860px) { .notes { grid-template-columns: 1fr; } }
+  .notelist { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; max-height: 62vh; overflow: auto; }
+  .notelist .group { padding: 8px 10px; font-size: 12px; color: var(--dim); border-bottom: 1px solid var(--line); background: #131a27; position: sticky; top: 0; }
+  .noteitem { padding: 8px 10px; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 13px; }
+  .noteitem:hover { background: #1f2a3d; }
+  .noteitem.active { background: #23324b; border-left: 3px solid var(--accent); }
+  .noteitem .t { word-break: break-all; }
+  textarea { width: 100%; min-height: 380px; background: #0d131e; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font-family: var(--mono); font-size: 12.5px; line-height: 1.6; resize: vertical; }
+  input[type="text"], input[type="number"], select { background: #0d131e; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font-size: 13px; }
+  input[type="range"] { width: 220px; accent-color: var(--accent); }
+  .preview { background: #0d131e; border: 1px solid var(--line); border-radius: 8px; padding: 12px; max-height: 420px; overflow: auto; font-size: 13px; }
+  .preview h2 { font-size: 16px; } .preview h3 { font-size: 14px; color: var(--text); margin: 12px 0 6px; } .preview pre { background: #131a27; padding: 8px; border-radius: 6px; overflow: auto; font-size: 12px; }
+  .preview blockquote { margin: 8px 0; padding-left: 10px; border-left: 3px solid var(--line); color: var(--dim); }
+  .preview mark { background: #ffd75e; color: #1a1a1a; padding: 0 2px; border-radius: 3px; }
+  .preview .math, .preview .math-block { font-family: var(--mono); }
+  .preview .math-block { display: block; text-align: center; margin: 10px 0; font-size: 13px; color: #dce6f5; }
+  .preview table { border-collapse: collapse; margin: 10px 0; width: 100%; }
+  .preview th, .preview td { border: 1px solid var(--line); padding: 4px 10px; text-align: left; }
+  .preview th { background: #131a27; color: var(--dim); font-weight: 600; }
+  .toast { position: fixed; right: 16px; bottom: 16px; background: var(--panel2); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 8px; padding: 10px 14px; max-width: 460px; font-size: 13px; white-space: pre-wrap; opacity: 0; transform: translateY(8px); transition: .2s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.ok { border-left-color: var(--ok); } .toast.bad { border-left-color: var(--bad); }
+  pre.log { background: #0d131e; border: 1px solid var(--line); border-radius: 8px; padding: 10px; max-height: 420px; overflow: auto; font-size: 12px; font-family: var(--mono); white-space: pre-wrap; word-break: break-all; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">📚 课程助手 <span class="sub">B站课程实时总结 · 学科知识地图 · 笔记投递新会话</span></div>
+  <div class="statusbar">
+    <span id="dot" class="dot"></span>
+    <span id="stateText">连接中…</span>
+    <button id="engineBtn" style="display:none">启动引擎</button>
+    <label class="switch" title="知识笔记生成总开关"><input type="checkbox" id="enabled" /><span></span></label>
+    <span id="enabledText" class="muted">生成：—</span>
+  </div>
+</header>
+
+<nav>
+  <button data-tab="overview" class="active">概览</button>
+  <button data-tab="poll">实时轮询</button>
+  <button data-tab="summary">实时总结</button>
+  <button data-tab="notes">笔记管理</button>
+  <button data-tab="import">批量导入</button>
+  <button data-tab="settings">设置 / 日志</button>
+</nav>
+
+<main>
+  <section class="tab active" id="tab-overview">
+    <h2>运行概览</h2>
+    <div class="grid cards" id="cards"></div>
+    <h3>学科与产出</h3>
+    <table id="subjectTable"></table>
+    <h3>台账</h3>
+    <div class="muted" id="ledgerLine">—</div>
+  </section>
+
+  <section class="tab" id="tab-poll">
+    <h2>实时轮询</h2>
+    <div class="card" id="fgCard" style="margin-bottom:12px">
+      <div class="k">当前前台窗口</div>
+      <div class="v" id="fgTitle" style="font-size:15px;word-break:break-all">—</div>
+      <div class="s" id="fgProc">—</div>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <div class="k">调试轮询</div>
+      <div class="row" style="margin-top:8px">
+        <label class="muted">检测间隔 <b id="pollVal">15s</b></label>
+        <input type="range" id="pollRange" min="5" max="120" step="1" />
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label class="muted">连续稳定确认 <b id="stableVal">2</b> 次</label>
+        <input type="range" id="stableRange" min="1" max="5" step="1" />
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label class="muted">桥接扫描间隔 <b id="bridgeVal">8s</b></label>
+        <input type="range" id="bridgeRange" min="2" max="60" step="1" />
+      </div>
+      <div class="s" id="applyHint">松开滑杆即提交；生效需要桥接插件在线（热更新，不重启）。</div>
+    </div>
+    <h3>观察与处理流水（来源 poll.log）</h3>
+    <table id="eventTable"></table>
+  </section>
+
+  <section class="tab" id="tab-summary">
+    <h2>实时总结</h2>
+    <div class="muted" id="pipelineTitle">等待检测…</div>
+    <div class="stages" id="stages"></div>
+    <h3>最新笔记预览</h3>
+    <div class="preview" id="notePreview">—</div>
+    <div class="row" style="margin-top:10px">
+      <button id="openLatest" class="primary">在「笔记管理」中打开</button>
+      <span class="muted" id="latestMeta"></span>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-notes">
+    <h2>笔记管理</h2>
+    <div class="notes">
+      <div class="notelist" id="noteList"></div>
+      <div>
+        <div class="row" style="justify-content:space-between">
+          <div><b id="editTitle">未选择笔记</b> <span class="muted" id="editMeta"></span></div>
+          <div class="row">
+            <button id="previewToggle">预览</button>
+            <button id="saveBtn" class="primary" disabled>保存</button>
+            <button id="redeliverBtn" disabled>重新投递</button>
+            <button id="deleteBtn" class="danger" disabled>删除</button>
+          </div>
+        </div>
+        <div class="row" style="margin:10px 0">
+          <label class="muted">学科</label>
+          <select id="subjectSelect" disabled></select>
+          <input type="text" id="newSubject" placeholder="新建学科名（≤8 字）" style="display:none" />
+          <label class="muted"><input type="checkbox" id="createSubject" /> 允许新建</label>
+          <button id="moveBtn" disabled>改学科</button>
+        </div>
+        <textarea id="editor" spellcheck="false" placeholder="选择左侧一篇笔记开始编辑"></textarea>
+        <div class="preview" id="previewBox" style="display:none;margin-top:10px"></div>
+        <div class="muted" style="margin-top:8px">保存会同步：学科手册 → 笔记中心单篇 → 台账 → Word（若 python-docx 可用）。引擎在线时会先自动暂停再改写，避免与写作冲突。</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-import">
+    <h2>批量导入（课程合辑 / 分P 逐集补笔记）</h2>
+    <div class="card">
+      <div class="k">粘贴 B 站链接或 BV 号</div>
+      <div class="row" style="margin-top:8px">
+        <input type="text" id="importInput" style="flex:1;min-width:300px"
+          placeholder="https://www.bilibili.com/video/BV1xx411c7mD 或 https://space.bilibili.com/123/channel/collectiondetail?sid=456" />
+        <button id="importResolve" class="primary">解析</button>
+      </div>
+      <div class="s">支持：BV 号、视频页链接（带 ?p=N 会默认只勾那一集）、空间「合集 / 系列」链接。收藏夹 / 稍后再看需要登录 Cookie，暂不支持。</div>
+    </div>
+
+    <div id="importPreview" style="display:none">
+      <div class="row" style="justify-content:space-between;margin:14px 0 8px">
+        <div><b id="importTitle"></b> <span class="muted" id="importMeta"></span></div>
+        <div class="row">
+          <button id="importSelectAll">全选</button>
+          <button id="importSelectNone">全不选</button>
+          <button id="importSelectNew">只选未导入</button>
+        </div>
+      </div>
+      <div class="card" id="importWarn" style="display:none;border-color:var(--warn);margin-bottom:10px"></div>
+      <div class="notelist" id="importList" style="max-height:42vh"></div>
+      <div class="row" style="margin-top:12px">
+        <label class="muted">本次最多 <input type="number" id="importMax" value="20" min="1" max="60" style="width:70px" /> 集</label>
+        <label class="muted"><input type="checkbox" id="importAutoDeliver" /> 导入后自动投递到新会话（默认只写笔记，不建会话）</label>
+        <button id="importStart" class="primary">开始导入</button>
+      </div>
+      <div class="muted" style="margin-top:6px">每集约 20–60 秒（抓弹幕/评论 + 两次 LLM 调用），串行执行；导入期间后台自动检测临时挂起，避免手册并发写。</div>
+    </div>
+
+    <h3>任务进度</h3>
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div><b id="importJobTitle">当前没有导入任务</b> <span class="muted" id="importJobMeta"></span></div>
+        <div class="row"><span class="muted" id="importJobPct"></span><button id="importCancel" class="danger" disabled>取消</button></div>
+      </div>
+      <div style="height:8px;background:#0d131e;border-radius:999px;overflow:hidden;margin:10px 0">
+        <div id="importBar" style="height:100%;width:0%;background:var(--accent);transition:width .3s"></div>
+      </div>
+      <div class="muted" id="importJobCurrent">—</div>
+      <pre class="log" id="importResults" style="max-height:240px;margin-top:10px">—</pre>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-settings">
+    <h2>设置与环境</h2>
+    <table id="envTable"></table>
+    <h3>引擎快照（.state/engine.json，由桥接插件每 5s 写入）</h3>
+    <pre class="log" id="engineBox">—</pre>
+    <h3>日志</h3>
+    <div class="row" style="margin-bottom:8px">
+      <button data-log="poll" class="active">poll.log</button>
+      <button data-log="delivery">delivery.log</button>
+      <button data-log="engine">engine.json</button>
+    </div>
+    <pre class="log" id="logBox">—</pre>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id)
+const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ESC[c]) }
+function fmtTime(ts) { if (!ts) return '—'; const d = new Date(ts); const p = (n) => String(n).padStart(2, '0'); return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()) }
+function toast(msg, kind) {
+  const box = $('toast')
+  box.textContent = msg
+  box.className = 'toast show ' + (kind || '')
+  clearTimeout(toast.timer)
+  toast.timer = setTimeout(() => { box.className = 'toast ' + (kind || '') }, 7000)
+}
+async function api(path, options) {
+  const res = await fetch(path, options)
+  const data = await res.json().catch(() => ({ ok: false, error: 'HTTP ' + res.status }))
+  if (!res.ok || data.ok === false) throw new Error(data.error || ('HTTP ' + res.status))
+  return data
+}
+function postControl(patch) {
+  return api('/api/control', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) })
+    .then((d) => { if (S) { S.control = d.control; render() } toast('已提交：' + JSON.stringify(patch), 'ok') })
+    .catch((e) => toast('提交失败：' + e.message, 'bad'))
+}
+
+function mdToHtml(md) {
+  const lines = String(md || '').split(/\r?\n/)
+  const out = []
+  let inFence = false
+  let inList = false
+  const FENCE_RE = /^```/
+  const closeList = () => { if (inList) { out.push('</ul>'); inList = false } }
+  const cells = (s) => String(s).trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim())
+  const SEP_RE = /^\|[\s:\-|]+\|$/
+  for (let li = 0; li < lines.length; li++) {
+    const line = lines[li]
+    if (FENCE_RE.test(line.trim())) {
+      closeList()
+      if (inFence) { out.push('</pre>'); inFence = false } else { out.push('<pre>'); inFence = true }
+      continue
+    }
+    if (inFence) { out.push(esc(line)); continue }
+    if (/^\$\$[^$]+\$\$$/.test(line.trim())) { closeList(); out.push('<div class="math-block">' + inline(line.trim()) + '</div>'); continue }
+    if (/^\|.+\|$/.test(line.trim())) {
+      let k = li + 1
+      while (k < lines.length && lines[k].trim() === '') k++
+      if (k < lines.length && SEP_RE.test(lines[k].trim())) {
+        closeList()
+        const head = cells(line)
+        const rows = []
+        k += 1
+        while (k < lines.length && /^\|.+\|$/.test(lines[k].trim())) { rows.push(cells(lines[k])); k++ }
+        out.push('<table><thead><tr>' + head.map((c) => '<th>' + inline(c) + '</th>').join('') + '</tr></thead><tbody>' +
+          rows.map((r) => '<tr>' + r.map((c) => '<td>' + inline(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table>')
+        li = k - 1
+        continue
+      }
+    }
+    if (/^###\s+/.test(line)) { closeList(); out.push('<h3>' + inline(line.replace(/^###\s+/, '')) + '</h3>'); continue }
+    if (/^##\s+/.test(line)) { closeList(); out.push('<h2>' + inline(line.replace(/^##\s+/, '')) + '</h2>'); continue }
+    if (/^#\s+/.test(line)) { closeList(); out.push('<h2>' + inline(line.replace(/^#\s+/, '')) + '</h2>'); continue }
+    if (/^>\s?/.test(line)) { closeList(); out.push('<blockquote>' + inline(line.replace(/^>\s?/, '')) + '</blockquote>'); continue }
+    if (/^\s*[-*]\s+/.test(line)) { if (!inList) { out.push('<ul>'); inList = true } out.push('<li>' + inline(line.replace(/^\s*[-*]\s+/, '')) + '</li>'); continue }
+    if (line.trim() === '') { closeList(); continue }
+    closeList()
+    out.push('<div>' + inline(line) + '</div>')
+  }
+  closeList()
+  if (inFence) out.push('</pre>')
+  return out.join('\n')
+}
+function inline(text) {
+  return esc(text)
+    .replace(/==([^=\n]+)==/g, '<mark>$1</mark>')
+    .replace(/\$\$([^$\n]+)\$\$/g, '<span class="math">$1</span>')
+    .replace(/\$([^$\n]+)\$/g, '<span class="math">$1</span>')
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+}
+
+let S = null
+let selectedId = null
+let logKind = 'poll'
+const STATE_TEXT = {
+  running: '运行中 · 检测 → 总结 → 投递新会话',
+  paused: '已暂停 · 不检测、不总结、不写笔记',
+  online: '引擎已启动，等待桥接心跳…',
+  offline: '引擎离线 · 只能看/改笔记（点右侧启动引擎）',
+}
+
+function render() {
+  if (!S) return
+  const state = S.state
+  $('dot').className = 'dot ' + state
+  $('stateText').textContent = STATE_TEXT[state] || state
+  $('engineBtn').style.display = state === 'offline' ? '' : 'none'
+  $('enabled').checked = S.control.enabled !== false
+  $('enabledText').textContent = '生成：' + (S.control.enabled ? '开启' : '关闭') +
+    (S.engine && S.engine.raw && S.engine.raw.applied ? '（引擎生效：' + (S.engine.raw.applied.enabled ? '开' : '关') + '）' : '')
+  renderCards()
+  renderSubjects()
+  renderForeground()
+  renderEvents()
+  renderPipeline()
+  renderNotes()
+  renderEnv()
+  renderImportProgress()
+  syncSliders()
+}
+
+function renderCards() {
+  const c = (S.notes && S.notes.ledger && S.notes.ledger.counts) || {}
+  const cm = S.engine && S.engine.raw ? S.engine.raw.coursemap : null
+  const cards = [
+    { k: '学科数', v: (S.notes.subjects || []).length, s: (S.notes.subjects || []).map((x) => x.subject).join(' · ') || '—' },
+    { k: '笔记数', v: (S.notes.notes || []).length, s: '手册内可编辑的知识笔记' },
+    { k: '已投递', v: c.delivered || 0, s: '已开会话交付新笔记' },
+    { k: '基线 / 失败', v: (c.baseline || 0) + ' / ' + (c.failed || 0), s: '放弃 ' + (c.gaveup || 0) + ' 条' },
+    { k: '检测间隔', v: (S.control.pollIntervalMs / 1000) + 's', s: cm ? '引擎生效 ' + (cm.pollIntervalMs / 1000) + 's' : '引擎未上报' },
+    { k: '最后刷新', v: fmtTime(S.at), s: '每 3s 自动刷新' },
+  ]
+  $('cards').innerHTML = cards.map((x) =>
+    '<div class="card"><div class="k">' + esc(x.k) + '</div><div class="v">' + esc(String(x.v)) + '</div><div class="s">' + esc(x.s) + '</div></div>'
+  ).join('')
+}
+
+function renderSubjects() {
+  const rows = (S.notes.subjects || []).map((s) =>
+    '<tr><td><b>' + esc(s.subject) + '</b></td><td>' + s.videos + '</td><td>' + s.notes + '</td>' +
+    '<td>' + (s.docx && s.docx.exists ? '<span class="pill ok">docx ' + Math.round(s.docx.bytes / 1024) + 'KB</span>' : '<span class="pill warn">无 docx</span>') + '</td>' +
+    '<td class="muted">' + (s.docx && s.docx.updatedAt ? fmtTime(s.docx.updatedAt) : '—') + '</td></tr>'
+  ).join('')
+  $('subjectTable').innerHTML = '<tr><th>学科</th><th>视频</th><th>笔记</th><th>Word</th><th>更新时间</th></tr>' + (rows || '<tr><td colspan="5" class="muted">暂无学科</td></tr>')
+  const led = S.notes.ledger || {}
+  const cc = led.counts || {}
+  $('ledgerLine').textContent = '台账共 ' + (led.total || 0) + ' 条 · 已交付 ' + (cc.delivered || 0) + ' · 基线 ' + (cc.baseline || 0) + ' · 失败 ' + (cc.failed || 0) + ' · 放弃 ' + (cc.gaveup || 0) + (led.primed ? ' · 已初始化' : ' · 未初始化')
+}
+
+function renderForeground() {
+  const fg = S.foreground
+  if (!fg) { $('fgTitle').textContent = '（读取失败）'; $('fgProc').textContent = '—'; return }
+  $('fgTitle').textContent = fg.title || '（无标题）'
+  $('fgProc').textContent = '进程 ' + (fg.proc || '未知') + ' · 采样 ' + fmtTime(fg.at) + (S.control.enabled ? '' : ' · 应用已关闭 → 不生成笔记')
+}
+
+function renderEvents() {
+  const rows = (S.events || []).map((e) => {
+    let detail = ''
+    if (e.kind === 'classify') {
+      const r = e.result && typeof e.result === 'object' ? e.result : {}
+      detail = r.isCourse === false ? '<span class="pill warn">非课程</span>' : '<span class="pill ok">' + esc(r.subject || '?') + '</span>'
+    } else if (e.kind === 'fetch') {
+      detail = 'bvid ' + esc(e.bvid) + ' · 弹幕 ' + e.danmaku + ' · 评论 ' + e.comments + (e.transcript ? ' · 字幕 ' + e.transcript : '')
+    } else if (e.kind === 'fetchError' || e.kind === 'error') {
+      detail = '<span class="pill bad">' + esc(e.message || '错误') + '</span>'
+    } else if (e.kind === 'browser') {
+      detail = '<span class="pill">新标题</span>'
+    }
+    return '<tr><td class="mono">' + esc(String(e.at || '').slice(11, 19)) + '</td><td class="mono">' + esc(e.kind) +
+      '</td><td class="mono">' + esc(e.proc || '') + '</td><td>' + esc(e.title || '') + '</td><td>' + detail + '</td></tr>'
+  }).join('')
+  $('eventTable').innerHTML = '<tr><th>时间</th><th>类型</th><th>进程</th><th>标题</th><th>结果</th></tr>' + (rows || '<tr><td colspan="5" class="muted">暂无观察记录（前台不是浏览器时不会记录）</td></tr>')
+}
+
+let previewedId = null
+function renderPipeline() {
+  const p = S.pipeline || { title: '', stages: [] }
+  $('pipelineTitle').textContent = p.title ? ('当前视频：' + p.title) : '等待检测…（引擎运行且前台是 B 站视频页时开始）'
+  $('stages').innerHTML = (p.stages || []).map((s) =>
+    '<div class="stage ' + (s.done ? 'done' : '') + '"><div class="t">' + (s.done ? '✅ ' : '⬜ ') + esc(s.label) + '</div><div class="d">' + esc(s.detail || '—') + '</div></div>'
+  ).join('')
+  const notes = S.notes.notes || []
+  const latest = notes.slice().sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0]
+  if (latest) {
+    $('latestMeta').textContent = latest.subject + ' · ' + latest.title + ' · ' + latest.chars + ' 字 · 状态 ' + latest.status
+    $('openLatest').onclick = () => { switchTab('notes'); selectNote(latest.id) }
+    if (previewedId !== latest.id) {
+      previewedId = latest.id
+      fetch('/api/notes/' + encodeURIComponent(latest.id)).then((r) => r.json()).then((d) => {
+        if (d && d.ok && d.note) $('notePreview').innerHTML = mdToHtml(d.note.body)
+      }).catch(() => {})
+    }
+  } else {
+    $('notePreview').textContent = '暂无笔记'
+  }
+}
+
+function renderNotes() {
+  const notes = S.notes.notes || []
+  const subjects = S.notes.subjects || []
+  const groups = new Map()
+  for (const s of subjects) groups.set(s.subject, [])
+  for (const n of notes) {
+    if (!groups.has(n.subject)) groups.set(n.subject, [])
+    groups.get(n.subject).push(n)
+  }
+  const html = [...groups.entries()].map(([subject, list]) =>
+    '<div class="group">' + esc(subject) + ' · ' + list.length + ' 篇</div>' +
+    list.map((n) =>
+      '<div class="noteitem ' + (n.id === selectedId ? 'active' : '') + '" data-id="' + esc(n.id) + '">' +
+      '<div class="t">' + esc(n.title) + '</div>' +
+      '<div class="muted"><span class="pill ' + (n.status === 'delivered' ? 'ok' : n.status === 'failed' ? 'bad' : '') + '">' + esc(n.status) + '</span> ' + n.chars + ' 字</div></div>'
+    ).join('')
+  ).join('')
+  $('noteList').innerHTML = html || '<div class="group">暂无笔记</div>'
+  for (const el of $('noteList').querySelectorAll('.noteitem')) el.onclick = () => selectNote(el.dataset.id)
+  const sel = $('subjectSelect')
+  const current = $('editSubject') ? $('editSubject').value : ''
+  sel.innerHTML = subjects.map((s) => '<option value="' + esc(s.subject) + '">' + esc(s.subject) + '</option>').join('')
+  if (current) sel.value = current
+}
+
+function renderEnv() {
+  const env = S.env || {}
+  const rows = [
+    ['工作区 / 输出目录', env.outputDir],
+    ['手册源目录', env.manualsDir],
+    ['笔记中心', env.notesDir],
+    ['python', env.python || '（未找到：Word 不会重建）'],
+    ['md2docx.py', env.md2docx || '（未找到）'],
+    ['DSH 界面', env.dshGui],
+  ]
+  $('envTable').innerHTML = rows.map((r) => '<tr><th style="width:160px">' + esc(r[0]) + '</th><td class="mono">' + esc(r[1] || '') + '</td></tr>').join('')
+  $('engineBox').textContent = S.engine && S.engine.raw ? JSON.stringify(S.engine.raw, null, 2) : '（引擎未上报心跳：桥接插件未加载或 DSH 未启动）'
+}
+
+function syncSliders() {
+  if (document.activeElement && document.activeElement.type === 'range') return
+  $('pollRange').value = String(Math.round(S.control.pollIntervalMs / 1000))
+  $('pollVal').textContent = Math.round(S.control.pollIntervalMs / 1000) + 's'
+  $('stableRange').value = String(S.control.stablePolls)
+  $('stableVal').textContent = String(S.control.stablePolls)
+  $('bridgeRange').value = String(Math.round(S.control.bridgePollMs / 1000))
+  $('bridgeVal').textContent = Math.round(S.control.bridgePollMs / 1000) + 's'
+  const cm = S.engine && S.engine.raw ? S.engine.raw.coursemap : null
+  $('applyHint').textContent = cm
+    ? '引擎生效：间隔 ' + (cm.pollIntervalMs / 1000) + 's · 稳定 ' + cm.stablePolls + ' 次 · 开关 ' + (cm.enabled ? '开' : '关') + '（热更新，无需重启）'
+    : '桥接未上报心跳：设置先写入控制文件，桥接上线后自动生效'
+}
+
+function switchTab(name) {
+  for (const b of document.querySelectorAll('nav button')) b.classList.toggle('active', b.dataset.tab === name)
+  for (const s of document.querySelectorAll('section.tab')) s.classList.toggle('active', s.id === 'tab-' + name)
+  if (name === 'settings') loadLog()
+}
+for (const b of document.querySelectorAll('nav button')) b.onclick = () => switchTab(b.dataset.tab)
+
+$('engineBtn').onclick = async () => {
+  $('engineBtn').disabled = true
+  try {
+    const r = await api('/api/engine/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+    toast(r.message || '已请求启动引擎', 'ok')
+  } catch (e) { toast('启动失败：' + e.message, 'bad') }
+  $('engineBtn').disabled = false
+  setTimeout(refresh, 3000)
+}
+
+$('enabled').onchange = (e) => {
+  const want = e.target.checked
+  postControl({ enabled: want })
+  toast(want ? '已开启：恢复检测与知识笔记生成' : '已关闭：不检测、不总结、不写笔记', 'ok')
+}
+
+const sliders = [['pollRange', 'pollVal', 1000, 'pollIntervalMs'], ['stableRange', 'stableVal', 1, 'stablePolls'], ['bridgeRange', 'bridgeVal', 1000, 'bridgePollMs']]
+for (const [id, labelId, scale, key] of sliders) {
+  const el = $(id)
+  el.oninput = () => { $(labelId).textContent = scale === 1000 ? el.value + 's' : el.value }
+  el.onchange = () => { const patch = {}; patch[key] = Number(el.value) * scale; postControl(patch) }
+}
+
+async function selectNote(id) {
+  selectedId = id
+  const meta = (S.notes.notes || []).find((n) => n.id === id)
+  for (const el of $('noteList').querySelectorAll('.noteitem')) el.classList.toggle('active', el.dataset.id === id)
+  if (!meta) return
+  try {
+    const d = await api('/api/notes/' + encodeURIComponent(id))
+    $('editor').value = d.note.body
+    $('editTitle').textContent = d.note.title
+    $('editMeta').textContent = '· ' + d.note.subject + ' · ' + d.note.chars + ' 字'
+    for (const id2 of ['saveBtn', 'deleteBtn', 'redeliverBtn', 'moveBtn', 'subjectSelect']) $(id2).disabled = false
+    $('subjectSelect').value = d.note.subject
+    $('previewBox').style.display = 'none'
+    $('editor').style.display = ''
+  } catch (e) { toast('读取笔记失败：' + e.message, 'bad') }
+}
+
+$('saveBtn').onclick = async () => {
+  if (!selectedId) return
+  $('saveBtn').disabled = true
+  try {
+    const r = await api('/api/notes/' + encodeURIComponent(selectedId), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'edit', body: $('editor').value }),
+    })
+    const docx = r.docx && r.docx.ok ? 'Word 已更新' : ('Word 未更新：' + ((r.docx && r.docx.error) || '未知'))
+    toast('已保存。' + docx + (r.enginePaused ? ' · 写入时已暂停引擎' : ''), 'ok')
+    refresh()
+  } catch (e) { toast('保存失败：' + e.message, 'bad') }
+  $('saveBtn').disabled = false
+}
+
+$('deleteBtn').onclick = async () => {
+  if (!selectedId) return
+  if (!confirm('删除这篇笔记？会同时清理手册块、state.json、台账、笔记中心文件与 Word。')) return
+  try {
+    const r = await api('/api/notes/' + encodeURIComponent(selectedId), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'delete' }) })
+    toast('已删除「' + r.title + '」' + (r.docx && r.docx.ok ? '（Word 已更新）' : '（Word 未更新）'), 'ok')
+    selectedId = null
+    $('editor').value = ''
+    $('editTitle').textContent = '未选择笔记'
+    $('editMeta').textContent = ''
+    refresh()
+  } catch (e) { toast('删除失败：' + e.message, 'bad') }
+}
+
+$('redeliverBtn').onclick = async () => {
+  if (!selectedId) return
+  try {
+    const r = await api('/api/notes/' + encodeURIComponent(selectedId), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'redeliver' }) })
+    toast(r.message || '已排队', 'ok')
+  } catch (e) { toast('投递失败：' + e.message, 'bad') }
+}
+
+$('moveBtn').onclick = async () => {
+  if (!selectedId) return
+  const create = $('createSubject').checked
+  const target = (create ? $('newSubject').value : $('subjectSelect').value || '').trim()
+  if (!target) return toast('请选择或填写目标学科', 'bad')
+  if (!confirm('把这篇笔记改到学科「' + target + '」？会同步手册、state.json、台账、笔记中心与 Word。')) return
+  $('moveBtn').disabled = true
+  try {
+    const r = await api('/api/notes/' + encodeURIComponent(selectedId), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'recategorize', subject: target, create }),
+    })
+    const docx = (r.docx || []).map((d) => d.subject + (d.ok ? '：Word OK' : '：Word 失败')).join('，')
+    toast('已改到「' + r.to + '」' + (r.created ? '（新建学科）' : '') + '。' + docx, 'ok')
+    selectedId = null
+    $('editor').value = ''
+    $('editTitle').textContent = '未选择笔记'
+    $('editMeta').textContent = ''
+    $('newSubject').style.display = 'none'
+    $('createSubject').checked = false
+    refresh()
+  } catch (e) { toast('改学科失败：' + e.message, 'bad') }
+  $('moveBtn').disabled = false
+}
+
+$('createSubject').onchange = (e) => { $('newSubject').style.display = e.target.checked ? '' : 'none' }
+
+$('previewToggle').onclick = () => {
+  const box = $('previewBox')
+  const showing = box.style.display !== 'none'
+  if (showing) { box.style.display = 'none'; $('editor').style.display = ''; return }
+  box.innerHTML = mdToHtml($('editor').value)
+  box.style.display = ''
+  $('editor').style.display = 'none'
+}
+
+for (const b of document.querySelectorAll('[data-log]')) {
+  b.onclick = () => {
+    logKind = b.dataset.log
+    for (const x of document.querySelectorAll('[data-log]')) x.classList.toggle('active', x === b)
+    loadLog()
+  }
+}
+async function loadLog() {
+  try {
+    const d = await api('/api/logs?kind=' + encodeURIComponent(logKind))
+    $('logBox').textContent = (d.lines || []).slice(-120).join('\n') || '（空）'
+  } catch (e) { $('logBox').textContent = '读取失败：' + e.message }
+}
+
+async function refresh() {
+  try {
+    S = await api('/api/state')
+    render()
+  } catch (e) { $('stateText').textContent = '面板服务连接失败：' + e.message }
+}
+
+function connect() {
+  const es = new EventSource('/api/events')
+  es.onmessage = (ev) => {
+    try { S = JSON.parse(ev.data); render() } catch { /* 忽略 */ }
+  }
+}
+
+/* ── 批量导入（合辑 / 分P） ── */
+let importData = null
+let importSelected = new Set()
+
+async function resolveImport() {
+  const input = ($('importInput').value || '').trim()
+  if (input === '') return toast('请先粘贴 B 站链接或 BV 号', 'bad')
+  $('importResolve').disabled = true
+  $('importResolve').textContent = '解析中…'
+  try {
+    const r = await api('/api/import/resolve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ input }) })
+    importData = r
+    importSelected = new Set(r.defaultSelected || [])
+    renderImportPreview()
+    toast('解析成功：共 ' + r.collection.count + ' 集', 'ok')
+  } catch (e) {
+    toast('解析失败：' + e.message, 'bad')
+  }
+  $('importResolve').disabled = false
+  $('importResolve').textContent = '解析'
+}
+
+function renderImportPreview() {
+  if (!importData) return
+  $('importPreview').style.display = ''
+  const c = importData.collection || {}
+  const kindText = c.kind === 'multipart' ? '多分P（同一视频）' : c.kind === 'season' ? '空间合集' : c.kind === 'series' ? '空间系列' : '单集'
+  const importedCount = importData.episodes.filter((e) => e.imported).length
+  $('importTitle').textContent = c.title || '(未命名)'
+  $('importMeta').textContent = '· ' + kindText + ' · 共 ' + (c.count || importData.episodes.length) + ' 集' + (importedCount > 0 ? ' · 已导入 ' + importedCount : '')
+  const warn = $('importWarn')
+  if (c.kind === 'multipart') {
+    warn.style.display = ''
+    warn.innerHTML = '<div class="k">⚠️ 这是「单个视频的多个分P」</div><div class="s" style="margin-top:6px">每个分P 各自生成一篇笔记，弹幕按<b>该分P 自己的 cid</b> 抓取（比看视频时自动记录更准）；简介与热评是整个视频共用的。链接没带 <b>?p=N</b> 时默认只勾 P1，用上面的「只选未导入」或「全选」再挑；建议一次先导入 5–10 集看看效果。</div>'
+  } else {
+    warn.style.display = 'none'
+  }
+  $('importList').innerHTML = importData.episodes.map((e) => {
+    const checked = importSelected.has(e.index) ? 'checked' : ''
+    const minutes = Math.round((e.duration || 0) / 60)
+    return '<label class="noteitem" style="display:flex;gap:8px;align-items:flex-start;cursor:pointer">' +
+      '<input type="checkbox" data-import-index="' + e.index + '" ' + checked + ' style="margin-top:4px" />' +
+      '<span style="flex:1"><span class="t">' + esc(e.title) + '</span>' +
+      '<div class="muted">' + (minutes > 0 ? minutes + ' 分钟' : '时长未知') + (e.imported ? ' · <span class="pill ok">已导入</span>' : '') + '</div></span></label>'
+  }).join('')
+  for (const box of $('importList').querySelectorAll('[data-import-index]')) {
+    box.onchange = () => {
+      const index = Number(box.dataset.importIndex)
+      if (box.checked) importSelected.add(index)
+      else importSelected.delete(index)
+      updateImportStartLabel()
+    }
+  }
+  updateImportStartLabel()
+}
+
+function updateImportStartLabel() {
+  const max = Math.max(1, Math.min(60, Number($('importMax').value) || 20))
+  const n = Math.min(importSelected.size, max)
+  $('importStart').textContent = '开始导入 ' + n + ' 集'
+  $('importStart').disabled = n === 0
+}
+
+async function startImport() {
+  if (!importData) return
+  const max = Math.max(1, Math.min(60, Number($('importMax').value) || 20))
+  const picked = importData.episodes.filter((e) => importSelected.has(e.index)).slice(0, max)
+  if (picked.length === 0) return toast('没有勾选任何一集', 'bad')
+  $('importStart').disabled = true
+  try {
+    const r = await api('/api/import/start', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        episodes: picked,
+        maxEpisodes: max,
+        autoDeliver: $('importAutoDeliver').checked,
+        collection: importData.collection,
+      }),
+    })
+    toast('已排队 ' + r.queued + ' 集' + (r.engineFresh ? '，引擎会逐集处理' : '；引擎离线，启动 DSH 后自动开始'), 'ok')
+    refresh()
+  } catch (e) {
+    toast('提交失败：' + e.message, 'bad')
+  }
+  updateImportStartLabel()
+}
+
+async function cancelImport() {
+  try {
+    const r = await api('/api/import/cancel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+    toast(r.message || '已请求取消', 'ok')
+    refresh()
+  } catch (e) { toast('取消失败：' + e.message, 'bad') }
+}
+
+function renderImportProgress() {
+  if (!S) return
+  const imp = S.import || {}
+  const total = imp.total || 0
+  const done = imp.done || 0
+  const pct = total > 0 ? Math.round((done / total) * 100) : 0
+  $('importBar').style.width = pct + '%'
+  $('importJobPct').textContent = total > 0 ? done + '/' + total + '（' + pct + '%）' : ''
+  $('importJobTitle').textContent = imp.collection && imp.collection.title ? imp.collection.title : (imp.hasJob ? '导入任务' : '当前没有导入任务')
+  const STATE = { idle: '', pending: '已排队，等待引擎领取', running: '执行中', done: '已完成', cancelled: '已取消', error: '出错停止' }
+  $('importJobMeta').textContent = STATE[imp.state] ? '· ' + STATE[imp.state] : ''
+  $('importCancel').disabled = !(imp.state === 'running' || imp.state === 'pending')
+  if (imp.current) $('importJobCurrent').textContent = '当前：第 ' + imp.current.index + ' 集 · ' + imp.current.title
+  else if (imp.state === 'done') $('importJobCurrent').textContent = '全部处理完毕' + (imp.errors > 0 ? '（失败 ' + imp.errors + ' 集）' : '')
+  else if (imp.state === 'pending' && !imp.engineFresh) $('importJobCurrent').textContent = '已排队：启动引擎（DSH）后自动开始'
+  else if (imp.state === 'idle') $('importJobCurrent').textContent = '—'
+  else $('importJobCurrent').textContent = imp.lastError || '—'
+  const lines = (imp.results || []).map((r) => (r.ok ? (r.skipped ? '⏭ ' : '✅ ') : '❌ ') + '第' + r.index + '集 ' + (r.title || '') + (r.subject ? ' → ' + r.subject : '') + (r.message ? '（' + r.message + '）' : ''))
+  $('importResults').textContent = lines.length > 0 ? lines.slice(-40).join('\n') : '—'
+}
+
+$('importResolve').onclick = () => { void resolveImport() }
+$('importInput').onkeydown = (e) => { if (e.key === 'Enter') void resolveImport() }
+$('importSelectAll').onclick = () => { importSelected = new Set(importData.episodes.map((e) => e.index)); renderImportPreview() }
+$('importSelectNone').onclick = () => { importSelected = new Set(); renderImportPreview() }
+$('importSelectNew').onclick = () => { importSelected = new Set(importData.episodes.filter((e) => !e.imported).map((e) => e.index)); renderImportPreview() }
+$('importMax').onchange = () => updateImportStartLabel()
+$('importStart').onclick = () => { void startImport() }
+$('importCancel').onclick = () => { void cancelImport() }
+
+switchTab('overview')
+refresh()
+connect()
+setInterval(() => { if (document.querySelector('section#tab-settings.active')) loadLog() }, 5000)
+</script>
+</body>
+</html>

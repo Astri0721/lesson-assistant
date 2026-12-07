@@ -1,0 +1,1665 @@
+[2026-11-21T05:18:40.711Z] fg proc=SLBrowser title="C++获取整数指定位数码 — DeepSeek Harness -联想浏览器"
+[2026-11-21T05:25:55.710Z] fg proc=chrome title="Download - Obsidian - Google Chrome"
+[2026-11-21T05:25:55.712Z] browser proc=chrome cleaned="Download - Obsidian"
+[2026-11-21T05:26:10.610Z] fg proc=chrome title="近期的下载记录"
+[2026-11-21T05:26:10.611Z] browser proc=chrome cleaned="近期的下载记录"
+[2026-11-21T05:26:25.610Z] browser proc=chrome cleaned="近期的下载记录"
+[2026-11-21T05:26:27.198Z] classify title="近期的下载记录" result={"isCourse":false,"subject":"其他","title":"近期的下载记录","keywords":["下载记录","浏览器","文件管理"]}
+[2026-11-21T05:26:40.684Z] fg proc=SLBrowser title="C++获取整数指定位数码 — DeepSeek Harness -联想浏览器"
+[2026-11-21T05:27:10.632Z] fg proc=photolaunch title="二维码.png  WPS图片"
+[2026-11-21T05:27:55.656Z] fg proc=WindowsTerminal title="Windows PowerShell 5.1"
+[2026-11-21T05:28:10.662Z] fg proc=chrome title="近期的下载记录"
+[2026-11-21T05:29:10.741Z] fg proc=SLBrowser title="C++获取整数指定位数码 — DeepSeek Harness -联想浏览器"
+[2026-11-21T05:31:25.834Z] fg proc=Idle title=""
+[2026-11-21T05:31:40.785Z] fg proc=SLBrowser title="DeepSeek Harness -联想浏览器"
+[2026-11-21T05:34:10.831Z] fg proc=explorer title="Program Manager"
+[2026-11-21T05:34:25.835Z] fg proc=explorer title="共享文件_20261121_1305 - 文件资源管理器"
+[2026-11-21T05:34:40.978Z] fg proc=photolaunch title="二维码.png  WPS图片"
+[2026-11-21T05:34:56.882Z] fg proc=photolaunch title="二维码.png  WPS图片"
+[2026-11-21T05:37:26.009Z] fg proc=Idle title=""
+[2026-11-21T05:37:26.976Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-21T05:37:40.958Z] fg proc=Obsidian-1.15.1 title="浏览文件夹"
+[2026-11-21T05:37:41.947Z] fg proc=Obsidian-1.15.1 title="浏览文件夹"
+[2026-11-21T05:38:10.990Z] fg proc=Obsidian-1.15.1 title="Obsidian 安装"
+[2026-11-21T05:38:11.959Z] fg proc=Obsidian-1.15.1 title="Obsidian 安装"
+[2026-11-21T05:38:27.057Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-21T05:38:41.109Z] fg proc=explorer title="共享文件_20261121_1305 - 文件资源管理器"
+[2026-11-21T05:38:42.124Z] fg proc=explorer title="共享文件_20261121_1305 - 文件资源管理器"
+[2026-11-21T05:39:11.100Z] fg proc=Obsidian title="新标签页 - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-21T05:39:12.084Z] fg proc=Obsidian title="新标签页 - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-21T05:39:26.087Z] fg proc=Obsidian title="蓝队入门讲座手册 - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-21T05:39:27.081Z] fg proc=Obsidian title="蓝队入门讲座手册 - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-21T05:39:42.031Z] fg proc=explorer title=""
+[2026-11-21T05:39:57.076Z] fg proc=Obsidian title="蓝队入门讲座手册 - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-21T05:40:25.653Z] fg proc=explorer title="Program Manager"
+[2026-11-21T05:40:26.363Z] fg proc=Obsidian title="Obsidian"
+[2026-11-21T05:40:41.111Z] fg proc=Obsidian title="MISC - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-21T05:40:42.019Z] fg proc=Obsidian title="MISC - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-21T05:41:11.105Z] fg proc=SLBrowser title="QRazyBox - QR Code Analysis and Recovery Toolkit -联想浏览器"
+[2026-11-21T05:41:12.084Z] fg proc=SLBrowser title="QRazyBox - QR Code Analysis and Recovery Toolkit -联想浏览器"
+[2026-11-21T05:41:41.184Z] fg proc=explorer title="共享文件_20261121_1305 - 文件资源管理器"
+[2026-11-21T05:41:42.013Z] fg proc=explorer title="共享文件_20261121_1305 - 文件资源管理器"
+[2026-11-21T05:41:56.190Z] fg proc=photolaunch title="二维码.png  WPS图片"
+[2026-11-21T05:41:57.114Z] fg proc=photolaunch title="二维码.png  WPS图片"
+[2026-11-21T05:42:11.146Z] fg proc=SLBrowser title="打开"
+[2026-11-21T05:42:12.061Z] fg proc=SLBrowser title="打开"
+[2026-11-21T05:42:26.204Z] fg proc=SLBrowser title="QRazyBox - QR Code Analysis and Recovery Toolkit -联想浏览器"
+[2026-11-21T05:42:27.126Z] fg proc=SLBrowser title="QRazyBox - QR Code Analysis and Recovery Toolkit -联想浏览器"
+[2026-11-21T05:42:41.282Z] fg proc=photolaunch title="二维码.png  WPS图片"
+[2026-11-21T05:42:42.181Z] fg proc=photolaunch title="二维码.png  WPS图片"
+[2026-11-21T05:42:56.193Z] fg proc=SLBrowser title="QRazyBox - QR Code Analysis and Recovery Toolkit -联想浏览器"
+[2026-11-21T05:42:57.108Z] fg proc=SLBrowser title="QRazyBox - QR Code Analysis and Recovery Toolkit -联想浏览器"
+[2026-11-21T05:48:56.469Z] fg proc=explorer title="Untitled1.zip - 文件资源管理器"
+[2026-11-21T05:48:57.301Z] fg proc=explorer title="Untitled1.zip - 文件资源管理器"
+[2026-11-21T05:49:11.350Z] fg proc=Obsidian title="MISC - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-21T05:49:12.257Z] fg proc=Obsidian title="MISC - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-21T05:49:42.314Z] fg proc=explorer title="Program Manager"
+[2026-11-21T05:49:57.362Z] fg proc=Obsidian title="MISC - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-21T05:50:11.524Z] fg proc=explorer title="文件 (E:) - 文件资源管理器"
+[2026-11-21T05:50:12.377Z] fg proc=explorer title="文件 (E:) - 文件资源管理器"
+[2026-11-21T05:50:26.415Z] fg proc=SLBrowser title="QRazyBox - QR Code Analysis and Recovery Toolkit -联想浏览器"
+[2026-11-21T05:50:27.334Z] fg proc=SLBrowser title="QRazyBox - QR Code Analysis and Recovery Toolkit -联想浏览器"
+[2026-11-21T05:51:11.468Z] fg proc=explorer title="共享文件_20261121_1305 - 文件资源管理器"
+[2026-11-21T05:51:12.340Z] fg proc=explorer title="共享文件_20261121_1305 - 文件资源管理器"
+[2026-11-21T05:51:27.453Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-21T05:51:41.475Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-21T05:52:56.450Z] fg proc=SLBrowser title="QRazyBox - QR Code Analysis and Recovery Toolkit -联想浏览器"
+[2026-11-21T05:52:57.406Z] fg proc=SLBrowser title="QRazyBox - QR Code Analysis and Recovery Toolkit -联想浏览器"
+[2026-11-21T05:53:11.507Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-21T05:53:12.406Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-21T05:53:57.446Z] fg proc=SLBrowser title="QRazyBox - QR Code Analysis and Recovery Toolkit -联想浏览器"
+[2026-11-21T05:54:11.546Z] fg proc=explorer title="共享文件_20261121_1305 - 文件资源管理器"
+[2026-11-21T05:54:26.511Z] fg proc=010Editor title="010 Editor - Untitled1"
+[2026-11-21T05:54:27.407Z] fg proc=010Editor title="010 Editor - Untitled1"
+[2026-11-21T05:57:41.678Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-21T05:57:42.618Z] fg proc=explorer title="Program Manager"
+[2026-11-21T05:57:56.709Z] fg proc=explorer title="系统 (C:) - 文件资源管理器"
+[2026-11-21T05:57:57.659Z] fg proc=explorer title="系统 (C:) - 文件资源管理器"
+[2026-11-21T05:59:12.730Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-21T05:59:26.684Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-21T05:59:41.680Z] fg proc=explorer title="Program Manager"
+[2026-11-21T05:59:42.665Z] fg proc=explorer title="Program Manager"
+[2026-11-21T06:12:27.082Z] fg proc=chrome title="Download - Obsidian - Google Chrome"
+[2026-11-21T06:12:27.083Z] browser proc=chrome cleaned="Download - Obsidian"
+[2026-11-21T06:12:27.954Z] fg proc=chrome title="Download - Obsidian - Google Chrome"
+[2026-11-21T06:12:27.955Z] browser proc=chrome cleaned="Download - Obsidian"
+[2026-11-21T06:12:42.058Z] browser proc=chrome cleaned="Download - Obsidian"
+[2026-11-21T06:12:42.947Z] browser proc=chrome cleaned="Download - Obsidian"
+[2026-11-21T06:12:43.831Z] classify title="Download - Obsidian" result={"isCourse":false,"subject":"软件工具","title":"Download - Obsidian","keywords":["Obsidian","软件下载","笔记工具"]}
+[2026-11-21T06:12:44.291Z] classify title="Download - Obsidian" result={"isCourse":false,"subject":"效率工具","title":"Download","keywords":["Obsidian","下载","笔记软件","知识管理"]}
+[2026-11-21T06:12:57.128Z] fg proc=chrome title="逆向工程 | Hello CTF - Google Chrome"
+[2026-11-21T06:12:57.129Z] browser proc=chrome cleaned="逆向工程 | Hello CTF"
+[2026-11-21T06:12:57.989Z] fg proc=chrome title="逆向工程 | Hello CTF - Google Chrome"
+[2026-11-21T06:12:57.990Z] browser proc=chrome cleaned="逆向工程 | Hello CTF"
+[2026-11-21T06:13:12.145Z] fg proc=Idle title=""
+[2026-11-21T06:13:13.076Z] fg proc=chrome title="引导篇：灵魂 FAQ | Hello CTF - Google Chrome"
+[2026-11-21T06:13:13.078Z] browser proc=chrome cleaned="引导篇：灵魂 FAQ | Hello CTF"
+[2026-11-21T06:13:27.102Z] fg proc=chrome title="引导篇：灵魂 FAQ | Hello CTF - Google Chrome"
+[2026-11-21T06:13:27.103Z] browser proc=chrome cleaned="引导篇：灵魂 FAQ | Hello CTF"
+[2026-11-21T06:13:28.014Z] browser proc=chrome cleaned="引导篇：灵魂 FAQ | Hello CTF"
+[2026-11-21T06:13:29.567Z] classify title="引导篇：灵魂 FAQ | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"引导篇：灵魂 FAQ","keywords":["CTF","FAQ","入门引导","网络安全","竞赛"]}
+[2026-11-21T06:13:29.976Z] bili content title="引导篇：灵魂 FAQ" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:13:38.697Z] error title="引导篇：灵魂 FAQ | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:13:42.101Z] browser proc=chrome cleaned="引导篇：灵魂 FAQ | Hello CTF"
+[2026-11-21T06:13:42.981Z] browser proc=chrome cleaned="引导篇：灵魂 FAQ | Hello CTF"
+[2026-11-21T06:13:43.361Z] classify title="引导篇：灵魂 FAQ | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"引导篇：灵魂 FAQ","keywords":["CTF","FAQ","入门引导","网络安全","竞赛"]}
+[2026-11-21T06:13:43.751Z] bili content title="引导篇：灵魂 FAQ" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:13:54.964Z] error title="引导篇：灵魂 FAQ | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:13:57.167Z] browser proc=chrome cleaned="引导篇：灵魂 FAQ | Hello CTF"
+[2026-11-21T06:13:58.018Z] browser proc=chrome cleaned="引导篇：灵魂 FAQ | Hello CTF"
+[2026-11-21T06:13:59.363Z] classify title="引导篇：灵魂 FAQ | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"引导篇：灵魂 FAQ","keywords":["CTF","FAQ","入门引导","网络安全","竞赛"]}
+[2026-11-21T06:13:59.683Z] bili content title="引导篇：灵魂 FAQ" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:14:07.420Z] error title="引导篇：灵魂 FAQ | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:14:12.149Z] browser proc=chrome cleaned="引导篇：灵魂 FAQ | Hello CTF"
+[2026-11-21T06:14:13.058Z] browser proc=chrome cleaned="引导篇：灵魂 FAQ | Hello CTF"
+[2026-11-21T06:14:13.361Z] classify title="引导篇：灵魂 FAQ | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"引导篇：灵魂 FAQ","keywords":["CTF","FAQ","入门引导","网络安全","常见问题"]}
+[2026-11-21T06:14:13.699Z] bili content title="引导篇：灵魂 FAQ" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:14:20.021Z] error title="引导篇：灵魂 FAQ | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:14:27.127Z] fg proc=chrome title="C 语言基础 | Hello CTF - Google Chrome"
+[2026-11-21T06:14:27.128Z] browser proc=chrome cleaned="C 语言基础 | Hello CTF"
+[2026-11-21T06:14:28.023Z] fg proc=chrome title="C 语言基础 | Hello CTF - Google Chrome"
+[2026-11-21T06:14:28.024Z] browser proc=chrome cleaned="C 语言基础 | Hello CTF"
+[2026-11-21T06:14:42.185Z] browser proc=chrome cleaned="C 语言基础 | Hello CTF"
+[2026-11-21T06:14:43.093Z] browser proc=chrome cleaned="C 语言基础 | Hello CTF"
+[2026-11-21T06:14:43.849Z] classify title="C 语言基础 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"C 语言基础","keywords":["C语言","基础语法","CTF入门","变量与数据类型","指针"]}
+[2026-11-21T06:14:44.401Z] bili content title="C 语言基础" bvid=BV17a7K64ELH danmaku=150 comments=3 transcript=0
+[2026-11-21T06:14:45.124Z] classify title="C 语言基础 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"C 语言基础","keywords":["C语言","基础语法","数据类型","控制流","函数","指针"]}
+[2026-11-21T06:14:45.638Z] bili content title="C 语言基础" bvid=BV17a7K64ELH danmaku=150 comments=3 transcript=0
+[2026-11-21T06:14:50.994Z] error title="C 语言基础 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:14:53.316Z] error title="C 语言基础 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:14:57.157Z] browser proc=chrome cleaned="C 语言基础 | Hello CTF"
+[2026-11-21T06:14:58.090Z] browser proc=chrome cleaned="C 语言基础 | Hello CTF"
+[2026-11-21T06:15:12.194Z] browser proc=chrome cleaned="C 语言基础 | Hello CTF"
+[2026-11-21T06:15:13.049Z] browser proc=chrome cleaned="C 语言基础 | Hello CTF"
+[2026-11-21T06:15:14.118Z] classify title="C 语言基础 | Hello CTF" result={"isCourse":true,"subject":"编程语言","title":"C 语言基础","keywords":["C语言","基础语法","变量","数据类型","控制结构"]}
+[2026-11-21T06:15:14.681Z] bili content title="C 语言基础" bvid=BV17a7K64ELH danmaku=150 comments=3 transcript=0
+[2026-11-21T06:15:15.712Z] classify title="C 语言基础 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"C 语言基础","keywords":["C语言","基础语法","变量","数据类型","CTF"]}
+[2026-11-21T06:15:16.231Z] bili content title="C 语言基础" bvid=BV17a7K64ELH danmaku=150 comments=3 transcript=0
+[2026-11-21T06:15:24.730Z] error title="C 语言基础 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:15:25.819Z] error title="C 语言基础 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:15:27.147Z] browser proc=chrome cleaned="C 语言基础 | Hello CTF"
+[2026-11-21T06:15:28.040Z] browser proc=chrome cleaned="C 语言基础 | Hello CTF"
+[2026-11-21T06:15:42.152Z] browser proc=chrome cleaned="C 语言基础 | Hello CTF"
+[2026-11-21T06:15:43.121Z] browser proc=chrome cleaned="C 语言基础 | Hello CTF"
+[2026-11-21T06:15:43.582Z] classify title="C 语言基础 | Hello CTF" result={"isCourse":true,"subject":"编程语言","title":"C 语言基础","keywords":["C语言","基础语法","变量","控制结构","函数"]}
+[2026-11-21T06:15:44.068Z] bili content title="C 语言基础" bvid=BV17a7K64ELH danmaku=150 comments=3 transcript=0
+[2026-11-21T06:15:44.378Z] classify title="C 语言基础 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"C 语言基础","keywords":["C 语言基础","基础语法","数组","指针","CTF","安全编程"]}
+[2026-11-21T06:15:44.890Z] bili content title="C 语言基础" bvid=BV17a7K64ELH danmaku=150 comments=3 transcript=0
+[2026-11-21T06:15:55.780Z] error title="C 语言基础 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:15:57.146Z] browser proc=chrome cleaned="C 语言基础 | Hello CTF"
+[2026-11-21T06:15:58.079Z] browser proc=chrome cleaned="C 语言基础 | Hello CTF"
+[2026-11-21T06:16:03.564Z] error title="C 语言基础 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:16:12.172Z] browser proc=chrome cleaned="C 语言基础 | Hello CTF"
+[2026-11-21T06:16:13.076Z] browser proc=chrome cleaned="C 语言基础 | Hello CTF"
+[2026-11-21T06:16:13.641Z] classify title="C 语言基础 | Hello CTF" result={"isCourse":true,"subject":"编程语言","title":"C 语言基础","keywords":["C语言","基础语法","变量","数据类型","控制流"]}
+[2026-11-21T06:16:14.156Z] bili content title="C 语言基础" bvid=BV17a7K64ELH danmaku=150 comments=3 transcript=0
+[2026-11-21T06:16:14.505Z] classify title="C 语言基础 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"C 语言基础","keywords":["C语言","变量与数据类型","指针","数组","CTF入门"]}
+[2026-11-21T06:16:14.981Z] bili content title="C 语言基础" bvid=BV17a7K64ELH danmaku=150 comments=3 transcript=0
+[2026-11-21T06:16:23.420Z] error title="C 语言基础 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:16:24.667Z] error title="C 语言基础 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:16:27.155Z] browser proc=chrome cleaned="C 语言基础 | Hello CTF"
+[2026-11-21T06:16:28.127Z] browser proc=chrome cleaned="C 语言基础 | Hello CTF"
+[2026-11-21T06:16:42.175Z] browser proc=chrome cleaned="C 语言基础 | Hello CTF"
+[2026-11-21T06:16:43.056Z] classify title="C 语言基础 | Hello CTF" result={"isCourse":true,"subject":"编程语言","title":"C 语言基础","keywords":["C语言","基础语法","数据类型","变量","指针"]}
+[2026-11-21T06:16:43.090Z] browser proc=chrome cleaned="C 语言基础 | Hello CTF"
+[2026-11-21T06:16:43.576Z] bili content title="C 语言基础" bvid=BV17a7K64ELH danmaku=150 comments=3 transcript=0
+[2026-11-21T06:16:46.485Z] classify title="C 语言基础 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"C 语言基础","keywords":["C语言","基础语法","CTF","编程基础","变量与函数"]}
+[2026-11-21T06:16:46.952Z] bili content title="C 语言基础" bvid=BV17a7K64ELH danmaku=150 comments=3 transcript=0
+[2026-11-21T06:16:52.559Z] error title="C 语言基础 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:16:57.240Z] fg proc=chrome title="Hello CTF — 从零开始，拿下你的第一面 flag - Google Chrome"
+[2026-11-21T06:16:57.241Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:16:58.148Z] fg proc=chrome title="Hello CTF — 从零开始，拿下你的第一面 flag - Google Chrome"
+[2026-11-21T06:16:58.149Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:16:58.765Z] error title="C 语言基础 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:17:12.219Z] fg proc=chrome title="快速开始 | Hello CTF - Google Chrome"
+[2026-11-21T06:17:12.220Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:17:13.123Z] fg proc=chrome title="快速开始 | Hello CTF - Google Chrome"
+[2026-11-21T06:17:13.124Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:17:27.212Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:17:28.124Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:17:28.760Z] classify title="快速开始 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"快速开始","keywords":["CTF","入门教程","安全竞赛","题目环境","学习路径"]}
+[2026-11-21T06:17:29.333Z] bili content title="快速开始" bvid=BV1FB4y1q7st danmaku=0 comments=3 transcript=0
+[2026-11-21T06:17:31.012Z] classify title="快速开始 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"快速开始","keywords":["CTF","网络安全","入门教程","快速开始","竞赛"]}
+[2026-11-21T06:17:31.509Z] bili content title="快速开始" bvid=BV1FB4y1q7st danmaku=0 comments=3 transcript=0
+[2026-11-21T06:17:39.687Z] error title="快速开始 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:17:40.251Z] error title="快速开始 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:17:42.221Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:17:43.142Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:17:57.260Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:17:58.141Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:17:58.281Z] classify title="快速开始 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"快速开始","keywords":["CTF","网络安全","竞赛","入门","快速开始"]}
+[2026-11-21T06:17:58.877Z] bili content title="快速开始" bvid=BV1FB4y1q7st danmaku=0 comments=3 transcript=0
+[2026-11-21T06:18:00.252Z] classify title="快速开始 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"快速开始","keywords":["CTF","快速开始","网络安全","竞赛","教程"]}
+[2026-11-21T06:18:00.846Z] bili content title="快速开始" bvid=BV1FB4y1q7st danmaku=0 comments=3 transcript=0
+[2026-11-21T06:18:07.123Z] error title="快速开始 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:18:08.218Z] error title="快速开始 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:18:12.283Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:18:13.154Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:18:27.303Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:18:28.185Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:18:28.967Z] classify title="快速开始 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"快速开始","keywords":["CTF","网络安全","入门教程","竞赛","快速开始"]}
+[2026-11-21T06:18:29.427Z] bili content title="快速开始" bvid=BV1FB4y1q7st danmaku=0 comments=3 transcript=0
+[2026-11-21T06:18:29.705Z] classify title="快速开始 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"快速开始","keywords":["CTF","入门教程","网络安全","竞赛","快速开始"]}
+[2026-11-21T06:18:30.233Z] bili content title="快速开始" bvid=BV1FB4y1q7st danmaku=0 comments=3 transcript=0
+[2026-11-21T06:18:38.357Z] error title="快速开始 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:18:39.865Z] error title="快速开始 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:18:42.284Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:18:43.178Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:18:57.329Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:18:58.183Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:18:59.460Z] classify title="快速开始 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"快速开始","keywords":["CTF入门","网络安全","夺旗赛","环境搭建","题目练习"]}
+[2026-11-21T06:18:59.728Z] classify title="快速开始 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"快速开始","keywords":["CTF","网络安全","快速开始","入门教程"]}
+[2026-11-21T06:18:59.962Z] bili content title="快速开始" bvid=BV1FB4y1q7st danmaku=0 comments=3 transcript=0
+[2026-11-21T06:19:00.208Z] bili content title="快速开始" bvid=BV1FB4y1q7st danmaku=0 comments=3 transcript=0
+[2026-11-21T06:19:05.196Z] error title="快速开始 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:19:07.363Z] error title="快速开始 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:19:12.277Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:19:13.187Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:19:27.286Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:19:28.200Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:19:28.516Z] classify title="快速开始 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"快速开始","keywords":["CTF","入门教程","网络安全竞赛","解题","Hello CTF"]}
+[2026-11-21T06:19:29.002Z] bili content title="快速开始" bvid=BV1FB4y1q7st danmaku=0 comments=3 transcript=0
+[2026-11-21T06:19:29.798Z] classify title="快速开始 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"快速开始","keywords":["CTF","入门教程","网络安全","竞赛","快速开始"]}
+[2026-11-21T06:19:30.313Z] bili content title="快速开始" bvid=BV1FB4y1q7st danmaku=0 comments=3 transcript=0
+[2026-11-21T06:19:35.881Z] error title="快速开始 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:19:37.492Z] error title="快速开始 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:19:42.315Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:19:43.203Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:19:57.317Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:19:58.237Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:19:58.915Z] classify title="快速开始 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"快速开始","keywords":["CTF入门","网络安全","快速开始","竞赛教程"]}
+[2026-11-21T06:19:59.401Z] bili content title="快速开始" bvid=BV1FB4y1q7st danmaku=0 comments=3 transcript=0
+[2026-11-21T06:19:59.569Z] classify title="快速开始 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"快速开始","keywords":["CTF入门","网络安全","CTF竞赛","环境搭建","解题思路"]}
+[2026-11-21T06:20:00.000Z] bili content title="快速开始" bvid=BV1FB4y1q7st danmaku=0 comments=3 transcript=0
+[2026-11-21T06:20:05.836Z] error title="快速开始 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:20:07.733Z] error title="快速开始 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:20:12.359Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:20:13.234Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:20:27.351Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:20:28.236Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:20:28.893Z] classify title="快速开始 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"快速开始","keywords":["CTF","网络安全","入门教程","安全竞赛"]}
+[2026-11-21T06:20:29.391Z] bili content title="快速开始" bvid=BV1FB4y1q7st danmaku=0 comments=3 transcript=0
+[2026-11-21T06:20:30.033Z] classify title="快速开始 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"快速开始","keywords":["CTF","网络安全","入门教程","夺旗赛","快速开始"]}
+[2026-11-21T06:20:30.576Z] bili content title="快速开始" bvid=BV1FB4y1q7st danmaku=0 comments=3 transcript=0
+[2026-11-21T06:20:39.240Z] error title="快速开始 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:20:39.317Z] error title="快速开始 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:20:42.397Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:20:43.252Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:20:57.400Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:20:58.345Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:20:59.073Z] classify title="快速开始 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"快速开始","keywords":["CTF","入门指南","网络安全","竞赛","环境搭建"]}
+[2026-11-21T06:20:59.632Z] bili content title="快速开始" bvid=BV1FB4y1q7st danmaku=0 comments=3 transcript=0
+[2026-11-21T06:20:59.912Z] classify title="快速开始 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"快速开始","keywords":["CTF","网络安全","入门教程","快速开始","竞赛"]}
+[2026-11-21T06:21:00.396Z] bili content title="快速开始" bvid=BV1FB4y1q7st danmaku=0 comments=3 transcript=0
+[2026-11-21T06:21:06.154Z] error title="快速开始 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:21:12.444Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:21:13.299Z] browser proc=chrome cleaned="快速开始 | Hello CTF"
+[2026-11-21T06:21:14.516Z] error title="快速开始 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:21:27.405Z] fg proc=chrome title="Hello CTF — 从零开始，拿下你的第一面 flag - Google Chrome"
+[2026-11-21T06:21:27.406Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:21:28.295Z] fg proc=chrome title="Hello CTF — 从零开始，拿下你的第一面 flag - Google Chrome"
+[2026-11-21T06:21:28.296Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:21:42.381Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:21:43.274Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:21:44.419Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF","网络安全","夺旗赛","入门","flag"]}
+[2026-11-21T06:21:44.619Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF","网络安全","入门教程","flag","解题"]}
+[2026-11-21T06:21:44.784Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:21:44.919Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:21:53.489Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:21:54.785Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:21:57.438Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:21:58.313Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:22:12.376Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:22:13.302Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:22:14.069Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF","网络安全","Flag","零基础","竞赛"]}
+[2026-11-21T06:22:14.070Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF","网络安全","flag","入门教程","解题技巧","夺旗赛"]}
+[2026-11-21T06:22:14.347Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:22:14.397Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:22:19.751Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:22:21.112Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:22:27.397Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:22:28.285Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:22:42.547Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:22:43.464Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:22:44.261Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF","flag","网络安全","入门教程","解题"]}
+[2026-11-21T06:22:44.581Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:22:44.943Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"从零开始，拿下你的第一面 flag","keywords":["CTF","网络安全","入门教程","flag","竞赛"]}
+[2026-11-21T06:22:45.283Z] bili content title="从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:22:50.885Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:22:52.489Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:22:57.431Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:22:58.365Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:23:12.433Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:23:13.347Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:23:14.264Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF","网络安全","Flag","入门教程","解题"]}
+[2026-11-21T06:23:14.581Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF","网络安全","夺旗赛","入门教程","flag"]}
+[2026-11-21T06:23:14.641Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:23:14.938Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:23:24.328Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:23:25.867Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:23:27.449Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:23:28.337Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:23:42.476Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:23:43.387Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:23:44.252Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF","网络安全","Flag","入门教程"]}
+[2026-11-21T06:23:44.430Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF","网络安全竞赛","Flag","入门教程","解题技巧"]}
+[2026-11-21T06:23:44.561Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:23:44.767Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:23:52.088Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:23:56.658Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:23:57.481Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:23:58.351Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:24:12.447Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:24:13.374Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:24:13.517Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF","网络安全","夺旗赛","入门教程","flag"]}
+[2026-11-21T06:24:13.851Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:24:14.419Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF","网络安全","flag","入门教程","解题"]}
+[2026-11-21T06:24:14.710Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:24:20.412Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:24:26.464Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:24:27.824Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:24:28.355Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:24:42.820Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:24:43.358Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:24:43.806Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF","夺旗赛","网络安全","入门教程","flag","解题"]}
+[2026-11-21T06:24:44.107Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:24:44.425Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF入门","网络安全","flag","解题技巧","信息安全"]}
+[2026-11-21T06:24:44.743Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:24:52.743Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:24:54.053Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:24:57.834Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:24:58.372Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:25:12.828Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:25:13.385Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:25:13.942Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF","网络安全","夺旗赛","入门教程","flag"]}
+[2026-11-21T06:25:14.274Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:25:14.496Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF","夺旗赛","网络安全","flag","入门教程"]}
+[2026-11-21T06:25:14.794Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:25:20.916Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:25:25.350Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:25:27.870Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:25:28.389Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:25:42.857Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:25:43.424Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:25:44.067Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF","网络安全","flag","入门教程","竞赛"]}
+[2026-11-21T06:25:44.424Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:25:44.518Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF入门","夺旗赛","flag获取","网络安全","解题思路","新手教程"]}
+[2026-11-21T06:25:44.843Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:25:55.414Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:25:57.730Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:25:58.046Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:25:58.404Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:26:12.872Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:26:13.398Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:26:13.902Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF","夺旗赛","网络安全","入门教程","flag"]}
+[2026-11-21T06:26:14.234Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:26:14.445Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF","夺旗赛","网络安全","入门教程","flag","Web安全"]}
+[2026-11-21T06:26:14.779Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:26:23.092Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:26:24.668Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:26:27.880Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:26:28.406Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:26:42.882Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:26:43.398Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:26:44.271Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF入门","网络安全","flag","夺旗赛","零基础教程"]}
+[2026-11-21T06:26:44.570Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:26:44.683Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF","网络安全","入门教程","夺旗赛","flag"]}
+[2026-11-21T06:26:45.021Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:26:54.270Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:26:55.940Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:26:57.893Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:26:58.402Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:27:12.887Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:27:13.436Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:27:14.015Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF入门","夺旗赛","网络安全","解题实战","零基础教程"]}
+[2026-11-21T06:27:14.359Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:27:14.404Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF入门","网络安全","flag","解题技巧","信息安全竞赛"]}
+[2026-11-21T06:27:14.749Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:27:22.256Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:27:23.448Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:27:27.910Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:27:28.416Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:27:42.914Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:27:43.426Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:27:44.262Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF入门","Capture The Flag","信息安全","竞赛题型","解题思路"]}
+[2026-11-21T06:27:44.554Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:27:44.568Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF","夺旗赛","flag","网络安全","入门教程"]}
+[2026-11-21T06:27:44.947Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:27:54.310Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:27:55.522Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:27:57.956Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:27:58.454Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:28:12.957Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:28:13.504Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:28:14.074Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF","网络安全","入门教程","flag","竞赛"]}
+[2026-11-21T06:28:14.404Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:28:14.752Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF入门","flag","网络安全","解题思路","竞赛"]}
+[2026-11-21T06:28:15.069Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:28:23.801Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:28:26.966Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:28:28.320Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:28:28.492Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:28:43.321Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:28:43.477Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:28:44.915Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF入门","夺旗赛","flag","Web安全","解题思路"]}
+[2026-11-21T06:28:45.090Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF入门","flag","解题思路","安全竞赛","零基础"]}
+[2026-11-21T06:28:45.230Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:28:45.439Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:28:53.766Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:28:55.697Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:28:58.337Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:28:58.470Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:29:13.327Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:29:13.455Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:29:14.372Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF","夺旗赛","网络安全","入门教程","flag"]}
+[2026-11-21T06:29:14.673Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF","网络安全","入门教程","夺旗赛","flag"]}
+[2026-11-21T06:29:14.720Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:29:14.983Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:29:21.853Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:29:23.112Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:29:28.393Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:29:28.524Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:29:43.430Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:29:43.555Z] browser proc=chrome cleaned="Hello CTF — 从零开始，拿下你的第一面 flag"
+[2026-11-21T06:29:44.341Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF入门","网络安全","flag","夺旗赛","零基础教程"]}
+[2026-11-21T06:29:44.688Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:29:44.751Z] classify title="Hello CTF — 从零开始，拿下你的第一面 flag" result={"isCourse":true,"subject":"网络安全","title":"Hello CTF — 从零开始，拿下你的第一面 flag","keywords":["CTF入门","网络安全","flag获取","零基础教程","解题思路"]}
+[2026-11-21T06:29:45.105Z] bili content title="Hello CTF — 从零开始，拿下你的第一面 flag" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:29:51.775Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:29:54.387Z] error title="Hello CTF — 从零开始，拿下你的第一面 flag" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:29:58.477Z] fg proc=chrome title="helloctf-skill - Hello CTF - Google Chrome"
+[2026-11-21T06:29:58.478Z] browser proc=chrome cleaned="helloctf-skill - Hello CTF"
+[2026-11-21T06:29:58.611Z] fg proc=chrome title="helloctf-skill - Hello CTF - Google Chrome"
+[2026-11-21T06:29:58.612Z] browser proc=chrome cleaned="helloctf-skill - Hello CTF"
+[2026-11-21T06:30:13.404Z] fg proc=chrome title="信息搜集 | Hello CTF - Google Chrome"
+[2026-11-21T06:30:13.406Z] browser proc=chrome cleaned="信息搜集 | Hello CTF"
+[2026-11-21T06:30:13.546Z] fg proc=chrome title="信息搜集 | Hello CTF - Google Chrome"
+[2026-11-21T06:30:13.547Z] browser proc=chrome cleaned="信息搜集 | Hello CTF"
+[2026-11-21T06:30:28.388Z] fg proc=chrome title="HTTP 请求 | Hello CTF - Google Chrome"
+[2026-11-21T06:30:28.389Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:30:28.536Z] fg proc=chrome title="HTTP 请求 | Hello CTF - Google Chrome"
+[2026-11-21T06:30:28.537Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:30:43.382Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:30:43.539Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:30:44.159Z] classify title="HTTP 请求 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"HTTP 请求","keywords":["HTTP请求","请求方法","请求头","CTF","Web安全"]}
+[2026-11-21T06:30:44.646Z] bili content title="HTTP 请求" bvid=BV1RwhJzrECY danmaku=5 comments=3 transcript=0
+[2026-11-21T06:30:44.788Z] classify title="HTTP 请求 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"HTTP 请求","keywords":["HTTP请求","CTF","Web安全","请求方法","请求头"]}
+[2026-11-21T06:30:45.471Z] bili content title="HTTP 请求" bvid=BV1RwhJzrECY danmaku=5 comments=3 transcript=0
+[2026-11-21T06:30:52.748Z] error title="HTTP 请求 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:30:58.002Z] error title="HTTP 请求 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:30:58.414Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:30:58.587Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:31:13.404Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:31:13.538Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:31:14.470Z] classify title="HTTP 请求 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"HTTP 请求","keywords":["HTTP请求","CTF","请求方法","请求头","Web安全"]}
+[2026-11-21T06:31:14.886Z] bili content title="HTTP 请求" bvid=BV1RwhJzrECY danmaku=5 comments=3 transcript=0
+[2026-11-21T06:31:15.172Z] classify title="HTTP 请求 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"HTTP 请求","keywords":["HTTP请求","CTF","网络安全","Web安全","HTTP协议"]}
+[2026-11-21T06:31:15.601Z] bili content title="HTTP 请求" bvid=BV1RwhJzrECY danmaku=5 comments=3 transcript=0
+[2026-11-21T06:31:22.518Z] error title="HTTP 请求 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:31:24.100Z] error title="HTTP 请求 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:31:28.408Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:31:28.553Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:31:43.409Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:31:43.560Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:31:44.719Z] classify title="HTTP 请求 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"HTTP 请求","keywords":["HTTP请求","CTF","Web安全","请求方法","请求头","状态码"]}
+[2026-11-21T06:31:45.108Z] classify title="HTTP 请求 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"HTTP 请求","keywords":["HTTP请求","CTF","Web安全","请求方法","网络协议"]}
+[2026-11-21T06:31:45.253Z] bili content title="HTTP 请求" bvid=BV1RwhJzrECY danmaku=5 comments=3 transcript=0
+[2026-11-21T06:31:45.590Z] bili content title="HTTP 请求" bvid=BV1RwhJzrECY danmaku=5 comments=3 transcript=0
+[2026-11-21T06:31:50.969Z] error title="HTTP 请求 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:31:54.465Z] error title="HTTP 请求 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:31:58.420Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:31:58.544Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:32:13.427Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:32:13.574Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:32:14.949Z] classify title="HTTP 请求 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"HTTP 请求","keywords":["HTTP请求","CTF","Web安全","请求方法","请求头"]}
+[2026-11-21T06:32:15.259Z] classify title="HTTP 请求 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"HTTP 请求","keywords":["HTTP请求","CTF","Web安全","请求方法","报文结构"]}
+[2026-11-21T06:32:15.347Z] bili content title="HTTP 请求" bvid=BV1RwhJzrECY danmaku=5 comments=3 transcript=0
+[2026-11-21T06:32:15.676Z] bili content title="HTTP 请求" bvid=BV1RwhJzrECY danmaku=5 comments=3 transcript=0
+[2026-11-21T06:32:21.792Z] error title="HTTP 请求 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:32:23.179Z] error title="HTTP 请求 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:32:28.428Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:32:28.589Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:32:43.442Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:32:43.599Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:32:44.823Z] classify title="HTTP 请求 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"HTTP 请求","keywords":["HTTP请求","请求方法","请求头","状态码","CTF"]}
+[2026-11-21T06:32:45.226Z] bili content title="HTTP 请求" bvid=BV1RwhJzrECY danmaku=5 comments=3 transcript=0
+[2026-11-21T06:32:45.293Z] classify title="HTTP 请求 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"HTTP 请求","keywords":["HTTP请求","CTF","请求方法","请求头","Web安全"]}
+[2026-11-21T06:32:45.748Z] bili content title="HTTP 请求" bvid=BV1RwhJzrECY danmaku=5 comments=3 transcript=0
+[2026-11-21T06:32:55.414Z] error title="HTTP 请求 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:32:56.615Z] error title="HTTP 请求 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:32:58.447Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:32:58.603Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:33:13.454Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:33:13.620Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:33:15.047Z] classify title="HTTP 请求 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"HTTP 请求","keywords":["HTTP请求","CTF","Web安全","请求方法","网络安全"]}
+[2026-11-21T06:33:15.137Z] classify title="HTTP 请求 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"HTTP 请求","keywords":["HTTP请求","CTF","Web安全","请求方法","状态码"]}
+[2026-11-21T06:33:15.496Z] bili content title="HTTP 请求" bvid=BV1RwhJzrECY danmaku=5 comments=3 transcript=0
+[2026-11-21T06:33:15.535Z] bili content title="HTTP 请求" bvid=BV1RwhJzrECY danmaku=5 comments=3 transcript=0
+[2026-11-21T06:33:23.791Z] error title="HTTP 请求 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:33:25.044Z] error title="HTTP 请求 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:33:28.468Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:33:28.619Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:33:43.462Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:33:43.639Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:33:44.606Z] classify title="HTTP 请求 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"HTTP 请求","keywords":["HTTP请求","请求方法","请求头","Web安全","CTF"]}
+[2026-11-21T06:33:44.958Z] classify title="HTTP 请求 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"HTTP 请求","keywords":["HTTP请求","CTF","Web安全","请求方法","网络安全"]}
+[2026-11-21T06:33:45.132Z] bili content title="HTTP 请求" bvid=BV1RwhJzrECY danmaku=5 comments=3 transcript=0
+[2026-11-21T06:33:45.488Z] bili content title="HTTP 请求" bvid=BV1RwhJzrECY danmaku=5 comments=3 transcript=0
+[2026-11-21T06:33:51.967Z] error title="HTTP 请求 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:33:53.336Z] error title="HTTP 请求 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:33:58.462Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:33:58.646Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:34:13.511Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:34:13.672Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:34:14.842Z] classify title="HTTP 请求 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"HTTP 请求","keywords":["HTTP请求","请求方法","请求头","CTF","Web安全"]}
+[2026-11-21T06:34:15.217Z] classify title="HTTP 请求 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"HTTP 请求","keywords":["HTTP请求","Web安全","CTF","请求方法","报文结构"]}
+[2026-11-21T06:34:15.386Z] bili content title="HTTP 请求" bvid=BV1RwhJzrECY danmaku=5 comments=3 transcript=0
+[2026-11-21T06:34:15.662Z] bili content title="HTTP 请求" bvid=BV1RwhJzrECY danmaku=5 comments=3 transcript=0
+[2026-11-21T06:34:27.642Z] error title="HTTP 请求 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:34:28.505Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:34:28.780Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:34:29.391Z] error title="HTTP 请求 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:34:43.474Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:34:43.662Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:34:44.623Z] classify title="HTTP 请求 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"HTTP 请求","keywords":["HTTP请求","请求方法","请求头","CTF","Web安全"]}
+[2026-11-21T06:34:45.146Z] bili content title="HTTP 请求" bvid=BV1RwhJzrECY danmaku=5 comments=3 transcript=0
+[2026-11-21T06:34:45.396Z] classify title="HTTP 请求 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"HTTP 请求","keywords":["HTTP请求","Web安全","CTF","请求方法","请求头"]}
+[2026-11-21T06:34:45.859Z] bili content title="HTTP 请求" bvid=BV1RwhJzrECY danmaku=5 comments=3 transcript=0
+[2026-11-21T06:34:53.520Z] error title="HTTP 请求 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:34:54.721Z] error title="HTTP 请求 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:34:58.516Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:34:58.645Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:35:13.495Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:35:13.698Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:35:14.665Z] classify title="HTTP 请求 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"HTTP 请求","keywords":["HTTP请求","CTF","Web安全","请求方法","请求头","报文结构"]}
+[2026-11-21T06:35:14.925Z] classify title="HTTP 请求 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"HTTP 请求","keywords":["HTTP请求","CTF","网络安全","请求方法","报文结构"]}
+[2026-11-21T06:35:15.159Z] bili content title="HTTP 请求" bvid=BV1RwhJzrECY danmaku=5 comments=3 transcript=0
+[2026-11-21T06:35:15.464Z] bili content title="HTTP 请求" bvid=BV1RwhJzrECY danmaku=5 comments=3 transcript=0
+[2026-11-21T06:35:24.240Z] error title="HTTP 请求 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:35:24.987Z] error title="HTTP 请求 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:35:28.497Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:35:28.652Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:35:43.532Z] fg proc=chrome title="新标签页 - Google Chrome"
+[2026-11-21T06:35:43.533Z] browser proc=chrome cleaned="新标签页"
+[2026-11-21T06:35:43.700Z] fg proc=chrome title="新标签页 - Google Chrome"
+[2026-11-21T06:35:43.701Z] browser proc=chrome cleaned="新标签页"
+[2026-11-21T06:35:58.568Z] browser proc=chrome cleaned="新标签页"
+[2026-11-21T06:35:58.716Z] browser proc=chrome cleaned="新标签页"
+[2026-11-21T06:35:59.500Z] classify title="新标签页" result={"isCourse":false,"subject":"其他","title":"新标签页","keywords":[]}
+[2026-11-21T06:35:59.824Z] classify title="新标签页" result={"isCourse":false,"subject":"无","title":"新标签页","keywords":["新标签页","浏览器","普通网页"]}
+[2026-11-21T06:36:13.581Z] fg proc=chrome title="HTTP 请求 | Hello CTF - Google Chrome"
+[2026-11-21T06:36:13.582Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:36:13.727Z] fg proc=chrome title="HTTP 请求 | Hello CTF - Google Chrome"
+[2026-11-21T06:36:13.728Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:36:28.606Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:36:28.738Z] browser proc=chrome cleaned="HTTP 请求 | Hello CTF"
+[2026-11-21T06:36:29.574Z] classify title="HTTP 请求 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"HTTP 请求","keywords":["HTTP请求","请求方法","请求头","CTF","Web安全"]}
+[2026-11-21T06:36:30.037Z] bili content title="HTTP 请求" bvid=BV1RwhJzrECY danmaku=5 comments=3 transcript=0
+[2026-11-21T06:36:30.595Z] classify title="HTTP 请求 | Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"HTTP 请求","keywords":["HTTP请求","CTF","Web安全","请求方法","网络安全"]}
+[2026-11-21T06:36:31.090Z] bili content title="HTTP 请求" bvid=BV1RwhJzrECY danmaku=5 comments=3 transcript=0
+[2026-11-21T06:36:37.561Z] error title="HTTP 请求 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:36:39.290Z] error title="HTTP 请求 | Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:36:43.551Z] fg proc=chrome title="404 - Hello CTF - Google Chrome"
+[2026-11-21T06:36:43.552Z] browser proc=chrome cleaned="404 - Hello CTF"
+[2026-11-21T06:36:43.719Z] fg proc=chrome title="404 - Hello CTF - Google Chrome"
+[2026-11-21T06:36:43.720Z] browser proc=chrome cleaned="404 - Hello CTF"
+[2026-11-21T06:36:58.571Z] browser proc=chrome cleaned="404 - Hello CTF"
+[2026-11-21T06:36:58.721Z] browser proc=chrome cleaned="404 - Hello CTF"
+[2026-11-21T06:37:00.241Z] classify title="404 - Hello CTF" result={"isCourse":false,"subject":"网络安全","title":"404 - Hello CTF","keywords":["404页面","CTF","网页错误"]}
+[2026-11-21T06:37:00.373Z] classify title="404 - Hello CTF" result={"isCourse":false,"subject":"网络安全","title":"404 - Hello CTF","keywords":["404","Hello CTF","错误页面"]}
+[2026-11-21T06:37:13.650Z] fg proc=chrome title="helloctf-skill - Hello CTF - Google Chrome"
+[2026-11-21T06:37:13.650Z] browser proc=chrome cleaned="helloctf-skill - Hello CTF"
+[2026-11-21T06:37:13.780Z] fg proc=chrome title="helloctf-skill - Hello CTF - Google Chrome"
+[2026-11-21T06:37:13.780Z] browser proc=chrome cleaned="helloctf-skill - Hello CTF"
+[2026-11-21T06:37:28.618Z] browser proc=chrome cleaned="helloctf-skill - Hello CTF"
+[2026-11-21T06:37:28.798Z] browser proc=chrome cleaned="helloctf-skill - Hello CTF"
+[2026-11-21T06:37:29.934Z] classify title="helloctf-skill - Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"helloctf-skill","keywords":["CTF","网络安全","技能学习","靶场","解题"]}
+[2026-11-21T06:37:30.340Z] bili content title="helloctf-skill" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:37:30.850Z] classify title="helloctf-skill - Hello CTF" result={"isCourse":true,"subject":"网络安全","title":"helloctf-skill","keywords":["CTF","网络安全","技能教程","解题技巧","安全竞赛"]}
+[2026-11-21T06:37:31.238Z] bili content title="helloctf-skill" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T06:37:39.056Z] error title="helloctf-skill - Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:37:39.945Z] error title="helloctf-skill - Hello CTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T06:37:43.614Z] fg proc=explorer title="共享文件_20261121_1305 - 文件资源管理器"
+[2026-11-21T06:37:43.767Z] fg proc=explorer title="共享文件_20261121_1305 - 文件资源管理器"
+[2026-11-21T06:38:13.643Z] fg proc=Obsidian title="Obsidian"
+[2026-11-21T06:38:13.815Z] fg proc=Obsidian title="Obsidian"
+[2026-11-21T06:38:58.644Z] fg proc=Obsidian title="MISC - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-21T06:38:58.786Z] fg proc=Obsidian title="MISC - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-21T06:39:13.682Z] fg proc=SLBrowser title="无标题 -联想浏览器"
+[2026-11-21T06:39:13.859Z] fg proc=SLBrowser title="无标题 -联想浏览器"
+[2026-11-21T06:39:28.643Z] fg proc=Obsidian title="MISC - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-21T06:39:28.821Z] fg proc=Obsidian title="MISC - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-21T06:39:43.746Z] fg proc=SLBrowser title="CyberChef -联想浏览器"
+[2026-11-21T06:39:43.942Z] fg proc=SLBrowser title="CyberChef -联想浏览器"
+[2026-11-21T06:40:13.675Z] fg proc=SLBrowser title="CyberChef browser extension — Chrome, Edge and Firefox -联想浏览器"
+[2026-11-21T06:40:13.876Z] fg proc=SLBrowser title="CyberChef browser extension — Chrome, Edge and Firefox -联想浏览器"
+[2026-11-21T06:40:28.695Z] fg proc=Obsidian title="MISC - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-21T06:40:28.870Z] fg proc=Obsidian title="MISC - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-21T06:40:43.743Z] fg proc=SLBrowser title="CyberChef browser extension — Chrome, Edge and Firefox -联想浏览器"
+[2026-11-21T06:40:43.908Z] fg proc=SLBrowser title="CyberChef browser extension — Chrome, Edge and Firefox -联想浏览器"
+[2026-11-21T06:40:58.739Z] fg proc=SLBrowser title="CyberChef -联想浏览器"
+[2026-11-21T06:40:58.945Z] fg proc=SLBrowser title="CyberChef -联想浏览器"
+[2026-11-21T06:41:13.739Z] fg proc=SLBrowser title="CyberChef browser extension — Chrome, Edge and Firefox -联想浏览器"
+[2026-11-21T06:41:13.936Z] fg proc=SLBrowser title="CyberChef browser extension — Chrome, Edge and Firefox -联想浏览器"
+[2026-11-21T06:41:28.786Z] fg proc=SLBrowser title="QRazyBox - QR Code Analysis and Recovery Toolkit -联想浏览器"
+[2026-11-21T06:41:28.964Z] fg proc=SLBrowser title="QRazyBox - QR Code Analysis and Recovery Toolkit -联想浏览器"
+[2026-11-21T06:41:43.820Z] fg proc=chrome title="CyberChef - Google Chrome"
+[2026-11-21T06:41:43.821Z] browser proc=chrome cleaned="CyberChef"
+[2026-11-21T06:41:44.002Z] fg proc=chrome title="CyberChef - Google Chrome"
+[2026-11-21T06:41:44.003Z] browser proc=chrome cleaned="CyberChef"
+[2026-11-21T06:41:58.775Z] browser proc=chrome cleaned="CyberChef"
+[2026-11-21T06:41:58.954Z] browser proc=chrome cleaned="CyberChef"
+[2026-11-21T06:42:01.631Z] classify title="CyberChef" result={"isCourse":false,"subject":"网络安全","title":"CyberChef","keywords":["网络安全","数据编码","加密解密","数据分析","工具"]}
+[2026-11-21T06:42:01.719Z] classify title="CyberChef" result={"isCourse":false,"subject":"网络安全","title":"CyberChef","keywords":["数据编码","加密解密","数据转换","网络安全工具"]}
+[2026-11-21T06:42:13.730Z] fg proc=chrome title="CyberChef browser extension — Chrome, Edge and Firefox - Google Chrome"
+[2026-11-21T06:42:13.731Z] browser proc=chrome cleaned="CyberChef browser extension — Chrome, Edge and Firefox"
+[2026-11-21T06:42:13.921Z] fg proc=chrome title="CyberChef browser extension — Chrome, Edge and Firefox - Google Chrome"
+[2026-11-21T06:42:13.922Z] browser proc=chrome cleaned="CyberChef browser extension — Chrome, Edge and Firefox"
+[2026-11-21T06:42:28.724Z] browser proc=chrome cleaned="CyberChef browser extension — Chrome, Edge and Firefox"
+[2026-11-21T06:42:28.921Z] browser proc=chrome cleaned="CyberChef browser extension — Chrome, Edge and Firefox"
+[2026-11-21T06:42:31.246Z] classify title="CyberChef browser extension — Chrome, Edge and Firefox" result={"isCourse":false,"subject":"网络安全","title":"CyberChef browser extension","keywords":["CyberChef","浏览器扩展","Chrome","Edge","Firefox"]}
+[2026-11-21T06:42:32.217Z] classify title="CyberChef browser extension — Chrome, Edge and Firefox" result={"isCourse":false,"subject":"网络安全","title":"CyberChef browser extension","keywords":["CyberChef","浏览器扩展","Chrome","Edge","Firefox"]}
+[2026-11-21T06:44:43.836Z] fg proc=chrome title="chromewebstore.google.com - Google Chrome"
+[2026-11-21T06:44:43.837Z] browser proc=chrome cleaned="chromewebstore.google.com"
+[2026-11-21T06:44:44.055Z] fg proc=chrome title="chromewebstore.google.com - Google Chrome"
+[2026-11-21T06:44:44.056Z] browser proc=chrome cleaned="chromewebstore.google.com"
+[2026-11-21T06:44:58.829Z] browser proc=chrome cleaned="chromewebstore.google.com"
+[2026-11-21T06:44:59.055Z] browser proc=chrome cleaned="chromewebstore.google.com"
+[2026-11-21T06:45:00.306Z] classify title="chromewebstore.google.com" result={"isCourse":false,"subject":"软件工具","title":"Chrome 网上应用店","keywords":["浏览器扩展","Chrome","应用商店","网页"]}
+[2026-11-21T06:45:00.737Z] classify title="chromewebstore.google.com" result={"isCourse":false,"subject":"浏览器","title":"chromewebstore.google.com","keywords":["Chrome Web Store","浏览器扩展","应用商店","网页"]}
+[2026-11-21T06:45:13.884Z] fg proc=Obsidian title="MISC - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-21T06:45:14.075Z] fg proc=Obsidian title="MISC - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-21T06:45:28.830Z] fg proc=explorer title="数据 (D:) - 文件资源管理器"
+[2026-11-21T06:45:29.056Z] fg proc=explorer title="数据 (D:) - 文件资源管理器"
+[2026-11-21T06:45:43.173Z] fg proc=ida title="Warning"
+[2026-11-21T06:45:43.375Z] fg proc=ida title="Warning"
+[2026-11-21T06:45:58.875Z] fg proc=explorer title="Program Manager"
+[2026-11-21T06:45:59.086Z] fg proc=explorer title="Program Manager"
+[2026-11-21T06:46:13.190Z] fg proc=ida64 title="Warning"
+[2026-11-21T06:46:13.393Z] fg proc=ida64 title="Warning"
+[2026-11-21T06:46:28.947Z] fg proc=ida64 title="IDA: Quick start"
+[2026-11-21T06:46:29.157Z] fg proc=ida64 title="IDA: Quick start"
+[2026-11-21T06:46:43.872Z] fg proc=ida64 title="IDA v8.3.230608"
+[2026-11-21T06:46:44.091Z] fg proc=ida64 title="IDA v8.3.230608"
+[2026-11-21T06:47:13.864Z] fg proc=explorer title="共享文件_20261121_1305 - 文件资源管理器"
+[2026-11-21T06:47:14.109Z] fg proc=explorer title="共享文件_20261121_1305 - 文件资源管理器"
+[2026-11-21T06:47:43.924Z] fg proc=ida64 title="Select file to disassemble"
+[2026-11-21T06:47:44.111Z] fg proc=ida64 title="Select file to disassemble"
+[2026-11-21T06:47:58.931Z] fg proc=ida64 title="Load a new file"
+[2026-11-21T06:47:59.135Z] fg proc=ida64 title="Load a new file"
+[2026-11-21T06:48:14.011Z] fg proc=explorer title="已完成 0%"
+[2026-11-21T06:48:14.144Z] fg proc=explorer title="已完成 0%"
+[2026-11-21T06:48:28.983Z] fg proc=WinUnzip title="Zip解压缩"
+[2026-11-21T06:48:29.158Z] fg proc=WinUnzip title="Zip解压缩"
+[2026-11-21T06:48:43.947Z] fg proc=explorer title="Untitled1 - 文件资源管理器"
+[2026-11-21T06:48:44.171Z] fg proc=explorer title="Untitled1 - 文件资源管理器"
+[2026-11-21T06:48:58.976Z] fg proc=explorer title="Untitled1.zip - 文件资源管理器"
+[2026-11-21T06:48:59.182Z] fg proc=explorer title="Untitled1.zip - 文件资源管理器"
+[2026-11-21T06:49:13.965Z] fg proc=Obsidian title="MISC - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-21T06:49:14.203Z] fg proc=Obsidian title="MISC - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-21T06:49:29.012Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-21T06:49:29.314Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-21T06:53:59.060Z] fg proc=explorer title="Untitled1.zip - 文件资源管理器"
+[2026-11-21T06:53:59.769Z] fg proc=explorer title="Untitled1.zip - 文件资源管理器"
+[2026-11-21T06:54:14.063Z] fg proc=ida64 title="IDA v8.3.230608"
+[2026-11-21T06:54:14.703Z] fg proc=ida64 title="IDA v8.3.230608"
+[2026-11-21T06:54:29.037Z] fg proc=ida64 title="Warning"
+[2026-11-21T06:54:29.706Z] fg proc=ida64 title="Warning"
+[2026-11-21T06:55:44.090Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-21T06:55:44.747Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-21T06:58:59.188Z] fg proc=explorer title="Program Manager"
+[2026-11-21T06:59:14.191Z] fg proc=explorer title="Untitled1.zip - 文件资源管理器"
+[2026-11-21T06:59:14.933Z] fg proc=explorer title="Untitled1.zip - 文件资源管理器"
+[2026-11-21T06:59:29.172Z] fg proc=explorer title="数据 (D:) - 文件资源管理器"
+[2026-11-21T06:59:29.941Z] fg proc=explorer title="数据 (D:) - 文件资源管理器"
+[2026-11-21T06:59:44.012Z] fg proc=explorer title="ExeinfoPE - 文件资源管理器"
+[2026-11-21T06:59:44.388Z] fg proc=explorer title="ExeinfoPE - 文件资源管理器"
+[2026-11-21T06:59:59.207Z] fg proc=explorer title="Program Manager"
+[2026-11-21T06:59:59.979Z] fg proc=explorer title="Program Manager"
+[2026-11-21T07:00:14.983Z] fg proc=explorer title="系统托盘溢出窗口。"
+[2026-11-21T07:00:29.217Z] fg proc=Obsidian title="MISC - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-21T07:00:29.982Z] fg proc=Obsidian title="MISC - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-21T07:00:44.187Z] fg proc=Obsidian title="欢迎 - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-21T07:00:44.958Z] fg proc=Obsidian title="欢迎 - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-21T07:00:59.198Z] fg proc=Obsidian title="设置 - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-21T07:00:59.972Z] fg proc=Obsidian title="设置 - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-21T07:04:44.458Z] fg proc=chrome title="CyberChef browser extension — Chrome, Edge and Firefox - Google Chrome"
+[2026-11-21T07:04:45.201Z] fg proc=chrome title="CyberChef browser extension — Chrome, Edge and Firefox - Google Chrome"
+[2026-11-21T07:05:29.353Z] fg proc=chrome title="新标签页 - Google Chrome"
+[2026-11-21T07:05:30.095Z] fg proc=chrome title="新标签页 - Google Chrome"
+[2026-11-21T07:05:59.440Z] fg proc=chrome title="CTF 题库 - NSSCTF - Google Chrome"
+[2026-11-21T07:05:59.441Z] browser proc=chrome cleaned="CTF 题库 - NSSCTF"
+[2026-11-21T07:06:00.180Z] fg proc=chrome title="CTF 题库 - NSSCTF - Google Chrome"
+[2026-11-21T07:06:00.181Z] browser proc=chrome cleaned="CTF 题库 - NSSCTF"
+[2026-11-21T07:06:14.437Z] browser proc=chrome cleaned="CTF 题库 - NSSCTF"
+[2026-11-21T07:06:15.184Z] browser proc=chrome cleaned="CTF 题库 - NSSCTF"
+[2026-11-21T07:06:16.362Z] classify title="CTF 题库 - NSSCTF" result={"isCourse":false,"subject":"网络安全","title":"CTF 题库","keywords":["CTF","NSSCTF","题库","网络安全","夺旗赛"]}
+[2026-11-21T07:06:19.094Z] classify title="CTF 题库 - NSSCTF" result={"isCourse":false,"subject":"网络安全","title":"CTF 题库","keywords":["CTF","网络安全","题库","NSSCTF"]}
+[2026-11-21T07:06:30.316Z] fg proc=Obsidian title="欢迎 - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-21T07:06:44.450Z] fg proc=explorer title="Program Manager"
+[2026-11-21T07:06:45.207Z] fg proc=explorer title="Program Manager"
+[2026-11-21T07:07:14.568Z] fg proc=Idle title=""
+[2026-11-21T07:07:15.241Z] fg proc=Idle title=""
+[2026-11-21T07:07:29.474Z] fg proc=chrome title="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF - Google Chrome"
+[2026-11-21T07:07:29.475Z] browser proc=chrome cleaned="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF"
+[2026-11-21T07:07:30.240Z] fg proc=chrome title="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF - Google Chrome"
+[2026-11-21T07:07:30.241Z] browser proc=chrome cleaned="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF"
+[2026-11-21T07:07:44.445Z] fg proc=chrome title="登录 - NSSCTF - Google Chrome"
+[2026-11-21T07:07:44.446Z] browser proc=chrome cleaned="登录 - NSSCTF"
+[2026-11-21T07:07:45.201Z] fg proc=chrome title="登录 - NSSCTF - Google Chrome"
+[2026-11-21T07:07:45.202Z] browser proc=chrome cleaned="登录 - NSSCTF"
+[2026-11-21T07:07:59.445Z] fg proc=chrome title="注册 NSSCTF - Google Chrome"
+[2026-11-21T07:07:59.446Z] browser proc=chrome cleaned="注册 NSSCTF"
+[2026-11-21T07:08:00.200Z] fg proc=chrome title="注册 NSSCTF - Google Chrome"
+[2026-11-21T07:08:00.201Z] browser proc=chrome cleaned="注册 NSSCTF"
+[2026-11-21T07:08:14.434Z] browser proc=chrome cleaned="注册 NSSCTF"
+[2026-11-21T07:08:15.192Z] browser proc=chrome cleaned="注册 NSSCTF"
+[2026-11-21T07:08:15.551Z] classify title="注册 NSSCTF" result={"isCourse":false,"subject":"网络安全","title":"注册 NSSCTF","keywords":["NSSCTF","CTF平台","账号注册","网络安全竞赛"]}
+[2026-11-21T07:08:16.730Z] classify title="注册 NSSCTF" result={"isCourse":false,"subject":"网络安全","title":"注册 NSSCTF","keywords":["NSSCTF","账号注册","CTF平台"]}
+[2026-11-21T07:09:14.487Z] fg proc=chrome title="登录 NSSCTF - Google Chrome"
+[2026-11-21T07:09:14.488Z] browser proc=chrome cleaned="登录 NSSCTF"
+[2026-11-21T07:09:15.259Z] fg proc=chrome title="登录 NSSCTF - Google Chrome"
+[2026-11-21T07:09:15.259Z] browser proc=chrome cleaned="登录 NSSCTF"
+[2026-11-21T07:09:29.544Z] fg proc=chrome title="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF - Google Chrome"
+[2026-11-21T07:09:29.545Z] browser proc=chrome cleaned="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF"
+[2026-11-21T07:09:30.282Z] fg proc=chrome title="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF - Google Chrome"
+[2026-11-21T07:09:30.283Z] browser proc=chrome cleaned="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF"
+[2026-11-21T07:09:44.487Z] fg proc=chrome title="NSSCTF 在线 CTF 平台 - Google Chrome"
+[2026-11-21T07:09:44.488Z] browser proc=chrome cleaned="NSSCTF 在线 CTF 平台"
+[2026-11-21T07:09:45.243Z] fg proc=chrome title="NSSCTF 在线 CTF 平台 - Google Chrome"
+[2026-11-21T07:09:45.244Z] browser proc=chrome cleaned="NSSCTF 在线 CTF 平台"
+[2026-11-21T07:09:59.601Z] fg proc=chrome title="CTF 竞赛列表 - NSSCTF - Google Chrome"
+[2026-11-21T07:09:59.602Z] browser proc=chrome cleaned="CTF 竞赛列表 - NSSCTF"
+[2026-11-21T07:10:00.371Z] fg proc=chrome title="CTF 竞赛列表 - NSSCTF - Google Chrome"
+[2026-11-21T07:10:00.372Z] browser proc=chrome cleaned="CTF 竞赛列表 - NSSCTF"
+[2026-11-21T07:10:14.550Z] fg proc=chrome title="队伍列表 - NSSCTF - Google Chrome"
+[2026-11-21T07:10:14.552Z] browser proc=chrome cleaned="队伍列表 - NSSCTF"
+[2026-11-21T07:10:15.288Z] fg proc=chrome title="队伍列表 - NSSCTF - Google Chrome"
+[2026-11-21T07:10:15.289Z] browser proc=chrome cleaned="队伍列表 - NSSCTF"
+[2026-11-21T07:10:29.526Z] fg proc=chrome title="CTF 题库 - NSSCTF - Google Chrome"
+[2026-11-21T07:10:30.308Z] fg proc=chrome title="CTF 题库 - NSSCTF - Google Chrome"
+[2026-11-21T07:10:44.600Z] fg proc=chrome title="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF - Google Chrome"
+[2026-11-21T07:10:44.601Z] browser proc=chrome cleaned="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF"
+[2026-11-21T07:10:45.352Z] fg proc=chrome title="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF - Google Chrome"
+[2026-11-21T07:10:45.353Z] browser proc=chrome cleaned="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF"
+[2026-11-21T07:10:59.626Z] browser proc=chrome cleaned="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF"
+[2026-11-21T07:11:00.346Z] browser proc=chrome cleaned="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF"
+[2026-11-21T07:11:02.151Z] classify title="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF" result={"isCourse":true,"subject":"网络安全","title":"[SWPUCTF 2022 新生赛]base64","keywords":["CTF","base64","编码解码","网络安全","新生赛"]}
+[2026-11-21T07:11:02.455Z] bili content title="[SWPUCTF 2022 新生赛]base64" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T07:11:03.871Z] classify title="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF" result={"isCourse":true,"subject":"网络安全","title":"[SWPUCTF 2022 新生赛]base64","keywords":["CTF","base64","编码解码","网络安全","杂项"]}
+[2026-11-21T07:11:04.144Z] bili content title="[SWPUCTF 2022 新生赛]base64" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T07:11:14.569Z] browser proc=chrome cleaned="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF"
+[2026-11-21T07:11:15.073Z] error title="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T07:11:16.312Z] error title="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T07:11:16.317Z] browser proc=chrome cleaned="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF"
+[2026-11-21T07:11:29.620Z] fg proc=explorer title="Program Manager"
+[2026-11-21T07:11:30.358Z] fg proc=Idle title=""
+[2026-11-21T07:11:44.586Z] fg proc=explorer title="05base64 - 文件资源管理器"
+[2026-11-21T07:11:45.349Z] fg proc=OpenWith title=""
+[2026-11-21T07:11:59.720Z] fg proc=Notepad title="easybase - Notepad"
+[2026-11-21T07:12:00.441Z] fg proc=explorer title="05base64 - 文件资源管理器"
+[2026-11-21T07:12:14.625Z] fg proc=explorer title="05base64 - 文件资源管理器"
+[2026-11-21T07:12:15.430Z] fg proc=chrome title="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF - Google Chrome"
+[2026-11-21T07:12:15.431Z] browser proc=chrome cleaned="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF"
+[2026-11-21T07:12:18.118Z] classify title="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF" result={"isCourse":true,"subject":"网络安全","title":"[SWPUCTF 2022 新生赛]base64","keywords":["base64","CTF","编码解码","密码学","SWPUCTF"]}
+[2026-11-21T07:12:18.405Z] bili content title="[SWPUCTF 2022 新生赛]base64" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T07:12:29.822Z] fg proc=chrome title="CTF 题目详情 - NSSCTF - Google Chrome"
+[2026-11-21T07:12:29.823Z] browser proc=chrome cleaned="CTF 题目详情 - NSSCTF"
+[2026-11-21T07:12:30.001Z] error title="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T07:12:30.522Z] fg proc=chrome title="CTF 题目详情 - NSSCTF - Google Chrome"
+[2026-11-21T07:12:30.523Z] browser proc=chrome cleaned="CTF 题目详情 - NSSCTF"
+[2026-11-21T07:12:44.662Z] fg proc=chrome title="修改资料 - NSSCTF - Google Chrome"
+[2026-11-21T07:12:44.664Z] browser proc=chrome cleaned="修改资料 - NSSCTF"
+[2026-11-21T07:12:45.383Z] fg proc=chrome title="修改资料 - NSSCTF - Google Chrome"
+[2026-11-21T07:12:45.384Z] browser proc=chrome cleaned="修改资料 - NSSCTF"
+[2026-11-21T07:12:59.670Z] fg proc=chrome title="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF - Google Chrome"
+[2026-11-21T07:12:59.671Z] browser proc=chrome cleaned="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF"
+[2026-11-21T07:13:00.373Z] fg proc=chrome title="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF - Google Chrome"
+[2026-11-21T07:13:00.375Z] browser proc=chrome cleaned="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF"
+[2026-11-21T07:13:13.907Z] fg proc=OpenWith title=""
+[2026-11-21T07:13:14.628Z] fg proc=OpenWith title=""
+[2026-11-21T07:13:29.635Z] fg proc=010Editor title="010 Editor - C:\\Users\\13914\\AppData\\Local\\Temp\\992181ec-f686-40e0-aa04-5b716455681f_05base64.zip.81f\\05base64\\easybase (Read Only)"
+[2026-11-21T07:13:30.336Z] fg proc=010Editor title="010 Editor - C:\\Users\\13914\\AppData\\Local\\Temp\\992181ec-f686-40e0-aa04-5b716455681f_05base64.zip.81f\\05base64\\easybase (Read Only)"
+[2026-11-21T07:13:44.743Z] fg proc=explorer title="05base64 - 文件资源管理器"
+[2026-11-21T07:13:45.398Z] fg proc=explorer title="05base64 - 文件资源管理器"
+[2026-11-21T07:13:59.687Z] fg proc=explorer title="Program Manager"
+[2026-11-21T07:14:00.382Z] fg proc=explorer title="Program Manager"
+[2026-11-21T07:14:29.685Z] fg proc=explorer title="exeinfope.exe 属性"
+[2026-11-21T07:14:30.419Z] fg proc=explorer title="exeinfope.exe 属性"
+[2026-11-21T07:14:44.730Z] fg proc=explorer title="Program Manager"
+[2026-11-21T07:14:45.433Z] fg proc=explorer title="Program Manager"
+[2026-11-21T07:14:59.775Z] fg proc=explorer title="ExeinfoPE - 文件资源管理器"
+[2026-11-21T07:15:14.773Z] fg proc=explorer title="ida.8.3 - 文件资源管理器"
+[2026-11-21T07:15:15.451Z] fg proc=explorer title="ida.8.3 - 文件资源管理器"
+[2026-11-21T07:15:30.539Z] fg proc=explorer title="Program Manager"
+[2026-11-21T07:15:44.739Z] fg proc=explorer title="05base64 - 文件资源管理器"
+[2026-11-21T07:16:00.405Z] fg proc=explorer title="05base64 - 文件资源管理器"
+[2026-11-21T07:16:29.789Z] fg proc=WindowsTerminal title="Windows PowerShell 5.1"
+[2026-11-21T07:16:30.522Z] fg proc=chrome title="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF - Google Chrome"
+[2026-11-21T07:16:30.523Z] browser proc=chrome cleaned="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF"
+[2026-11-21T07:16:37.055Z] classify title="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF" result={"isCourse":true,"subject":"网络安全","title":"[SWPUCTF 2022 新生赛]base64","keywords":["base64","CTF","编码解码","密码学","SWPUCTF"]}
+[2026-11-21T07:16:37.374Z] bili content title="[SWPUCTF 2022 新生赛]base64" bvid=none danmaku=0 comments=0 transcript=0
+[2026-11-21T07:16:44.785Z] fg proc=explorer title="05base64 - 文件资源管理器"
+[2026-11-21T07:16:45.489Z] fg proc=explorer title="05base64 - 文件资源管理器"
+[2026-11-21T07:16:46.900Z] error title="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF" msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-21T07:16:59.087Z] fg proc=Notepad title="记事本"
+[2026-11-21T07:16:59.810Z] fg proc=Notepad title="easybase - Notepad"
+[2026-11-21T07:17:14.806Z] fg proc=explorer title="05base64.zip - 文件资源管理器"
+[2026-11-21T07:17:15.508Z] fg proc=explorer title="05base64.zip - 文件资源管理器"
+[2026-11-21T07:17:29.705Z] fg proc=explorer title="回收站 - 文件资源管理器"
+[2026-11-21T07:17:30.449Z] fg proc=explorer title="回收站 - 文件资源管理器"
+[2026-11-21T07:17:44.745Z] fg proc=explorer title="共享文件_20261121_1305 - 文件资源管理器"
+[2026-11-21T07:17:45.516Z] fg proc=explorer title="Untitled1.zip - 文件资源管理器"
+[2026-11-21T07:17:59.767Z] fg proc=explorer title="Untitled1.zip - 文件资源管理器"
+[2026-11-21T07:18:14.773Z] fg proc=explorer title="需要密码"
+[2026-11-21T07:18:29.774Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-21T07:18:30.473Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-21T07:19:14.833Z] fg proc=DSH Desktop title="选择工作区目录"
+[2026-11-21T07:19:15.625Z] fg proc=DSH Desktop title="选择工作区目录"
+[2026-11-21T07:19:29.850Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-21T07:19:30.563Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-21T07:21:15.011Z] fg proc=explorer title="共享文件_20261121_1305 - 文件资源管理器"
+[2026-11-21T07:21:15.638Z] fg proc=explorer title="共享文件_20261121_1305 - 文件资源管理器"
+[2026-11-21T07:21:29.813Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-21T07:21:30.589Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-21T07:21:59.885Z] fg proc=chrome title="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF - Google Chrome"
+[2026-11-21T07:21:59.886Z] browser proc=chrome cleaned="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF"
+[2026-11-21T07:22:00.623Z] fg proc=chrome title="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF - Google Chrome"
+[2026-11-21T07:22:00.624Z] browser proc=chrome cleaned="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF"
+[2026-11-21T07:22:02.610Z] classify title="[SWPUCTF 2022 新生赛]base64 - CTF 题目 - NSSCTF" result={"isCourse":false,"subject":"网络安全","title":"[SWPUCTF 2022 新生赛]base64","keywords":["CTF","base64","SWPUCTF","新生赛","网络安全"]}
+[2026-11-21T07:22:14.974Z] fg proc=explorer title="Program Manager"
+[2026-11-21T07:22:15.773Z] fg proc=explorer title="Program Manager"
+[2026-11-21T07:22:29.794Z] fg proc=explorer title="网址 - 文件资源管理器"
+[2026-11-21T07:22:30.608Z] fg proc=explorer title="网址 - 文件资源管理器"
+[2026-11-21T07:22:44.898Z] fg proc=explorer title="共享文件_20261121_1305 - 文件资源管理器"
+[2026-11-21T07:22:45.665Z] fg proc=explorer title="共享文件_20261121_1305 - 文件资源管理器"
+[2026-11-21T07:22:59.847Z] fg proc=SLBrowser title="QRazyBox - QR Code Analysis and Recovery Toolkit -联想浏览器"
+[2026-11-21T07:23:00.638Z] fg proc=SLBrowser title="QRazyBox - QR Code Analysis and Recovery Toolkit -联想浏览器"
+[2026-11-21T07:23:15.649Z] fg proc=SLBrowser title="离开此网站？"
+[2026-11-21T07:23:29.880Z] fg proc=SLBrowser title="P1000 超级玛丽游戏 - 洛谷 -联想浏览器"
+[2026-11-21T07:23:30.659Z] fg proc=SLBrowser title="洛谷社区规则 | 洛谷帮助中心 -联想浏览器"
+[2026-11-21T07:23:44.769Z] fg proc=explorer title="网址 - 文件资源管理器"
+[2026-11-21T07:23:45.644Z] fg proc=explorer title="网址 - 文件资源管理器"
+[2026-11-21T07:24:14.511Z] fg proc=SLBrowser title="NSSCTF 在线 CTF 平台 -联想浏览器"
+[2026-11-21T07:24:15.038Z] fg proc=SLBrowser title="NSSCTF 在线 CTF 平台 -联想浏览器"
+[2026-11-21T07:24:29.771Z] fg proc=explorer title="Program Manager"
+[2026-11-21T07:24:30.612Z] fg proc=explorer title="Program Manager"
+[2026-11-21T07:24:44.221Z] fg proc=SearchHost title="搜索"
+[2026-11-21T07:24:44.991Z] fg proc=StartMenuExperienceHost title="开始"
+[2026-11-22T02:59:29.737Z] startup docx error msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-22T02:59:48.513Z] fg proc=SLBrowser title="DeepSeek Harness -联想浏览器"
+[2026-11-22T03:09:40.977Z] startup docx error msg=md2docx 转换失败（python）：Traceback (most recent call last):
+  File "C:\Users\13914\.dsh\profiles\web\node_modules\dsh-video-coursemap\scripts\md2docx.py", line 15, in <module>
+    from docx import Document
+ModuleNotFoundError: No module named 'docx'
+[2026-11-22T03:09:57.401Z] fg proc=explorer title="Program Manager"
+[2026-11-22T03:10:12.388Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-22T03:15:12.425Z] fg proc=DSH Desktop title="选择工作区目录"
+[2026-11-22T03:15:57.504Z] fg proc=dwm title="选择工作区目录 (未响应)"
+[2026-11-22T03:16:12.467Z] fg proc=DSH Desktop title="选择工作区目录"
+[2026-11-22T03:16:42.498Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-22T03:35:58.274Z] fg proc=Idle title=""
+[2026-11-22T03:36:43.195Z] fg proc=LockApp title="Windows 默认锁屏界面"
+[2026-11-22T03:37:43.854Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-22T03:40:44.102Z] fg proc=QQ title="QQ"
+[2026-11-22T03:48:44.194Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-22T04:14:40.155Z] fg proc=explorer title="Program Manager"
+[2026-11-22T04:15:26.174Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-22T04:16:13.457Z] classify title="李宏毅 机器学习 2023" result={"isCourse":true,"subject":"机器学习","title":"李宏毅 机器学习 2023","keywords":["机器学习","李宏毅","2023","课程","深度学习"]}
+[2026-11-22T04:16:14.192Z] bili content title="李宏毅 机器学习 2023" bvid=BV1TD4y137mP danmaku=150 comments=3 transcript=0
+[2026-11-22T04:18:12.363Z] fg proc=explorer title="课程助手 - 文件资源管理器"
+[2026-11-22T04:18:27.453Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-22T04:19:12.392Z] fg proc=explorer title="课程助手 - 文件资源管理器"
+[2026-11-22T04:19:27.354Z] fg proc=Obsidian title="20261122-1214-C 语言基础 - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-22T04:20:12.003Z] fg proc=Obsidian title="Obsidian"
+[2026-11-22T04:20:27.426Z] fg proc=Obsidian title="20261122-1216-李宏毅 机器学习 2023 - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-22T04:23:12.459Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-22T04:24:42.500Z] fg proc=explorer title=""
+[2026-11-22T04:24:57.508Z] fg proc=Obsidian title="欢迎 - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-22T04:25:12.528Z] fg proc=Obsidian title="MISC - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-22T04:25:27.523Z] fg proc=Obsidian title="未命名 - Obsidian Vault - Obsidian 1.15.1"
+[2026-11-22T04:34:42.771Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-22T04:34:57.775Z] fg proc=QQ title="QQ"
+[2026-11-22T04:44:27.850Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-22T04:45:50.805Z] fg proc=QQ title="QQ"
+[2026-11-22T04:47:20.953Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-22T05:01:37.763Z] fg proc=explorer title="我的电脑 - 文件资源管理器"
+[2026-11-22T05:01:52.711Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-22T05:23:20.157Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-22T05:25:41.952Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-22T05:26:31.065Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-22T05:27:49.803Z] fg proc=Photoshop title="导出为"
+[2026-11-22T05:28:04.966Z] fg proc=Photoshop title=""
+[2026-11-22T05:28:39.664Z] fg proc=Photoshop title="导出为"
+[2026-11-22T05:28:54.866Z] fg proc=Photoshop title="5205f5d61020f528ffd4766d454c1424.jpg @ 100%(RGB/8#)"
+[2026-11-22T05:29:54.631Z] fg proc=Photoshop title="Adobe Photoshop"
+[2026-11-22T05:30:09.670Z] fg proc=QQ title="QQ"
+[2026-11-22T05:31:07.029Z] fg proc=SLBrowser title="icoconvert.com -联想浏览器"
+[2026-11-22T05:31:21.874Z] fg proc=chrome title="新标签页 - Google Chrome"
+[2026-11-22T05:31:36.977Z] fg proc=chrome title="icoconvert.com - Google Chrome"
+[2026-11-22T05:31:36.978Z] browser proc=chrome cleaned="icoconvert.com"
+[2026-11-22T05:31:51.784Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-22T05:35:07.222Z] fg proc=chrome title="逆向工程 | Hello CTF - Google Chrome"
+[2026-11-22T05:35:07.223Z] browser proc=chrome cleaned="逆向工程 | Hello CTF"
+[2026-11-22T05:35:22.109Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-11-22T05:35:37.175Z] fg proc=explorer title="临时文件 - 文件资源管理器"
+[2026-11-22T05:35:52.192Z] fg proc=iKuuuVPN title="iKuuuVPN"
+[2026-11-22T05:36:07.178Z] fg proc=chrome title="icoconvert.com - Google Chrome"
+[2026-11-22T05:36:07.179Z] browser proc=chrome cleaned="icoconvert.com"
+[2026-11-22T05:36:22.170Z] browser proc=chrome cleaned="icoconvert.com"
+[2026-11-22T05:36:24.265Z] classify title="icoconvert.com" result={"isCourse":false,"subject":"设计工具","title":"icoconvert.com","keywords":["图标转换","ICO","在线工具"]}
+[2026-11-22T05:36:37.235Z] fg proc=chrome title="Convertio — 文件转换器 - Google Chrome"
+[2026-11-22T05:36:37.235Z] browser proc=chrome cleaned="Convertio — 文件转换器"
+[2026-11-22T05:36:52.265Z] browser proc=chrome cleaned="Convertio — 文件转换器"
+[2026-11-22T05:36:53.717Z] classify title="Convertio — 文件转换器" result={"isCourse":false,"subject":"文件转换","title":"Convertio 文件转换器","keywords":["文件转换","在线工具","格式转换","网页工具"]}
+[2026-11-22T05:37:07.225Z] fg proc=chrome title="正在上传... — Convertio - Google Chrome"
+[2026-11-22T05:37:07.226Z] browser proc=chrome cleaned="正在上传... — Convertio"
+[2026-11-22T05:37:22.171Z] browser proc=chrome cleaned="正在上传... — Convertio"
+[2026-11-22T05:37:24.240Z] classify title="正在上传... — Convertio" result={"isCourse":false,"subject":"工具","title":"正在上传...","keywords":["文件转换","在线工具","上传","Convertio"]}
+[2026-11-22T05:37:37.210Z] fg proc=QQ title="QQ"
+[2026-11-23T07:32:38.362Z] fg proc=哔哩哔哩 title="【期末冲刺上大分】《大物/大学物理》3小时快速突击，期末不挂科【蜂考】"
+[2026-11-23T07:32:38.364Z] browser proc=哔哩哔哩 cleaned="【期末冲刺上大分】《大物/大学物理》3小时快速突击，期末不挂科【蜂考】"
+[2026-11-23T07:32:53.391Z] browser proc=哔哩哔哩 cleaned="【期末冲刺上大分】《大物/大学物理》3小时快速突击，期末不挂科【蜂考】"
+[2026-11-23T07:32:56.108Z] classify title="【期末冲刺上大分】《大物/大学物理》3小时快速突击，期末不挂科【蜂考】" result={"isCourse":true,"subject":"大学物理","title":"《大物/大学物理》3小时快速突击，期末不挂科","keywords":["大学物理","期末复习","快速突击","考点梳理"]}
+[2026-11-23T07:32:56.977Z] bili content title="《大物/大学物理》3小时快速突击，期末不挂科" bvid=BV1KSPeeGE1q danmaku=150 comments=3 transcript=0
+[2026-11-23T07:33:08.344Z] browser proc=哔哩哔哩 cleaned="【期末冲刺上大分】《大物/大学物理》3小时快速突击，期末不挂科【蜂考】"
+[2026-11-23T07:33:38.297Z] fg proc=SLBrowser title="课程助手控制台 -联想浏览器"
+[2026-11-23T07:34:53.320Z] fg proc=explorer title="运行"
+[2026-11-23T07:35:08.283Z] fg proc=WindowsTerminal title="Windows PowerShell 5.1"
+[2026-11-23T07:35:38.358Z] fg proc=SLBrowser title="课程助手控制台 -联想浏览器"
+[2026-11-23T07:36:23.492Z] fg proc=WindowsTerminal title="Windows PowerShell 5.1"
+[2026-11-23T07:36:38.596Z] fg proc=SLBrowser title="DeepSeek Harness -联想浏览器"
+[2026-11-23T07:36:50.103Z] fg proc=SLBrowser title="DeepSeek Harness -联想浏览器"
+[2026-11-23T07:37:20.042Z] fg proc=SLBrowser title="课程助手控制台 -联想浏览器"
+[2026-11-23T07:37:23.397Z] fg proc=SLBrowser title="课程助手控制台 -联想浏览器"
+[2026-11-27T09:09:41.250Z] fg proc=pythonw title="IDLE Shell 3.14.3"
+[2026-11-27T09:10:27.615Z] fg proc=pythonw title="*IDLE Shell 3.14.3*"
+[2026-11-27T09:10:42.668Z] fg proc=pythonw title="IDLE Shell 3.14.3"
+[2026-11-27T09:11:27.570Z] fg proc=explorer title=""
+[2026-11-27T09:11:57.545Z] fg proc=javaw title="Logisim: Hex Editor"
+[2026-11-27T09:12:43.085Z] fg proc=javaw title="Logisim 2.15.0.2.jar: ◆字库测试 of storage_teacher"
+[2026-11-27T09:13:13.158Z] fg proc=javaw title="Logisim: Hex Editor"
+[2026-11-27T09:15:43.236Z] fg proc=pythonw title="IDLE Shell 3.14.3"
+[2026-11-27T09:16:43.367Z] fg proc=pythonw title="另存为"
+[2026-11-27T09:17:13.252Z] fg proc=pythonw title="1.py - C:/Users/13914/Desktop/1.py (3.14.3)"
+[2026-11-27T09:17:28.347Z] fg proc=pythonw title="IDLE Shell 3.14.3"
+[2026-11-27T09:17:43.316Z] fg proc=javaw title="Logisim: Hex Editor"
+[2026-11-27T09:18:43.329Z] fg proc=javaw title="保存"
+[2026-11-27T09:18:58.508Z] fg proc=explorer title="Program Manager"
+[2026-11-27T09:20:43.550Z] fg proc=哔哩哔哩 title="哔哩哔哩 (゜-゜)つロ 干杯~-bilibili"
+[2026-11-27T09:20:58.334Z] fg proc=wps title="25391203.计组实验04.docx - WPS Office"
+[2026-11-27T09:21:13.447Z] fg proc=explorer title="Program Manager"
+[2026-11-27T09:21:28.624Z] fg proc=QQ title="QQ"
+[2026-11-27T09:21:43.516Z] fg proc=explorer title="下载 - 文件资源管理器"
+[2026-11-27T09:21:58.445Z] fg proc=wps title="计算机组成原理实验指导与习题解析.pdf - WPS Office"
+[2026-11-27T09:22:58.557Z] fg proc=wps title="图片转文字"
+[2026-11-27T09:23:58.483Z] fg proc=wps title="计算机组成原理实验指导与习题解析.pdf - WPS Office"
+[2026-11-27T09:25:13.520Z] fg proc=wps title="选择文件夹"
+[2026-11-27T09:25:28.565Z] fg proc=wps title=""
+[2026-11-27T09:25:58.550Z] fg proc=wps title="25391203.计组实验04.docx - WPS Office"
+[2026-11-27T09:26:13.694Z] fg proc=WINWORD title="Word"
+[2026-11-27T09:26:28.618Z] fg proc=explorer title=""
+[2026-11-27T09:26:43.584Z] fg proc=explorer title="Program Manager"
+[2026-11-27T09:26:58.704Z] fg proc=Idle title=""
+[2026-11-27T09:27:13.616Z] fg proc=ApplicationFrameHost title="设置"
+[2026-11-27T09:31:28.867Z] fg proc=WINWORD title="《面向对象程序设计》实验四.范宇航.25391203.docx - Word"
+[2026-11-27T09:31:43.749Z] fg proc=WINWORD title="25391203.计组实验04.docx - Word"
+[2026-11-27T09:31:58.772Z] fg proc=SearchHost title="搜索"
+[2026-11-27T09:32:13.791Z] fg proc=ApplicationFrameHost title="设置"
+[2026-11-27T09:32:43.686Z] fg proc=WINWORD title="25391203.计组实验04.docx - Word"
+[2026-11-27T09:33:28.775Z] fg proc=wps title="数据库系统概论-实验.pdf - WPS Office"
+[2026-11-27T09:34:14.012Z] fg proc=QQ title="QQ"
+[2026-11-27T09:34:28.791Z] fg proc=explorer title="Program Manager"
+[2026-11-27T09:34:43.815Z] fg proc=explorer title="替换或跳过文件"
+[2026-11-27T09:34:58.766Z] fg proc=SearchHost title="搜索"
+[2026-12-04T07:47:53.249Z] fg proc=SLBrowser title="01电场强度_哔哩哔哩_bilibili -联想浏览器"
+[2026-12-04T07:48:23.044Z] fg proc=SLBrowser title="课程助手控制台 -联想浏览器"
+[2026-12-04T07:53:08.491Z] fg proc=SLBrowser title="01电场强度_哔哩哔哩_bilibili -联想浏览器"
+[2026-12-04T07:54:08.462Z] fg proc=SLBrowser title="【期末冲刺上大分】《操作系统》17小时系统学习|期末拿高分【蜂考】_哔哩哔哩_bilibili -联想浏览器"
+[2026-12-04T07:54:23.275Z] fg proc=SLBrowser title="课程助手控制台 -联想浏览器"
+[2026-12-04T07:56:14.700Z] fg proc=SLBrowser title="课时5 死锁（一）_哔哩哔哩_bilibili -联想浏览器"
+[2026-12-04T07:56:29.667Z] fg proc=SLBrowser title="课程助手控制台 -联想浏览器"
+[2026-12-04T07:56:44.727Z] fg proc=SLBrowser title="课时5 死锁（一）_哔哩哔哩_bilibili -联想浏览器"
+[2026-12-04T07:56:59.676Z] fg proc=SLBrowser title="课程助手控制台 -联想浏览器"
+[2026-12-04T11:28:33.905Z] fg proc=WindowsTerminal title="Windows PowerShell 5.1"
+[2026-12-04T11:29:34.833Z] fg proc=SLBrowser title="C++班级成绩统计三种实现对比 — DeepSeek Harness -联想浏览器"
+[2026-12-04T11:29:49.011Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-12-04T11:30:23.690Z] fg proc=explorer title="网址 - 文件资源管理器"
+[2026-12-04T11:31:08.347Z] fg proc=WINWORD title="实验5 继承与派生实验一.docx  -  兼容性模式 - Word"
+[2026-12-04T11:31:23.432Z] fg proc=explorer title=""
+[2026-12-04T11:31:38.368Z] fg proc=SLBrowser title="DeepSeek Harness -联想浏览器"
+[2026-12-04T11:32:08.571Z] fg proc=SLBrowser title="C++ 三种继承方式访问权限测试 — DeepSeek Harness -联想浏览器"
+[2026-12-04T11:32:23.663Z] fg proc=WINWORD title="实验5 继承与派生实验一.docx  -  兼容性模式 - Word"
+[2026-12-04T11:32:38.415Z] fg proc=javaw title="Logisim 2.15.0.2.jar: ◇时序发生器状态机+中断 of MipsOnBusCpu-3"
+[2026-12-04T11:35:38.515Z] fg proc=javaw title="Logisim 2.15.0.2.jar: ◇硬布线控制器 of MipsOnBusCpu-3"
+[2026-12-04T11:35:53.543Z] fg proc=javaw title="Logisim 2.15.0.2.jar: ◇硬布线控制器+中断 of MipsOnBusCpu-3"
+[2026-12-04T11:37:23.422Z] fg proc=javaw title="Logisim 2.15.0.2.jar: ◇时序发生器状态机+中断 of MipsOnBusCpu-3"
+[2026-12-04T11:37:38.508Z] fg proc=javaw title="Logisim 2.15.0.2.jar: ◇时序发生器输出函数(变长指令周期) of MipsOnBusCpu-3"
+[2026-12-04T11:37:53.561Z] fg proc=javaw title="组合逻辑电路分析"
+[2026-12-04T11:38:23.723Z] fg proc=QQ title="QQ"
+[2026-12-04T11:38:38.617Z] fg proc=javaw title="组合逻辑电路分析"
+[2026-12-04T11:39:38.671Z] fg proc=QQ title="QQ"
+[2026-12-04T11:39:53.605Z] fg proc=javaw title="确认替换"
+[2026-12-04T11:40:08.646Z] fg proc=javaw title="Logisim 2.15.0.2.jar: ◇中断信号控制器 of MipsOnBusCpu-3"
+[2026-12-04T11:40:38.582Z] fg proc=javaw title="Logisim 2.15.0.2.jar: ◇硬布线控制器+中断 of MipsOnBusCpu-3"
+[2026-12-04T11:40:53.589Z] fg proc=javaw title="Logisim 2.15.0.2.jar: ◆单总线CPU(3级时序) of MipsOnBusCpu-3"
+[2026-12-04T11:41:08.767Z] fg proc=explorer title=""
+[2026-12-04T11:41:23.765Z] fg proc=explorer title="Program Manager"
+[2026-12-04T11:43:08.720Z] fg proc=SLBrowser title="C++ 三种继承方式访问权限测试 — DeepSeek Harness -联想浏览器"
+[2026-12-04T11:43:23.888Z] fg proc=explorer title=""
+[2026-12-04T11:43:38.627Z] fg proc=javaw title="Logisim 2.15.0.2.jar: ◇硬布线控制器+中断 of MipsOnBusCpu-3"
+[2026-12-04T11:44:39.033Z] fg proc=wps title="计算机组成原理实验指导与习题解析.pdf - WPS Office"
+[2026-12-04T11:47:08.949Z] fg proc=explorer title=""
+[2026-12-04T11:47:23.982Z] fg proc=EXCEL title="2.单总线MIPS三级时序控制器控制信号逻辑自动生成(2020-4-3).xlsx - Excel"
+[2026-12-04T11:47:53.709Z] fg proc=EXCEL title="正在打开 - Excel"
+[2026-12-04T11:48:08.816Z] fg proc=EXCEL title="2.单总线MIPS三级时序控制器控制信号逻辑自动生成(2020-4-3).xlsx - Excel"
+[2026-12-04T11:48:23.909Z] fg proc=EXCEL title=""
+[2026-12-04T11:48:39.043Z] fg proc=EXCEL title="2.单总线MIPS三级时序控制器控制信号逻辑自动生成(2020-4-3).xlsx - Excel"
+[2026-12-04T11:49:08.945Z] fg proc=javaw title="Logisim 2.15.0.2.jar: ◇硬布线控制器+中断 of MipsOnBusCpu-3"
+[2026-12-04T11:49:23.971Z] fg proc=explorer title=""
+[2026-12-04T11:52:08.988Z] fg proc=EXCEL title="2.单总线MIPS三级时序控制器控制信号逻辑自动生成(2020-4-3).xlsx - Excel"
+[2026-12-04T11:52:24.090Z] fg proc=wps title="计算机组成原理实验指导与习题解析.pdf - WPS Office"
+[2026-12-04T11:53:24.015Z] fg proc=ShellExperienceHost title="新通知"
+[2026-12-04T11:53:54.110Z] fg proc=wps title="计算机组成原理实验指导与习题解析.pdf - WPS Office"
+[2026-12-04T11:55:09.955Z] fg proc=javaw title="Logisim 2.15.0.2.jar: ◇硬布线控制器+中断 of MipsOnBusCpu-3"
+[2026-12-04T11:56:09.593Z] fg proc=javaw title="Logisim 2.15.0.2.jar: ◇时序发生器输出函数+中断 of MipsOnBusCpu-3"
+[2026-12-04T11:56:24.496Z] fg proc=javaw title="Logisim 2.15.0.2.jar: ◇中断信号控制器 of MipsOnBusCpu-3"
+[2026-12-04T11:57:54.577Z] fg proc=javaw title="Logisim 2.15.0.2.jar: ◇时序发生器输出函数+中断 of MipsOnBusCpu-3"
+[2026-12-04T11:58:09.400Z] fg proc=javaw title="Logisim 2.15.0.2.jar: ◆中断控制器 of MipsOnBusCpu-3"
+[2026-12-04T12:00:09.433Z] fg proc=javaw title="Logisim 2.15.0.2.jar: ◇中断信号控制器 of MipsOnBusCpu-3"
+[2026-12-04T12:06:09.668Z] fg proc=QQ title="QQ"
+[2026-12-04T12:06:24.509Z] fg proc=explorer title=""
+[2026-12-04T12:06:54.404Z] fg proc=javaw title="Logisim 2.15.0.2.jar: ◇中断信号控制器 of MipsOnBusCpu-3"
+[2026-12-04T12:07:24.506Z] fg proc=javaw title="Logisim 2.15.0.2.jar: ◇时序发生器输出函数+中断 of MipsOnBusCpu-3"
+[2026-12-04T12:07:39.516Z] fg proc=javaw title="Logisim 2.15.0.2.jar: ◇中断信号控制器 of MipsOnBusCpu-3"
+[2026-12-04T12:07:54.620Z] fg proc=javaw title="Logisim 2.15.0.2.jar: ◇硬布线控制器组合逻辑单元 of MipsOnBusCpu-3"
+[2026-12-04T12:08:09.545Z] fg proc=EXCEL title="2.单总线MIPS三级时序控制器控制信号逻辑自动生成(2020-4-3).xlsx - Excel"
+[2026-12-04T12:08:39.594Z] fg proc=javaw title="Logisim 2.15.0.2.jar: ◇硬布线控制器组合逻辑单元 of MipsOnBusCpu-3"
+[2026-12-04T12:09:09.504Z] fg proc=javaw title="Logisim 2.15.0.2.jar: ◇中断信号控制器 of MipsOnBusCpu-3"
+[2026-12-04T12:09:24.704Z] fg proc=PickerHost title="电池电量不足"
+[2026-12-04T12:26:02.454Z] fg proc=ShellExperienceHost title="新通知"
+[2026-12-04T12:26:14.087Z] fg proc=LockApp title="Windows 默认锁屏界面"
+[2026-12-04T14:53:37.105Z] fg proc=Idle title=""
+[2026-12-04T14:53:51.205Z] fg proc=explorer title="Program Manager"
+[2026-12-04T14:54:06.291Z] fg proc=SLBrowser title="C++ 三种继承方式访问权限测试 — DeepSeek Harness -联想浏览器"
+[2026-12-04T15:09:21.513Z] fg proc=Idle title=""
+[2026-12-04T15:35:09.783Z] fg proc=LockApp title="Windows 默认锁屏界面"
+[2026-12-04T18:29:21.125Z] fg proc=Idle title=""
+[2026-12-04T18:29:36.148Z] fg proc=devenv title="Microsoft Visual Studio"
+[2026-12-04T18:29:51.179Z] fg proc=SLBrowser title="C++ 三种继承方式访问权限测试 — DeepSeek Harness -联想浏览器"
+[2026-12-04T18:30:06.140Z] fg proc=devenv title="Microsoft Visual Studio"
+[2026-12-04T18:31:22.683Z] fg proc=devenv title="继承访问 - 继承访问.cpp* - Microsoft Visual Studio"
+[2026-12-04T18:31:52.749Z] fg proc=devenv title="继承访问 - 继承访问.cpp - Microsoft Visual Studio"
+[2026-12-04T18:36:37.749Z] fg proc=WindowsTerminal title="D:\\Visual Studio C++ 2022\\source\\继承访问\\x64\\Debug\\继承访问.exe"
+[2026-12-04T18:36:52.712Z] fg proc=SLBrowser title="C++ 三种继承方式访问权限测试 — DeepSeek Harness -联想浏览器"
+[2026-12-04T18:37:52.874Z] fg proc=devenv title="Microsoft Visual Studio"
+[2026-12-04T18:38:22.875Z] fg proc=devenv title="析构调用顺序 - 析构调用顺序.cpp - Microsoft Visual Studio"
+[2026-12-04T18:39:22.999Z] fg proc=devenv title="析构调用顺序 - 析构调用顺序.cpp* - Microsoft Visual Studio"
+[2026-12-04T18:40:07.901Z] fg proc=explorer title="系统托盘溢出窗口。"
+[2026-12-04T18:40:22.845Z] fg proc=SLBrowser title="C++ 三种继承方式访问权限测试 — DeepSeek Harness -联想浏览器"
+[2026-12-04T18:40:51.561Z] fg proc=WINWORD title="实验6 继承与派生实验二.docx  -  兼容性模式 - Word"
+[2026-12-04T18:46:38.116Z] fg proc=SLBrowser title="C++ 三种继承方式访问权限测试 — DeepSeek Harness -联想浏览器"
+[2026-12-04T18:46:53.168Z] fg proc=WINWORD title="实验6 继承与派生实验二.docx  -  兼容性模式 - Word"
+[2026-12-04T18:47:08.103Z] fg proc=SLBrowser title="C++ 三种继承方式访问权限测试 — DeepSeek Harness -联想浏览器"
+[2026-12-04T18:47:53.201Z] fg proc=SLBrowser title="打开"
+[2026-12-04T18:48:23.105Z] fg proc=SLBrowser title="C++ 三种继承方式访问权限测试 — DeepSeek Harness -联想浏览器"
+[2026-12-04T18:49:08.048Z] fg proc=SLBrowser title="打开"
+[2026-12-04T18:49:23.143Z] fg proc=SLBrowser title="C++ 三种继承方式访问权限测试 — DeepSeek Harness -联想浏览器"
+[2026-12-04T18:49:38.085Z] fg proc=WINWORD title="实验6 继承与派生实验二.docx  -  兼容性模式 - Word"
+[2026-12-04T18:49:53.105Z] fg proc=SLBrowser title="C++ 三种继承方式访问权限测试 — DeepSeek Harness -联想浏览器"
+[2026-12-04T18:52:53.187Z] fg proc=WINWORD title="实验6 继承与派生实验二.docx  -  兼容性模式 - Word"
+[2026-12-04T18:53:08.194Z] fg proc=WINWORD title="实验5 继承与派生实验一.docx  -  兼容性模式 - Word"
+[2026-12-04T18:53:23.352Z] fg proc=dwm title="Microsoft Visual Studio (未响应)"
+[2026-12-04T18:53:38.334Z] fg proc=devenv title="ConsoleApplication1 - ConsoleApplication1.cpp - Microsoft Visual Studio"
+[2026-12-04T18:53:53.159Z] fg proc=devenv title="Microsoft Visual Studio"
+[2026-12-04T18:54:23.507Z] fg proc=devenv title="访问权限测试 - 访问权限测试.cpp - Microsoft Visual Studio"
+[2026-12-04T18:55:23.256Z] fg proc=SLBrowser title="C++ 三种继承方式访问权限测试 — DeepSeek Harness -联想浏览器"
+[2026-12-04T18:55:38.181Z] fg proc=WINWORD title="实验5 继承与派生实验一.docx  -  兼容性模式 - Word"
+[2026-12-04T18:55:51.891Z] fg proc=devenv title="Microsoft Visual Studio"
+[2026-12-04T18:56:23.349Z] fg proc=devenv title="成员函数重载 - 成员函数重载.cpp - Microsoft Visual Studio"
+[2026-12-04T18:56:38.296Z] fg proc=devenv title="成员函数重载 - 成员函数重载.cpp* - Microsoft Visual Studio"
+[2026-12-04T18:56:53.340Z] fg proc=devenv title="成员函数重载 - 成员函数重载.cpp - Microsoft Visual Studio"
+[2026-12-04T18:57:08.310Z] fg proc=WindowsTerminal title="Microsoft Visual Studio 调试控制台"
+[2026-12-04T18:58:38.421Z] fg proc=SLBrowser title="C++ 三种继承方式访问权限测试 — DeepSeek Harness -联想浏览器"
+[2026-12-04T18:59:08.495Z] fg proc=explorer title="Program Manager"
+[2026-12-04T18:59:23.393Z] fg proc=devenv title="Microsoft Visual Studio"
+[2026-12-04T18:59:53.387Z] fg proc=devenv title="菱形继承 - 菱形继承.cpp* - Microsoft Visual Studio"
+[2026-12-04T19:00:08.530Z] fg proc=explorer title="数据 (D:) - 文件资源管理器"
+[2026-12-04T19:00:23.533Z] fg proc=WINWORD title="实验6 继承与派生实验二.docx  -  兼容性模式 - Word"
+[2026-12-07T00:30:32.595Z] fg proc=SLBrowser title="课程助手控制台 -联想浏览器"
+[2026-12-07T00:30:47.564Z] fg proc=DSH Desktop title="DeepSeek Harness Desktop"
+[2026-12-07T00:31:02.675Z] fg proc=SLBrowser title="bilibili_综合搜索 -联想浏览器"
+[2026-12-07T00:31:17.675Z] fg proc=SLBrowser title="哔哩哔哩 (゜-゜)つロ 干杯~-bilibili -联想浏览器"
+[2026-12-07T00:31:32.679Z] fg proc=SLBrowser title="【期末冲刺上大分】《大物/大学物理》3小时快速突击，期末不挂科【蜂考】_哔哩哔哩_bilibili -联想浏览器"
+[2026-12-07T00:32:02.831Z] fg proc=SLBrowser title="课程助手控制台 -联想浏览器"
+[2026-12-07T00:32:02.867Z] fg proc=SLBrowser title="课程助手控制台 -联想浏览器"
+[2026-12-07T00:32:32.906Z] fg proc=SLBrowser title="01电场强度_哔哩哔哩_bilibili -联想浏览器"
+[2026-12-07T00:32:32.932Z] fg proc=SLBrowser title="01电场强度_哔哩哔哩_bilibili -联想浏览器"
+[2026-12-07T00:34:32.994Z] fg proc=SLBrowser title="课程助手控制台 -联想浏览器"
+[2026-12-07T00:34:33.103Z] fg proc=SLBrowser title="课程助手控制台 -联想浏览器"
+[2026-12-07T00:35:03.056Z] fg proc=SLBrowser title="01电场强度_哔哩哔哩_bilibili -联想浏览器"
+[2026-12-07T00:35:03.161Z] fg proc=SLBrowser title="01电场强度_哔哩哔哩_bilibili -联想浏览器"
+[2026-12-07T00:36:02.986Z] fg proc=SLBrowser title="课程助手控制台 -联想浏览器"
+[2026-12-07T00:36:02.995Z] fg proc=SLBrowser title="课程助手控制台 -联想浏览器"
+[2026-12-07T00:37:48.226Z] fg proc=SLBrowser title="【期末冲刺上大分】《大物/大学物理》3小时快速突击，期末不挂科【蜂考】_哔哩哔哩_bilibili -联想浏览器"
+[2026-12-07T00:37:48.362Z] fg proc=SLBrowser title="【期末冲刺上大分】《大物/大学物理》3小时快速突击，期末不挂科【蜂考】_哔哩哔哩_bilibili -联想浏览器"
+[2026-12-07T00:38:03.188Z] fg proc=SLBrowser title="02电通量、高斯定理_哔哩哔哩_bilibili -联想浏览器"
+[2026-12-07T00:38:03.200Z] fg proc=SLBrowser title="02电通量、高斯定理_哔哩哔哩_bilibili -联想浏览器"
+[2026-12-07T00:38:18.072Z] fg proc=SLBrowser title="课程助手控制台 -联想浏览器"
+[2026-12-07T00:38:18.088Z] fg proc=SLBrowser title="课程助手控制台 -联想浏览器"
+[2026-12-07T00:41:22.613Z] fg proc=SLBrowser title="课程助手控制台 -联想浏览器"
+[2026-12-07T00:41:28.504Z] fg proc=SLBrowser title="课程助手控制台 -联想浏览器"
+[2026-12-07T00:43:23.039Z] fg proc=SLBrowser title="离散数学-哔哩哔哩_bilibili -联想浏览器"
+[2026-12-07T00:43:23.163Z] fg proc=SLBrowser title="离散数学-哔哩哔哩_bilibili -联想浏览器"
+[2026-12-07T00:43:38.148Z] fg proc=SLBrowser title="【期末冲刺上大分】《离散数学》5小时快速突击|期末不挂科必备【蜂考】_哔哩哔哩_bilibili -联想浏览器"
+[2026-12-07T00:43:38.296Z] fg proc=SLBrowser title="【期末冲刺上大分】《离散数学》5小时快速突击|期末不挂科必备【蜂考】_哔哩哔哩_bilibili -联想浏览器"
+[2026-12-07T00:43:53.020Z] fg proc=SLBrowser title="02命题逻辑等值演算_哔哩哔哩_bilibili -联想浏览器"
+[2026-12-07T00:43:53.141Z] fg proc=SLBrowser title="02命题逻辑等值演算_哔哩哔哩_bilibili -联想浏览器"
+[2026-12-07T00:44:08.060Z] fg proc=SLBrowser title="离散数学-哔哩哔哩_bilibili -联想浏览器"
+[2026-12-07T00:44:08.195Z] fg proc=SLBrowser title="离散数学-哔哩哔哩_bilibili -联想浏览器"
+[2026-12-07T00:44:38.076Z] fg proc=SLBrowser title="课程助手控制台 -联想浏览器"
+[2026-12-07T00:44:38.240Z] fg proc=SLBrowser title="课程助手控制台 -联想浏览器"
+[2026-12-07T00:47:31.165Z] fg proc=SLBrowser title="28考研王道计算机【组成原理全程班】_哔哩哔哩_bilibili -联想浏览器"
+[2026-12-07T00:47:34.148Z] fg proc=SLBrowser title="28考研王道计算机【组成原理全程班】_哔哩哔哩_bilibili -联想浏览器"
+[2026-12-07T00:47:46.161Z] fg proc=SLBrowser title="计算机组成原理-哔哩哔哩_bilibili -联想浏览器"
+[2026-12-07T00:47:49.099Z] fg proc=SLBrowser title="计算机组成原理-哔哩哔哩_bilibili -联想浏览器"
+[2026-12-07T00:48:16.064Z] fg proc=SLBrowser title="数据结构-哔哩哔哩_bilibili -联想浏览器"
+[2026-12-07T00:48:19.091Z] fg proc=SLBrowser title="数据结构-哔哩哔哩_bilibili -联想浏览器"
+[2026-12-07T00:48:46.235Z] fg proc=SLBrowser title="【完整版】《概率论/概率论与数理统计》3.5小时快速突击|期末不挂科必备【蜂考】_哔哩哔哩_bilibili -联想浏览器"
+[2026-12-07T00:48:49.349Z] fg proc=SLBrowser title="02全概率公式、贝叶斯公式_哔哩哔哩_bilibili -联想浏览器"
+[2026-12-07T00:49:01.113Z] fg proc=SLBrowser title="课程助手控制台 -联想浏览器"
+[2026-12-07T00:49:04.122Z] fg proc=SLBrowser title="课程助手控制台 -联想浏览器"
+[2026-12-07T00:52:52.618Z] fg proc=SLBrowser title="课程助手控制台 -联想浏览器"
+[2026-12-07T00:53:21.819Z] fg proc=SLBrowser title="课程助手控制台 -联想浏览器"
+[2026-12-07T00:57:23.078Z] fg proc=SLBrowser title="02全概率公式、贝叶斯公式_哔哩哔哩_bilibili -联想浏览器"
+[2026-12-07T00:57:37.035Z] fg proc=SLBrowser title="02全概率公式、贝叶斯公式_哔哩哔哩_bilibili -联想浏览器"
+[2026-12-07T01:04:37.076Z] fg proc=explorer title=""
+[2026-12-07T01:04:37.970Z] fg proc=explorer title=""
+[2026-12-07T01:04:52.162Z] fg proc=WindowsTerminal title="Windows PowerShell 5.1"
+[2026-12-07T01:04:52.995Z] fg proc=WindowsTerminal title="Windows PowerShell 5.1"
+[2026-12-07T01:08:17.552Z] fg proc=SLBrowser title="课程助手控制台 -联想浏览器"
+[2026-12-07T01:08:18.520Z] fg proc=SLBrowser title="课程助手控制台 -联想浏览器"
+[2026-12-07T05:37:15.648Z] fg proc=explorer title="概率论与数理统计 - 文件资源管理器"
+[2026-12-07T05:38:15.673Z] fg proc=explorer title="Program Manager"
+[2026-12-07T05:39:54.297Z] fg proc=Idle title=""
+[2026-12-07T05:40:03.517Z] fg proc=LockApp title="Windows 默认锁屏界面"
+[2026-12-07T05:40:18.616Z] fg proc=SLBrowser title="课程助手控制台 -联想浏览器"
+[2026-12-07T05:43:03.619Z] fg proc=explorer title="Program Manager"
+[2026-12-07T07:29:18.489Z] fg proc=Idle title=""
+[2026-12-07T07:30:22.315Z] fg proc=LockApp title="Windows 默认锁屏界面"
+[2026-12-07T07:30:34.120Z] fg proc=SLBrowser title="课程助手控制台 -联想浏览器"
+[2026-12-07T07:30:48.987Z] fg proc=explorer title=""
+[2026-12-07T07:31:03.971Z] fg proc=Notepad title="wscript.exe - Notepad"
+[2026-12-07T07:31:33.931Z] fg proc=explorer title="课程助手 属性"
+[2026-12-07T07:31:49.009Z] fg proc=explorer title="web - 文件资源管理器"
+[2026-12-07T07:32:04.001Z] fg proc=explorer title="文件 (E:) - 文件资源管理器"
+[2026-12-07T07:32:19.133Z] fg proc=explorer title="Program Manager"
+[2026-12-07T07:32:34.084Z] fg proc=SLBrowser title="新标签页 -联想浏览器"
+[2026-12-07T07:32:49.008Z] fg proc=explorer title="文件 (E:) - 文件资源管理器"
+[2026-12-07T07:33:04.146Z] fg proc=chrome title="无法更新 Chrome"
+[2026-12-07T07:33:04.147Z] browser proc=chrome cleaned="无法更新 Chrome"
+[2026-12-07T07:33:19.057Z] fg proc=chrome title="MSN | 个性化新闻、头条新闻、实时更新等 - Google Chrome"
+[2026-12-07T07:33:19.057Z] browser proc=chrome cleaned="MSN | 个性化新闻、头条新闻、实时更新等"
+[2026-12-07T07:33:34.183Z] fg proc=chrome title="Visual Studio Code - Build what comes next - Google Chrome"
+[2026-12-07T07:33:34.184Z] browser proc=chrome cleaned="Visual Studio Code - Build what comes next"
+[2026-12-07T07:33:49.112Z] fg proc=chrome title="Thanks for downloading Visual Studio Code - Google Chrome"
+[2026-12-07T07:33:49.113Z] browser proc=chrome cleaned="Thanks for downloading Visual Studio Code"
+[2026-12-07T07:34:04.092Z] fg proc=chrome title="近期的下载记录"
+[2026-12-07T07:34:19.226Z] fg proc=devenv title="Microsoft Visual Studio Professional 2022"
+[2026-12-07T07:34:34.156Z] fg proc=chrome title="Thanks for downloading Visual Studio Code - Google Chrome"
+[2026-12-07T07:34:34.157Z] browser proc=chrome cleaned="Thanks for downloading Visual Studio Code"
+[2026-12-07T07:34:49.142Z] browser proc=chrome cleaned="Thanks for downloading Visual Studio Code"
+[2026-12-07T07:34:54.800Z] classify title="Thanks for downloading Visual Studio Code" result={"isCourse":false,"subject":"未分类","title":"Thanks for downloading Visual Studio Code","keywords":[]}
+[2026-12-07T07:35:19.283Z] fg proc=PermissionCenterUI.dll title="InstallerPermissionWnd"
+[2026-12-07T07:35:34.148Z] fg proc=WindowsTerminal title="Windows PowerShell"
+[2026-12-07T07:36:04.137Z] fg proc=explorer title="Program Manager"
+[2026-12-07T07:36:19.139Z] fg proc=VSCodeUserSetup-x64-1.149.0.tmp title="安装 - Microsoft Visual Studio Code (User)"
+[2026-12-07T07:37:49.382Z] fg proc=explorer title="文件 (E:) - 文件资源管理器"
+[2026-12-07T07:38:04.387Z] fg proc=Code title="Extension: Chinese (Traditional) Language Pack for Visual Studio Code - Visual Studio Code"
+[2026-12-07T07:38:19.296Z] fg proc=Code title="Extension: Chinese (Simplified) (简体中文) Language Pack for Visual Studio Code - Visual Studio Code"
+[2026-12-07T07:38:34.236Z] fg proc=Code title="欢迎 - Visual Studio Code"
+[2026-12-07T07:38:49.336Z] fg proc=Code title="Visual Studio Code"
+[2026-12-07T07:39:04.245Z] fg proc=explorer title="文件 (E:) - 文件资源管理器"
+[2026-12-07T07:39:19.395Z] fg proc=Code title="课程助手 - Visual Studio Code"
+[2026-12-07T07:39:49.489Z] fg proc=Code title="扩展: Material Icon Theme - 课程助手 - Visual Studio Code"
+[2026-12-07T07:40:04.394Z] fg proc=Code title="apply-patches.mjs - 课程助手 - Visual Studio Code"
+[2026-12-07T07:40:19.365Z] fg proc=Code title="verify-app.mjs - 课程助手 - Visual Studio Code"
+[2026-12-07T07:40:34.295Z] fg proc=Code title="index.html - 课程助手 - Visual Studio Code"
+[2026-12-07T07:41:04.262Z] fg proc=Code title="server.mjs - 课程助手 - Visual Studio Code"
+[2026-12-07T07:41:49.498Z] fg proc=Code title="poll-fg.ps1 - 课程助手 - Visual Studio Code"
+[2026-12-07T07:42:34.505Z] fg proc=Code title="index.html - 课程助手 - Visual Studio Code"
+[2026-12-07T07:45:04.455Z] fg proc=explorer title="frontend - 文件资源管理器"
+[2026-12-07T07:45:19.599Z] fg proc=Code title="index.html - 课程助手 - Visual Studio Code"
+[2026-12-07T07:45:34.862Z] fg proc=chrome title="新标签页 - Google Chrome"
+[2026-12-07T07:45:49.584Z] fg proc=chrome title="vue_百度搜索 - Google Chrome"
+[2026-12-07T07:45:49.585Z] browser proc=chrome cleaned="vue_百度搜索"
+[2026-12-07T07:46:04.632Z] browser proc=chrome cleaned="vue_百度搜索"
+[2026-12-07T07:46:19.621Z] fg proc=chrome title="Vue.js - The Progressive JavaScript Framework | Vue.js - Google Chrome"
+[2026-12-07T07:46:19.622Z] browser proc=chrome cleaned="Vue.js - The Progressive JavaScript Framework | Vue.js"
+[2026-12-07T07:46:34.486Z] fg proc=chrome title="Vue.js - 渐进式 JavaScript 框架 | Vue.js - Google Chrome"
+[2026-12-07T07:46:34.486Z] browser proc=chrome cleaned="Vue.js - 渐进式 JavaScript 框架 | Vue.js"
+[2026-12-07T07:46:46.785Z] classify title="vue_百度搜索" result=null
+[2026-12-07T07:46:49.602Z] fg proc=chrome title="新标签页 - Google Chrome"
+[2026-12-07T07:47:04.557Z] fg proc=chrome title="electron_百度搜索 - Google Chrome"
+[2026-12-07T07:47:04.557Z] browser proc=chrome cleaned="electron_百度搜索"
+[2026-12-07T07:47:19.527Z] browser proc=chrome cleaned="electron_百度搜索"
+[2026-12-07T07:47:34.492Z] fg proc=chrome title="简介 | Electron - Google Chrome"
+[2026-12-07T07:47:34.493Z] browser proc=chrome cleaned="简介 | Electron"
+[2026-12-07T07:47:35.715Z] classify title="electron_百度搜索" result={"isCourse":false,"subject":"未分类","title":"electron","keywords":[]}
+[2026-12-07T07:47:49.624Z] fg proc=chrome title="Build cross-platform desktop apps with JavaScript, HTML, and CSS | Electron - Google Chrome"
+[2026-12-07T07:47:49.625Z] browser proc=chrome cleaned="Build cross-platform desktop apps with JavaScript, HTML, and CSS | Electron"
+[2026-12-07T07:48:04.492Z] fg proc=chrome title="新标签页 - Google Chrome"
+[2026-12-07T07:48:49.597Z] fg proc=chrome title="flutter_百度搜索 - Google Chrome"
+[2026-12-07T07:48:49.598Z] browser proc=chrome cleaned="flutter_百度搜索"
+[2026-12-07T07:49:04.536Z] fg proc=chrome title="Flutter - Build apps for any screen - Google Chrome"
+[2026-12-07T07:49:04.536Z] browser proc=chrome cleaned="Flutter - Build apps for any screen"
+[2026-12-07T07:49:19.559Z] browser proc=chrome cleaned="Flutter - Build apps for any screen"
+[2026-12-07T07:49:33.917Z] classify title="Flutter - Build apps for any screen" result={"isCourse":true,"subject":"前端开发","title":"Flutter - Build apps for any screen","keywords":["Flutter","跨平台开发","UI框架","Dart","移动应用"]}
+[2026-12-07T07:49:34.534Z] browser proc=chrome cleaned="Flutter - Build apps for any screen"
+[2026-12-07T07:49:34.618Z] bili content title="Flutter - Build apps for any screen" bvid=none danmaku=0 comments=0 transcript=0
+[2026-12-07T07:49:49.699Z] browser proc=chrome cleaned="Flutter - Build apps for any screen"
+[2026-12-07T07:50:04.652Z] browser proc=chrome cleaned="Flutter - Build apps for any screen"
+[2026-12-07T07:50:19.645Z] fg proc=chrome title="Dart 语言开发文档 - Google Chrome"
+[2026-12-07T07:50:19.646Z] browser proc=chrome cleaned="Dart 语言开发文档"
+[2026-12-07T07:50:30.446Z] error title="Flutter - Build apps for any screen" msg=normalizeHighlights is not defined
+[2026-12-07T07:50:34.623Z] browser proc=chrome cleaned="Dart 语言开发文档"
+[2026-12-07T07:50:39.463Z] classify title="Dart 语言开发文档" result={"isCourse":true,"subject":"编程语言","title":"Dart 语言开发文档","keywords":["Dart","编程语言","开发文档","语法","Flutter"]}
+[2026-12-07T07:50:39.954Z] bili content title="Dart 语言开发文档" bvid=none danmaku=0 comments=0 transcript=0
+[2026-12-07T07:50:49.581Z] fg proc=chrome title="Dart 简介 - Google Chrome"
+[2026-12-07T07:50:49.581Z] browser proc=chrome cleaned="Dart 简介"
+[2026-12-07T07:51:04.575Z] browser proc=chrome cleaned="Dart 简介"
+[2026-12-07T07:51:19.671Z] browser proc=chrome cleaned="Dart 简介"
+[2026-12-07T07:51:34.596Z] browser proc=chrome cleaned="Dart 简介"
+[2026-12-07T07:51:49.756Z] browser proc=chrome cleaned="Dart 简介"
+[2026-12-07T07:52:04.622Z] browser proc=chrome cleaned="Dart 简介"
+[2026-12-07T07:52:17.919Z] error title="Dart 语言开发文档" msg=normalizeHighlights is not defined
+[2026-12-07T07:52:19.634Z] browser proc=chrome cleaned="Dart 简介"
+[2026-12-07T07:52:34.615Z] fg proc=chrome title="Concurrency in Dart - Google Chrome"
+[2026-12-07T07:52:34.616Z] browser proc=chrome cleaned="Concurrency in Dart"
+[2026-12-07T07:52:49.713Z] browser proc=chrome cleaned="Concurrency in Dart"
+[2026-12-07T07:52:57.364Z] classify title="Concurrency in Dart" result={"isCourse":true,"subject":"编程语言","title":"Concurrency in Dart","keywords":["Dart","并发","异步","Isolate","Event Loop","Future"]}
+[2026-12-07T07:52:57.931Z] bili content title="Concurrency in Dart" bvid=none danmaku=0 comments=0 transcript=0
+[2026-12-07T07:53:04.642Z] browser proc=chrome cleaned="Concurrency in Dart"
+[2026-12-07T07:53:19.671Z] browser proc=chrome cleaned="Concurrency in Dart"
+[2026-12-07T07:53:34.656Z] fg proc=chrome title="Vue.js - 渐进式 JavaScript 框架 | Vue.js - Google Chrome"
+[2026-12-07T07:53:34.657Z] browser proc=chrome cleaned="Vue.js - 渐进式 JavaScript 框架 | Vue.js"
+[2026-12-07T07:53:49.743Z] fg proc=chrome title="react_百度搜索 - Google Chrome"
+[2026-12-07T07:53:49.743Z] browser proc=chrome cleaned="react_百度搜索"
+[2026-12-07T07:54:04.643Z] fg proc=chrome title="React - Google Chrome"
+[2026-12-07T07:54:04.644Z] browser proc=chrome cleaned="React"
+[2026-12-07T07:54:19.728Z] browser proc=chrome cleaned="React"
+[2026-12-07T07:54:34.670Z] browser proc=chrome cleaned="React"
+[2026-12-07T07:54:41.165Z] error title="Concurrency in Dart" msg=normalizeHighlights is not defined
+[2026-12-07T07:54:49.703Z] fg proc=chrome title="简介 | Vue.js - Google Chrome"
+[2026-12-07T07:54:49.703Z] browser proc=chrome cleaned="简介 | Vue.js"
+[2026-12-07T07:55:04.790Z] fg proc=Code title="Vite App (localhost:5173) - 课程助手 - Visual Studio Code"
+[2026-12-07T07:55:19.788Z] fg proc=Code title="App.vue - 课程助手 - Visual Studio Code"
+[2026-12-07T07:55:34.707Z] fg proc=Code title="扩展: Vue (Official) - 课程助手 - Visual Studio Code"
+[2026-12-07T07:56:04.876Z] fg proc=Code title="App.vue - 课程助手 - Visual Studio Code"
+[2026-12-07T07:56:19.792Z] fg proc=Code title="● App.vue - 课程助手 - Visual Studio Code"
+[2026-12-07T07:56:34.738Z] fg proc=Code title="App.vue - 课程助手 - Visual Studio Code"
+[2026-12-07T07:56:49.678Z] fg proc=Code title="● App.vue - 课程助手 - Visual Studio Code"
+[2026-12-07T07:57:04.889Z] fg proc=Code title="Vite App (localhost:5173) - 课程助手 - Visual Studio Code"
+[2026-12-07T07:58:49.777Z] fg proc=chrome title="naive_百度搜索 - Google Chrome"
+[2026-12-07T07:58:49.777Z] browser proc=chrome cleaned="naive_百度搜索"
+[2026-12-07T07:59:04.778Z] fg proc=chrome title="naive-ui_百度搜索 - Google Chrome"
+[2026-12-07T07:59:04.779Z] browser proc=chrome cleaned="naive-ui_百度搜索"
+[2026-12-07T07:59:19.939Z] fg proc=chrome title="Naive UI: 一个 Vue 3 组件库 - Google Chrome"
+[2026-12-07T07:59:19.939Z] browser proc=chrome cleaned="Naive UI: 一个 Vue 3 组件库"
+[2026-12-07T07:59:34.791Z] fg proc=chrome title="按钮 Button - Naive UI - Google Chrome"
+[2026-12-07T07:59:34.791Z] browser proc=chrome cleaned="按钮 Button - Naive UI"
+[2026-12-07T07:59:49.749Z] browser proc=chrome cleaned="按钮 Button - Naive UI"
+[2026-12-07T08:00:04.608Z] classify title="按钮 Button - Naive UI" result={"isCourse":true,"subject":"前端开发","title":"按钮 Button - Naive UI","keywords":["Naive UI","Button","Vue3","前端组件","按钮组件","UI组件库"]}
+[2026-12-07T08:00:04.886Z] fg proc=Code title="App.vue - 课程助手 - Visual Studio Code"
+[2026-12-07T08:00:05.258Z] bili content title="按钮 Button - Naive UI" bvid=none danmaku=0 comments=0 transcript=0
+[2026-12-07T08:00:19.841Z] fg proc=Code title="● App.vue - 课程助手 - Visual Studio Code"
+[2026-12-07T08:00:49.811Z] fg proc=Code title="App.vue - 课程助手 - Visual Studio Code"
+[2026-12-07T08:01:04.828Z] fg proc=chrome title="按钮 Button - Naive UI - Google Chrome"
+[2026-12-07T08:01:04.829Z] browser proc=chrome cleaned="按钮 Button - Naive UI"
+[2026-12-07T08:01:17.022Z] error title="按钮 Button - Naive UI" msg=normalizeHighlights is not defined
+[2026-12-07T08:01:19.785Z] fg proc=chrome title="公式 Equation - Naive UI - Google Chrome"
+[2026-12-07T08:01:19.786Z] browser proc=chrome cleaned="公式 Equation - Naive UI"
+[2026-12-07T08:01:34.874Z] fg proc=chrome title="数值动画 Number Animation - Naive UI - Google Chrome"
+[2026-12-07T08:01:34.874Z] browser proc=chrome cleaned="数值动画 Number Animation - Naive UI"
+[2026-12-07T08:01:49.904Z] fg proc=chrome title="图像 Image - Naive UI - Google Chrome"
+[2026-12-07T08:01:49.905Z] browser proc=chrome cleaned="图像 Image - Naive UI"
+[2026-12-07T08:02:04.946Z] browser proc=chrome cleaned="图像 Image - Naive UI"
+[2026-12-07T08:02:20.003Z] fg proc=chrome title="提及 Mention - Naive UI - Google Chrome"
+[2026-12-07T08:02:20.003Z] browser proc=chrome cleaned="提及 Mention - Naive UI"
+[2026-12-07T08:02:34.964Z] fg proc=chrome title="表单 Form - Naive UI - Google Chrome"
+[2026-12-07T08:02:34.965Z] browser proc=chrome cleaned="表单 Form - Naive UI"
+[2026-12-07T08:02:37.401Z] classify title="图像 Image - Naive UI" result={"isCourse":true,"subject":"前端开发","title":"图像 Image","keywords":["Naive UI","Image 组件","Vue3","前端开发","图片组件"]}
+[2026-12-07T08:02:38.368Z] bili content title="图像 Image" bvid=BV1Sj411y7Yr danmaku=0 comments=1 transcript=0
+[2026-12-07T08:02:49.836Z] browser proc=chrome cleaned="表单 Form - Naive UI"
+[2026-12-07T08:03:04.918Z] fg proc=chrome title="复选框 Checkbox - Naive UI - Google Chrome"
+[2026-12-07T08:03:04.918Z] browser proc=chrome cleaned="复选框 Checkbox - Naive UI"
+[2026-12-07T08:03:19.910Z] browser proc=chrome cleaned="复选框 Checkbox - Naive UI"
+[2026-12-07T08:03:34.818Z] browser proc=chrome cleaned="复选框 Checkbox - Naive UI"
+[2026-12-07T08:03:49.912Z] browser proc=chrome cleaned="复选框 Checkbox - Naive UI"
+[2026-12-07T08:04:04.926Z] browser proc=chrome cleaned="复选框 Checkbox - Naive UI"
+[2026-12-07T08:04:19.898Z] browser proc=chrome cleaned="复选框 Checkbox - Naive UI"
+[2026-12-07T08:04:26.182Z] error title="图像 Image - Naive UI" msg=normalizeHighlights is not defined
+[2026-12-07T08:04:34.893Z] fg proc=chrome title="自动填充 Auto Complete - Naive UI - Google Chrome"
+[2026-12-07T08:04:34.894Z] browser proc=chrome cleaned="自动填充 Auto Complete - Naive UI"
+[2026-12-07T08:04:49.904Z] browser proc=chrome cleaned="自动填充 Auto Complete - Naive UI"
+[2026-12-07T08:05:04.630Z] classify title="自动填充 Auto Complete - Naive UI" result={"isCourse":true,"subject":"前端开发","title":"自动填充 Auto Complete - Naive UI","keywords":["Naive UI","Auto Complete","自动填充","前端开发","Vue组件"]}
+[2026-12-07T08:05:04.908Z] browser proc=chrome cleaned="自动填充 Auto Complete - Naive UI"
+[2026-12-07T08:05:05.198Z] bili content title="自动填充 Auto Complete - Naive UI" bvid=none danmaku=0 comments=0 transcript=0
+[2026-12-07T08:05:19.959Z] browser proc=chrome cleaned="自动填充 Auto Complete - Naive UI"
+[2026-12-07T08:05:34.926Z] browser proc=chrome cleaned="自动填充 Auto Complete - Naive UI"
+[2026-12-07T08:05:49.849Z] browser proc=chrome cleaned="自动填充 Auto Complete - Naive UI"
+[2026-12-07T08:06:04.999Z] browser proc=chrome cleaned="自动填充 Auto Complete - Naive UI"
+[2026-12-07T08:06:12.915Z] error title="自动填充 Auto Complete - Naive UI" msg=normalizeHighlights is not defined
+[2026-12-07T08:06:19.949Z] browser proc=chrome cleaned="自动填充 Auto Complete - Naive UI"
+[2026-12-07T08:06:34.897Z] browser proc=chrome cleaned="自动填充 Auto Complete - Naive UI"
+[2026-12-07T08:06:45.753Z] classify title="自动填充 Auto Complete - Naive UI" result={"isCourse":true,"subject":"前端开发","title":"自动填充 Auto Complete - Naive UI","keywords":["自动填充","Auto Complete","Naive UI","Vue组件"]}
+[2026-12-07T08:06:46.280Z] bili content title="自动填充 Auto Complete - Naive UI" bvid=none danmaku=0 comments=0 transcript=0
+[2026-12-07T08:06:49.978Z] browser proc=chrome cleaned="自动填充 Auto Complete - Naive UI"
+[2026-12-07T08:07:04.987Z] browser proc=chrome cleaned="自动填充 Auto Complete - Naive UI"
+[2026-12-07T08:07:19.967Z] browser proc=chrome cleaned="自动填充 Auto Complete - Naive UI"
+[2026-12-07T08:42:44.134Z] error title="自动填充 Auto Complete - Naive UI" msg=normalizeHighlights is not defined
+[2026-12-07T08:43:00.180Z] fg proc=Idle title=""
+[2026-12-07T08:43:15.115Z] fg proc=chrome title="自动填充 Auto Complete - Naive UI - Google Chrome"
+[2026-12-07T08:43:15.115Z] browser proc=chrome cleaned="自动填充 Auto Complete - Naive UI"
+[2026-12-07T08:43:30.010Z] fg proc=WindowsTerminal title="Windows PowerShell 5.1"
+[2026-12-07T08:43:50.195Z] fg proc=SLBrowser title="B站课程实时总结与知识地图生成 — DeepSeek Harness -联想浏览器"
+[2026-12-07T09:01:46.035Z] fg proc=PickerHost title="电池电量不足"
+[2026-12-07T09:02:01.022Z] fg proc=SLBrowser title="B站课程实时总结与知识地图生成 — DeepSeek Harness -联想浏览器"
+[2026-12-07T09:49:50.628Z] fg proc=LockApp title="Windows 默认锁屏界面"
+[2026-12-07T10:48:41.049Z] fg proc=SLBrowser title="B站课程实时总结与知识地图生成 — DeepSeek Harness -联想浏览器"
+[2026-12-07T10:49:11.141Z] fg proc=Code title="App.vue - 课程助手 - Visual Studio Code"
+[2026-12-07T10:49:26.107Z] fg proc=chrome title="naive-ui_百度搜索 - Google Chrome"
+[2026-12-07T10:49:26.107Z] browser proc=chrome cleaned="naive-ui_百度搜索"
+[2026-12-07T10:49:41.175Z] fg proc=chrome title="简介 | NestJS中文文档 | NestJS中文网 - Google Chrome"
+[2026-12-07T10:49:41.176Z] browser proc=chrome cleaned="简介 | NestJS中文文档 | NestJS中文网"
+[2026-12-07T10:49:56.085Z] fg proc=Code title="App.vue - 课程助手 - Visual Studio Code"
+[2026-12-07T10:50:26.163Z] fg proc=chrome title="nestjs_百度搜索 - Google Chrome"
+[2026-12-07T10:50:26.164Z] browser proc=chrome cleaned="nestjs_百度搜索"
+[2026-12-07T10:50:41.174Z] fg proc=chrome title="nuxtjs_百度搜索 - Google Chrome"
+[2026-12-07T10:50:41.174Z] browser proc=chrome cleaned="nuxtjs_百度搜索"
+[2026-12-07T10:50:56.155Z] fg proc=chrome title="baidu.com/link?url=xK28ZAnBBoSvDi7E-qLT-oa-EuF4wSX3JIUjl5eFO0u_mwbeqxeKRqh8Xe6tx2jR5lsSoUezRYSx7RnOwvuyhK&ie=utf-8&f=8&tn=baidu&wd=nuxtjs&fenlei=256&oq=nestjs&rqlang=cn&inputT=61802 - Google Chrome"
+[2026-12-07T10:50:56.155Z] browser proc=chrome cleaned="baidu.com/link?url=xK28ZAnBBoSvDi7E-qLT-oa-EuF4wSX3JIUjl5eFO0u_mwbeqxeKRqh8Xe6tx2jR5lsSoUezRYSx7RnOwvuyhK&ie=utf-8&f=8&tn=baidu&wd=nuxtjs&fenlei=256&oq=nestjs&rqlang=cn&inputT=61802"
+[2026-12-07T10:51:11.213Z] fg proc=chrome title="nuxtjs_百度搜索 - Google Chrome"
+[2026-12-07T10:51:11.214Z] browser proc=chrome cleaned="nuxtjs_百度搜索"
+[2026-12-07T10:51:26.400Z] browser proc=chrome cleaned="nuxtjs_百度搜索"
+[2026-12-07T10:51:32.580Z] classify title="nuxtjs_百度搜索" result={"isCourse":false,"subject":"未分类","title":"nuxtjs","keywords":[]}
+[2026-12-07T10:51:56.183Z] fg proc=chrome title="baidu.com/link?url=MKje4hBquWPCkE4ASeD3QkJ_pxmnirtM7Ghu8WYLhmC&ie=utf-8&f=8&tn=baidu&wd=nuxt&fenlei=256&oq=nuxtjs&rqlang=cn&inputT=83223 - Google Chrome"
+[2026-12-07T10:51:56.184Z] browser proc=chrome cleaned="baidu.com/link?url=MKje4hBquWPCkE4ASeD3QkJ_pxmnirtM7Ghu8WYLhmC&ie=utf-8&f=8&tn=baidu&wd=nuxt&fenlei=256&oq=nuxtjs&rqlang=cn&inputT=83223"
+[2026-12-07T10:52:11.261Z] fg proc=chrome title="自动填充 Auto Complete - Naive UI - Google Chrome"
+[2026-12-07T10:52:11.261Z] browser proc=chrome cleaned="自动填充 Auto Complete - Naive UI"
+[2026-12-07T10:52:26.269Z] fg proc=chrome title="新标签页 - Google Chrome"
+[2026-12-07T10:52:41.234Z] fg proc=Code title="App.vue - 课程助手 - Visual Studio Code"
+[2026-12-07T10:53:11.235Z] fg proc=chrome title="浮动按钮 Float Button - Naive UI - Google Chrome"
+[2026-12-07T10:53:11.235Z] browser proc=chrome cleaned="浮动按钮 Float Button - Naive UI"
+[2026-12-07T10:53:26.196Z] browser proc=chrome cleaned="浮动按钮 Float Button - Naive UI"
+[2026-12-07T10:53:33.921Z] classify title="浮动按钮 Float Button - Naive UI" result={"isCourse":true,"subject":"前端开发","title":"浮动按钮 Float Button - Naive UI","keywords":["浮动按钮","Float Button","Naive UI","Vue组件","前端开发"]}
+[2026-12-07T10:53:34.486Z] bili content title="浮动按钮 Float Button - Naive UI" bvid=none danmaku=0 comments=0 transcript=0
+[2026-12-07T10:53:41.148Z] browser proc=chrome cleaned="浮动按钮 Float Button - Naive UI"
+[2026-12-07T10:53:56.167Z] browser proc=chrome cleaned="浮动按钮 Float Button - Naive UI"
+[2026-12-07T10:54:11.220Z] browser proc=chrome cleaned="浮动按钮 Float Button - Naive UI"
+[2026-12-07T10:54:24.558Z] error title="浮动按钮 Float Button - Naive UI" msg=normalizeHighlights is not defined
+[2026-12-07T10:54:26.216Z] fg proc=Code title="App.vue - 课程助手 - Visual Studio Code"
+[2026-12-07T10:55:41.286Z] fg proc=Code title="● App.vue - 课程助手 - Visual Studio Code"
+[2026-12-07T10:55:56.362Z] fg proc=Code title="App.vue - 课程助手 - Visual Studio Code"
+[2026-12-07T11:00:11.516Z] fg proc=chrome title="第一步 | NestJS中文文档 | NestJS中文网 - Google Chrome"
+[2026-12-07T11:00:11.517Z] browser proc=chrome cleaned="第一步 | NestJS中文文档 | NestJS中文网"
+[2026-12-07T11:00:26.461Z] fg proc=chrome title="GitHub · Change is constant. GitHub keeps you ahead. · GitHub · GitHub - Google Chrome"
+[2026-12-07T11:00:26.462Z] browser proc=chrome cleaned="GitHub · Change is constant. GitHub keeps you ahead. · GitHub · GitHub"
+[2026-12-07T11:00:41.397Z] fg proc=chrome title="Sign in to GitHub · GitHub - Google Chrome"
+[2026-12-07T11:00:41.398Z] browser proc=chrome cleaned="Sign in to GitHub · GitHub"
+[2026-12-07T11:00:56.441Z] browser proc=chrome cleaned="Sign in to GitHub · GitHub"
+[2026-12-07T11:01:11.653Z] fg proc=chrome title="GitHub - Google Chrome"
+[2026-12-07T11:01:11.654Z] browser proc=chrome cleaned="GitHub"
+[2026-12-07T11:01:24.498Z] classify title="Sign in to GitHub · GitHub" result=null
+[2026-12-07T11:01:26.493Z] browser proc=chrome cleaned="GitHub"
+[2026-12-07T11:01:34.611Z] classify title="GitHub" result={"isCourse":false,"subject":"未分类","title":"GitHub","keywords":[]}
+[2026-12-07T11:01:56.451Z] fg proc=chrome title="file:///C:/Users/13914/Desktop/DB%20Browser%20(SQLite).lnk - Google Chrome"
+[2026-12-07T11:01:56.452Z] browser proc=chrome cleaned="file:///C:/Users/13914/Desktop/DB%20Browser%20(SQLite).lnk"
+[2026-12-07T11:02:11.945Z] fg proc=chrome title="Your Repositories - Google Chrome"
+[2026-12-07T11:02:11.946Z] browser proc=chrome cleaned="Your Repositories"
+[2026-12-07T11:02:26.649Z] fg proc=chrome title="New repository - Google Chrome"
+[2026-12-07T11:02:26.650Z] browser proc=chrome cleaned="New repository"
+[2026-12-07T11:02:41.659Z] browser proc=chrome cleaned="New repository"
+[2026-12-07T11:02:51.255Z] classify title="New repository" result={"isCourse":false,"subject":"未分类","title":"New repository","keywords":["GitHub","repository","代码托管"]}
+[2026-12-07T11:03:11.678Z] fg proc=explorer title="backend - 文件资源管理器"
+[2026-12-07T11:03:26.761Z] fg proc=explorer title="课程助手 - 文件资源管理器"
+[2026-12-07T11:03:41.758Z] fg proc=WindowsTerminal title="Windows PowerShell"

@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "alive": true,
+  "ts": 1796641445964,
+  "pid": 33164,
+  "coursemap": {
+    "entryFound": true,
+    "enabled": true,
+    "pollIntervalMs": 15000,
+    "stablePolls": 2,
+    "outputDir": "E:\\课程助手\\知识地图"
+  },
+  "bridge": {
+    "pollMs": 8000,
+    "deliverEnabled": true,
+    "lastTickAt": 1796641440479,
+    "lastError": "",
+    "ledger": {
+      "total": 68,
+      "counts": {
+        "delivered": 13,
+        "baseline": 55,
+        "failed": 0,
+        "gaveup": 0
+      }
+    }
+  },
+  "applied": {
+    "enabled": true,
+    "pollIntervalMs": 15000,
+    "at": 1796641445577
+  },
+  "import": {
+    "jobId": "imp-1796620585893",
+    "state": "done",
+    "done": 15,
+    "total": 15,
+    "current": "",
+    "errors": 3
+  },
+  "done": [],
+  "cordisYmlGuard": "ok",
+  "control": {
+    "enabled": true,
+    "pollIntervalMs": 15000,
+    "stablePolls": 2,
+    "bridgePollMs": 8000,
+    "deliverEnabled": true
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "alive": true,
+  "ts": 1796614678248,
+  "pid": 15412,
+  "coursemap": {
+    "entryFound": true,
+    "enabled": false,
+    "pollIntervalMs": 45000,
+    "stablePolls": 1,
+    "outputDir": "X:/tmp/maps"
+  },
+  "bridge": {
+    "pollMs": 2500,
+    "deliverEnabled": true,
+    "lastTickAt": 1796614677248,
+    "lastError": "",
+    "ledger": {
+      "total": 1,
+      "counts": {
+        "delivered": 0,
+        "baseline": 1,
+        "failed": 0,
+        "gaveup": 0
+      }
+    }
+  },
+  "applied": {
+    "enabled": false,
+    "pollIntervalMs": 45000,
+    "at": 1796614677247
+  },
+  "import": {
+    "jobId": "",
+    "state": "idle",
+    "done": 0,
+    "total": 0,
+    "current": "",
+    "errors": 0
+  },
+  "done": [],
+  "cordisYmlGuard": "ok",
+  "control": {
+    "enabled": false,
+    "pollIntervalMs": 45000,
+    "stablePolls": 1,
+    "bridgePollMs": 2500,
+    "deliverEnabled": true
+  }
+}

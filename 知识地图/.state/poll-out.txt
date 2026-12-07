@@ -1,0 +1,2 @@
+TITLE=Windows PowerShell
+PROC=WindowsTerminal

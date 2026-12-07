@@ -1,0 +1,168 @@
+import { computed, ref } from 'vue'
+import { defineStore } from 'pinia'
+import * as api from '@/api'
+import type { ImportProgress, NoteDetail, NoteSummary, ResolvedImport, Snapshot } from '@/types'
+
+export const useAppStore = defineStore('app', () => {
+  const snapshot = ref<Snapshot | null>(null)
+  const lastError = ref('')
+  const logKind = ref<'poll' | 'delivery' | 'engine'>('poll')
+  const logLines = ref<string[]>([])
+
+  const selectedId = ref('')
+  const editorBody = ref('')
+  const previewMode = ref(false)
+
+  const resolved = ref<ResolvedImport | null>(null)
+  const importSelected = ref<number[]>([])
+  const importing = ref(false)
+
+  const state = computed(() => snapshot.value?.state ?? 'offline')
+  const control = computed(() => snapshot.value?.control)
+  const notes = computed<NoteSummary[]>(() => snapshot.value?.notes.notes ?? [])
+  const subjects = computed(() => snapshot.value?.notes.subjects ?? [])
+  const importProgress = computed<ImportProgress | null>(() => snapshot.value?.import ?? null)
+
+  let es: EventSource | null = null
+
+  async function refresh() {
+    try {
+      snapshot.value = await api.getState()
+      lastError.value = ''
+    } catch (error) {
+      lastError.value = error instanceof Error ? error.message : String(error)
+    }
+  }
+
+  function connect() {
+    if (es) return
+    es = new EventSource('/api/events')
+    es.onmessage = (event) => {
+      try {
+        snapshot.value = JSON.parse(event.data) as Snapshot
+      } catch {
+        /* 忽略坏帧 */
+      }
+    }
+  }
+
+  function disconnect() {
+    if (es) {
+      es.close()
+      es = null
+    }
+  }
+
+  async function setControl(patch: Record<string, unknown>) {
+    const result = await api.postControl(patch)
+    if (snapshot.value) snapshot.value.control = result.control
+  }
+
+  async function loadLogs(kind: 'poll' | 'delivery' | 'engine') {
+    logKind.value = kind
+    const result = await api.getLogs(kind)
+    logLines.value = result.lines.slice(-200)
+  }
+
+  async function selectNote(id: string) {
+    selectedId.value = id
+    previewMode.value = false
+    try {
+      const result = await api.getNote(id)
+      editorBody.value = result.note.body
+    } catch (error) {
+      editorBody.value = ''
+    }
+  }
+
+  function noteSummary(id: string): NoteSummary | undefined {
+    return notes.value.find((n) => n.id === id)
+  }
+
+  async function saveNote() {
+    const result = await api.postNoteAction(selectedId.value, 'edit', { body: editorBody.value })
+    await refresh()
+    return result
+  }
+
+  async function recategorize(subject: string, create: boolean) {
+    const result = await api.postNoteAction(selectedId.value, 'recategorize', { subject, create })
+    await refresh()
+    return result
+  }
+
+  async function removeNote() {
+    const result = await api.postNoteAction(selectedId.value, 'delete')
+    selectedId.value = ''
+    editorBody.value = ''
+    await refresh()
+    return result
+  }
+
+  async function redeliverNote() {
+    return api.postNoteAction(selectedId.value, 'redeliver')
+  }
+
+  async function resolveImport(input: string) {
+    const result = await api.resolveImport(input)
+    resolved.value = result
+    importSelected.value = result.defaultSelected.slice()
+    return result
+  }
+
+  async function startImport(maxEpisodes: number, autoDeliver: boolean) {
+    if (!resolved.value) throw new Error('没有解析结果')
+    importing.value = true
+    try {
+      const picked = resolved.value.episodes
+        .filter((ep) => importSelected.value.includes(ep.index))
+        .slice(0, maxEpisodes)
+      const result = await api.startImport({
+        episodes: picked,
+        maxEpisodes,
+        autoDeliver,
+        collection: resolved.value.collection,
+      })
+      await refresh()
+      return result
+    } finally {
+      importing.value = false
+    }
+  }
+
+  async function cancelImport() {
+    return api.cancelImport()
+  }
+
+  return {
+    snapshot,
+    lastError,
+    logKind,
+    logLines,
+    selectedId,
+    editorBody,
+    previewMode,
+    resolved,
+    importSelected,
+    importing,
+    state,
+    control,
+    notes,
+    subjects,
+    importProgress,
+    refresh,
+    connect,
+    disconnect,
+    setControl,
+    loadLogs,
+    selectNote,
+    noteSummary,
+    saveNote,
+    recategorize,
+    removeNote,
+    redeliverNote,
+    resolveImport,
+    startImport,
+    cancelImport,
+  }
+})

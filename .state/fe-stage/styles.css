@@ -1,0 +1,75 @@
+html, body, #app {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  font-family: "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+}
+
+/* Markdown 预览（笔记正文） */
+.md-preview {
+  font-size: 14px;
+  line-height: 1.75;
+  word-break: break-word;
+}
+.md-preview h1, .md-preview h2 {
+  font-size: 17px;
+  margin: 14px 0 6px;
+}
+.md-preview h3 {
+  font-size: 15px;
+  margin: 12px 0 4px;
+}
+.md-preview blockquote {
+  margin: 8px 0;
+  padding-left: 10px;
+  border-left: 3px solid #d0d8e4;
+  color: #777;
+}
+.md-preview pre {
+  background: #f4f6f9;
+  padding: 10px;
+  border-radius: 6px;
+  overflow: auto;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 12.5px;
+}
+.md-preview code {
+  background: #f4f6f9;
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 12.5px;
+}
+.md-preview mark {
+  background: #ffd75e;
+  color: #1a1a1a;
+  padding: 0 2px;
+  border-radius: 3px;
+}
+.md-preview .math, .md-preview .math-block {
+  font-family: Consolas, "Courier New", monospace;
+}
+.md-preview .math-block {
+  display: block;
+  text-align: center;
+  margin: 10px 0;
+  font-size: 13px;
+  color: #2f5b9c;
+}
+.md-preview table {
+  border-collapse: collapse;
+  margin: 10px 0;
+  width: 100%;
+}
+.md-preview th, .md-preview td {
+  border: 1px solid #d8dee8;
+  padding: 4px 10px;
+  text-align: left;
+}
+.md-preview th {
+  background: #f4f6f9;
+  font-weight: 600;
+}
+.md-preview ul { margin: 6px 0; padding-left: 22px; }

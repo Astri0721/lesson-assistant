@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "enabled": false,
+  "pollIntervalMs": 45000,
+  "stablePolls": 1,
+  "bridgePollMs": 2500,
+  "deliverEnabled": true,
+  "requests": []
+}

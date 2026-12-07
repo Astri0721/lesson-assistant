@@ -1,0 +1,32 @@
+# Your patch layer for this dsh profile, applied after every bundle layer:
+# a top-level YAML array of loader patch entries (id-targeted config
+# overrides, disables, and insert lists; `!!js` expressions allowed).
+#
+# ── 课程助手应用（2026-11-22 建立）─────────────────────────────────────────
+# 1) 把 dsh-video-coursemap 的输出目录收进工作区 E:\课程助手\知识地图
+#    （不要在本文件里再 insert 一次 dsh-video-coursemap：它的 bundle 补丁
+#     已经 insert 过同一 id，重复 id 会让 loader 报 duplicate）。
+# 2) insert 桥接插件 dsh-course-notes：把 coursemap 生成的笔记投递到新会话，
+#    依赖 memory-evolve 的「会话编排」（sessionEnabled: true）。
+- id: dsh-video-coursemap
+  config:
+    outputDir: 'E:\课程助手\知识地图'
+    pollIntervalMs: 15000
+    stablePolls: 2
+    fetchContent: true
+- insert:
+    - id: dsh-course-notes
+      name: dsh-course-notes
+      config:
+        manualsDir: 'E:\课程助手\知识地图\.state\manuals'
+        notesDir: 'E:\课程助手\笔记中心'
+        deliverCwd: 'E:\课程助手'
+        pollMs: 8000
+        settleMs: 1500
+        deliverEnabled: true
+        deliverExisting: false
+        maxDeliverPerPoll: 1
+        retryLimit: 3
+        notifyWeb: true
+        sessionTitlePrefix: '课程笔记 · '
+        aliasFromSubject: true
