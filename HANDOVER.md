@@ -44,9 +44,10 @@ E:\课程助手\
 | 项 | 状态 | 说明 |
 | --- | --- | --- |
 | 前端（naive-ui） | ✅ 已完成 | 六页签全实现；vue-tsc 通过；vite build 产出 dist |
-| 后端（NestJS） | 🟡 脚手架就位，业务未写 | 用户 nest 新建 backend/lesson-assistant（Nest 12，依赖已装）；我旧的手搓 backend/ 骨架已被脚手架取代 |
-| 插件恢复 | 🟡 重装中 | 2026-12-07 用户误删三个课程插件；coursemap 已装回，memory-evolve/course-notes 安装中；cordis.patch.yml 已重建 |
-| git | 🟡 待 commit | 已补 .gitignore、数据目录去跟踪；remote 存在但 **push 禁止** |
+| 后端（NestJS） | 🟡 阶段1 完成（state 域） | commit af059c4：core/paths+shared-loader、state 模块（服务/控制器/SSE/6 单测/e2e）、43132 实机 smoke 通过。后续：notes→import→logs/origin→静态托管→切换 |
+| 前端 naive-ui 按需 | ⬜ 待做（Q4=B） | 用户选定按需引入，切换生产构建前重构 |
+| 插件恢复 | ✅ 全部恢复 | 三插件重装完毕+补丁重放；重启后验证全绿（桥接心跳、coursemap 10 学科、sessionEnabled=true） |
+| git | ✅ 3 个 commit | .gitignore/去跟踪、docs、后端阶段1；remote 存在但 **push 禁止** |
 | 旧面板 web/ | 🟢 仍在运行 | 43130 继续服务，NestJS 验收通过后再切换 |
 | 引擎侧 | ✅ 逻辑在库 | 桥接 0.3.4 源码、coursemap 补丁（apply-patches）、md2docx 均在仓库内，重装后可一键重放 |
 | 桌面快捷方式 | 🟢 暂指向旧面板 | 后端切换后更新 launch.vbs（§7） |
