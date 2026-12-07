@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { useMessage } from 'naive-ui'
+import { createDiscreteApi } from 'naive-ui'
 import { useAppStore } from './stores/app'
 import { startEngine as apiStartEngine } from './api'
 import OverviewView from './views/OverviewView.vue'
@@ -11,7 +11,7 @@ import ImportView from './views/ImportView.vue'
 import SettingsView from './views/SettingsView.vue'
 
 const store = useAppStore()
-const message = useMessage()
+const { message } = createDiscreteApi(['message'])
 const activeTab = ref('overview')
 const engineStarting = ref(false)
 
