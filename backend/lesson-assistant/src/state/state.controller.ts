@@ -1,9 +1,10 @@
-import { Body, Controller, Get, Post, Sse } from '@nestjs/common'
+import { Body, Controller, Get, Post, Sse, UseGuards } from '@nestjs/common'
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { from, interval, map, switchMap } from 'rxjs'
 import type { Observable } from 'rxjs'
+import { OriginGuard } from '../origin/origin.guard.js'
 import { StateService } from './state.service.js'
 
 interface SseEvent {
@@ -35,6 +36,7 @@ export class StateController {
   }
 
   @Post('control')
+  @UseGuards(OriginGuard)
   async control(@Body() body: Record<string, unknown>) {
     const patch: Record<string, unknown> = {}
     for (const key of ['enabled', 'pollIntervalMs', 'stablePolls', 'bridgePollMs', 'deliverEnabled', 'serialization']) {
@@ -45,6 +47,7 @@ export class StateController {
   }
 
   @Post('engine/start')
+  @UseGuards(OriginGuard)
   async startEngine() {
     if (!existsSync(this.stateService.paths.dshExe)) {
       return { ok: false, error: '找不到 DSH 可执行文件：' + this.stateService.paths.dshExe }

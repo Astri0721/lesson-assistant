@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common'
+import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common'
+import { OriginGuard } from '../origin/origin.guard.js'
 import { NotesService } from './notes.service.js'
 
 @Controller('api/notes')
@@ -11,6 +12,7 @@ export class NotesController {
   }
 
   @Post(':id')
+  @UseGuards(OriginGuard)
   post(@Param('id') id: string, @Body() body: Record<string, unknown>) {
     return this.notesService.perform(id, body)
   }
