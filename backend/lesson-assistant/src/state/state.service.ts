@@ -4,6 +4,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { DEFAULTS_CONTROL, paths as defaultPaths } from '../core/paths.js'
 import { loadShared } from '../core/shared-loader.js'
+import type { NotesCore, NotesCoreFull, NoteView } from '../core/notes-types.js'
 
 /* ── 类型（与旧 web/server.mjs 输出契约一致；前端 src/types.ts 据此） ── */
 
@@ -19,19 +20,11 @@ export interface Control {
   requests: unknown[]
 }
 
-export interface NotesCore {
-  readJsonSafe(file: string, fallback: unknown): unknown
-  atomicWrite(file: string, content: string): void
-  ensureDir(dir: string): void
-  listNotes(dir: string): Array<{ id: string; subject: string; title: string; hash: string; chars: number; manualUpdatedAt: number }>
-  readLedger(file: string): { primed: boolean; notes: Record<string, { status: string; sessionId?: string }> }
-  readCourseState(file: string): { subjects?: Record<string, { videos: string[] }> }
-  normTitle(text: string): string
-}
+export type { NotesCore, NotesCoreFull, NoteView }
 
-let notesCorePromise: Promise<NotesCore> | null = null
-function notesCore(): Promise<NotesCore> {
-  notesCorePromise ??= loadShared<NotesCore>('notes')
+let notesCorePromise: Promise<NotesCoreFull> | null = null
+function notesCore(): Promise<NotesCoreFull> {
+  notesCorePromise ??= loadShared<NotesCoreFull>('notes')
   return notesCorePromise
 }
 
@@ -42,11 +35,16 @@ function clamp(value: number, min: number, max: number): number {
 @Injectable()
 export class StateService implements OnModuleInit {
   readonly paths: typeof defaultPaths
+  private readonly pythonOption?: string | null
+  private readonly md2docxOption?: string | null
+  private viewCache: NoteView | null = null
   private foregroundCache: { at: number; value: { title: string; proc: string; at: number } | null } = { at: 0, value: null }
   private foregroundBusy = false
 
-  constructor(@Optional() options?: { paths?: typeof defaultPaths }) {
+  constructor(@Optional() options?: { paths?: typeof defaultPaths; python?: string | null; md2docx?: string | null }) {
     this.paths = options?.paths ?? defaultPaths
+    this.pythonOption = options?.python
+    this.md2docxOption = options?.md2docx
   }
 
   /* ── 控制文件（面板单写者；本服务只读+校验+回收已执行请求） ── */
@@ -238,13 +236,13 @@ export class StateService implements OnModuleInit {
 
   /* ── 快照（与旧版字段一致） ── */
 
-  private syncCore(): NotesCore & { atomicWrite(file: string, content: string): void } {
+  private syncCore(): NotesCoreFull {
     // 同步取已加载的模块；首次调用前的读取走异步路径由 async 方法保证
     if (!this.cachedCore) throw new Error('notes-core 尚未加载（先 await prepare()）')
     return this.cachedCore
   }
 
-  private cachedCore: NotesCore | null = null
+  private cachedCore: NotesCoreFull | null = null
   private preparePromise: Promise<void> | null = null
 
   async onModuleInit(): Promise<void> {
@@ -256,6 +254,31 @@ export class StateService implements OnModuleInit {
       this.cachedCore = core
     })
     await this.preparePromise
+  }
+
+  /** 供依赖方（notes/import 域）取已加载的 notes-core。 */
+  async core(): Promise<NotesCoreFull> {
+    await this.prepare()
+    return this.syncCore()
+  }
+
+  /** 构造 notes-core 高层操作所需的视图（python/md2docx 每实例探测一次）。 */
+  async noteView(): Promise<NoteView> {
+    await this.prepare()
+    const core = this.syncCore()
+    this.viewCache ??= {
+      manualsDir: this.paths.manualsDir,
+      notesDir: this.paths.notesDir,
+      statePath: this.paths.statePath,
+      ledgerPath: this.paths.ledgerPath,
+      outputDir: this.paths.outputDir,
+      python: this.pythonOption !== undefined ? this.pythonOption : core.findPython(),
+      md2docx:
+        this.md2docxOption !== undefined
+          ? this.md2docxOption
+          : core.resolveMd2docx({ dshHome: join(process.env.USERPROFILE ?? '', '.dsh'), workspace: this.paths.workspace }),
+    }
+    return this.viewCache
   }
 
   async notesSummary() {
@@ -379,6 +402,7 @@ export class StateService implements OnModuleInit {
     const summary = await this.notesSummary()
     const events = this.recentEvents(40)
     const foreground = this.readForeground()
+    const view = await this.noteView()
     const online = this.engineFresh(engine) || (await this.engineOnline())
     return {
       at: Date.now(),
@@ -395,28 +419,13 @@ export class StateService implements OnModuleInit {
         outputDir: this.paths.outputDir,
         manualsDir: this.paths.manualsDir,
         notesDir: this.paths.notesDir,
-        python: pythonPath ?? null,
-        md2docx: md2docxPath ?? null,
+        python: view.python,
+        md2docx: view.md2docx,
         dshGui: this.paths.dshGui,
       },
     }
   }
 }
-
-/* 模块级共享（旧 server.mjs 的一次性探测） */
-let pythonPath: string | null = null
-let md2docxPath: string | null = null
-let envResolved = false
-void loadShared<{ findPython(): string | null; resolveMd2docx(opts: { dshHome: string; workspace: string }): string | null }>('notes').then((core) => {
-  pythonPath = core.findPython()
-  md2docxPath = core.resolveMd2docx({
-    dshHome: join(process.env.USERPROFILE ?? '', '.dsh'),
-    workspace: defaultPaths.workspace,
-  })
-  envResolved = true
-}).catch(() => {
-  envResolved = true
-})
 
 function normTitleLocal(text: string): string {
   return String(text ?? '').replace(/\s+/g, ' ').trim().toLowerCase()
