@@ -1,3 +1,0 @@
-[2026-12-07T03:37:53.242Z] 首次启动基线化：1 份历史笔记记为 baseline（不建会话）
-[2026-12-07T03:37:53.243Z] coursemap 配置热更新 → enabled=true pollIntervalMs=20000 stablePolls=3
-[2026-12-07T03:37:57.246Z] coursemap 配置热更新 → enabled=false pollIntervalMs=45000 stablePolls=1
