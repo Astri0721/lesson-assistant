@@ -59,8 +59,11 @@ export const DEFAULTS = {
   biliCoreUrl: 'file:///E:/课程助手/shared/bili.mjs',
   highlightCoreUrl: 'file:///E:/课程助手/shared/highlight.mjs',
   // 批量导入：单次 LLM 最大 token / 每导入几集重建一次 Word
-  importMaxTokens: 4096,
+  // importMaxTokens 覆盖「思考 + 正文」总量：思考型模型(reasoningEffort=high)会先吃光预算、正文(text-delta)产不出 → 空响应
+  importMaxTokens: 8192,
   importRegenerateEvery: 5,
+  // 批量导入 LLM 的思考强度（off/low/high/max）：笔记总结不需要深度思考，low 更快更稳
+  importReasoningEffort: 'low',
   // coursemap 的输出目录（批量导入重建 Word 时用；null → 从 manualsDir 推）
   outputDir: null,
 }
@@ -112,6 +115,8 @@ function resolveConfig(raw) {
     const value = config[key]
     if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) throw new Error('dsh-course-notes: ' + key + ' 必须是正数')
   }
+  const REASONING_EFFORTS = ['off', 'low', 'high', 'max']
+  if (!REASONING_EFFORTS.includes(config.importReasoningEffort)) throw new Error('dsh-course-notes: importReasoningEffort 必须是 off/low/high/max')
   if (config.outputDir !== null && (typeof config.outputDir !== 'string' || config.outputDir.trim() === '')) {
     throw new Error('dsh-course-notes: outputDir 必须是 null 或非空字符串')
   }
@@ -536,6 +541,7 @@ export function apply(ctx, rawConfig = {}) {
         system,
         messages: [userMessage(user)],
         maxTokens: maxTokens || config.importMaxTokens,
+        reasoningEffort: config.importReasoningEffort,
         signal: ac.signal,
       })
       let text = ''
