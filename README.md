@@ -10,8 +10,8 @@
 | --- | --- | --- |
 | 桌面 App | `src/`（Electron + Vite + Vue 3 + naive-ui + Pinia） | 六个页签的控制台；读写控制文件/心跳/台账；批量导入；笔记增删改；自动检测 DSH 并安装/配置插件 |
 | 笔记桥接插件 | `plugin/dsh-course-notes` | DSH 里运行。监听学科手册 → 识别新笔记 → 落单篇笔记 → 调 `de_session` 新开 DSH 会话投递笔记；执行批量导入的工作文件；随包自带纯 JavaScript 的 Word 生成器 |
-| 知识地图插件 | `dsh-video-coursemap`（外部现成插件） | 每 15s 读前台窗口标题 → 识别 B 站视频 → 抓简介/字幕/弹幕/热评 → LLM 总结 → 写学科手册与 Word |
-| 会话编排插件 | `dsh-memory-evolve`（外部现成插件） | 提供 `de_session` / `de_channel_send` 等全局工具，必须开启「会话编排」(`sessionEnabled: true`) |
+| 知识地图插件 | `plugin/dsh-video-coursemap`（随包内置的 coursemap 副本） | 每 15s 读前台窗口标题 → 识别 B 站视频 → 抓简介/字幕/弹幕/热评 → LLM 总结 → 写学科手册与 Word；首次安装复制到用户目录后再 link + 打补丁 |
+| 会话编排插件 | `plugin/dsh-memory-evolve`（随包内置的 memory-evolve 运行文件） | 提供 `de_session` / `de_channel_send` 等全局工具，必须开启「会话编排」(`sessionEnabled: true`) |
 
 App 不再自己实现视频检测、LLM 总结和开新会话——这些仍由 DSH 里的插件完成；App 只做管家和面板。
 
@@ -31,6 +31,8 @@ lesson-assistant/
 │  ├─ renderer/              Vue 3 界面（概览/实时轮询/实时总结/笔记管理/批量导入/设置·日志）
 │  └─ shared/                共享纯 JS 模块：笔记核心、B 站抓取、高亮归一化、Markdown→Word
 ├─ plugin/dsh-course-notes/  桥接插件（源码 lib/index.js；打包产物 shared/）
+├─ plugin/dsh-video-coursemap/  coursemap 内置副本（安装时复制到用户目录再 link）
+├─ plugin/dsh-memory-evolve/    memory-evolve 内置副本（只含运行文件，link 安装）
 ├─ scripts/build-plugin.mjs  把 src/shared 打成自包含 ESM 放进插件的 shared/
 ├─ tests/                    vitest 单测（路径契约、DSH 配置注入等）
 ├─ docs/学科词典.md          学科 ↔ 关键词参考（给 coursemap 提示词参考用）
@@ -68,7 +70,7 @@ App 自己的设置和日志在 Electron 用户数据目录：`%APPDATA%\lesson-
 - Windows（当前只支持 Windows）
 - Node.js `^22.18.0 || >=24.12.0`，包管理器 `pnpm`
 - 已安装 DSH（`dsh` 命令或桌面版 `DSH Desktop.exe`）
-- 首次安装插件需要联网（GitHub 下载 coursemap v2.0.0 与 memory-evolve）
+- 三个插件已随安装包内置，首次配置不依赖 GitHub 下载；仅内置文件缺失时回退联网安装
 - **不需要 Python / python-docx**（Word 由内置 JS 转换器生成）
 
 ## 安装依赖、开发与构建
@@ -98,17 +100,19 @@ pnpm install
 2. 读取 DSH profile（默认 `~/.dsh/profiles/web`，若设置了 `DSH_PROFILE_DIR` 则优先使用它）。
 3. 如果还找不到 `dsh` 命令或 profile 目录，不会强行安装；概览页会显示「首次配置 / 环境体检」向导。App 每 20 秒自动重新检测，等 DSH 就绪后自动继续安装配置。
 4. 检查三个插件：`dsh-video-coursemap`、`dsh-memory-evolve`、`dsh-course-notes`：
-   - 缺失时自动用 `dsh plugin --profile <profile> add ...` 安装：
-     - coursemap：GitHub Release v2.0.0 的 tgz
-     - memory-evolve：`github:csyangwen/dsh-memory-evolve`
-     - course-notes：本地 `link:<下载包内的插件目录>`；如果 profile 里版本旧，会自动重装更新
+   - 缺失时自动用 `dsh plugin --profile <profile> add ...` 安装（优先使用随包内置副本，不依赖网络）：
+     - coursemap：内置副本 → 复制到 `<userData>/plugins/dsh-video-coursemap` 后 `link:` 安装
+     - memory-evolve：`link:<安装包内 dsh-plugins/dsh-memory-evolve>`
+     - course-notes：本地 `link:<安装包内的插件目录>`；如果 profile 里版本旧，会自动重装更新
+     - 只有内置副本缺失时才回退到 GitHub Release / `github:csyangwen/dsh-memory-evolve`
+   - 安装子进程关闭 stdin 并带超时/进程树清理，避免 pnpm 卡住；每一步安装进度都会写入日志并显示在向导里
    - coursemap 已安装时重放运行时补丁（提示词、高亮归一化、Word 转 JS）
    - 在 profile 的 `cordis.patch.yml` 顶层写入：
      - coursemap 的 `outputDir` → `<数据目录>\知识地图`
      - memory-evolve 的 `sessionEnabled: true`（开启「会话编排」）
      - course-notes 的目录与投递配置
 5. 改写 `cordis.patch.yml` 前会先备份为 `cordis.patch.yml.bak-<时间>`，写入时保留原有注释、其他配置项和行内注释。
-6. 安装/更新插件后需要**重启 DSH** 生效（host 插件模块有缓存）。设置页和向导都提供「打开 DSH 界面」「重启 DSH」按钮。
+6. 安装/更新插件后需要**重启 DSH** 生效（host 插件模块有缓存）。设置页和向导都提供「打开 DSH 界面」「重启 DSH」按钮；如果按钮不可用（例如 DSH 由命令行 `dsh web` 启动），手动重启 DSH 即可。
 7. 在设置里保存工作区或 DSH 路径后会自动重新同步 `cordis.patch.yml`，不需要重新安装插件。
 
 自动配置是幂等的：已是最新时不会改动 `cordis.patch.yml`。
@@ -157,7 +161,7 @@ Word 完全由纯 JS（docx 库）生成，支持标题、列表、引用、代�
 | --- | --- |
 | 设置里提示找不到 DSH | 在设置里填 DSH 命令行/可执行文件路径，或确认 `dsh` 在 PATH 中；检查 profile 目录（默认 `~/.dsh/profiles/web`） |
 | 插件装完后不生效 | 重启 DSH（host 插件模块有缓存）；确认三个插件状态都是「已安装」且「配置已写入」 |
-| 自动安装失败 | 多为网络问题（GitHub）。可手动执行：`dsh plugin --profile web add <包地址>`，或稍后在设置页重试；安装日志会显示在设置页下方 |
+| 自动安装失败 | 先确认安装包内 `resources/dsh-plugins/` 的插件副本完整；回退联网时失败多为 GitHub 网络问题。可手动执行：`dsh plugin --profile web add <包地址>`，或稍后在设置页重试；安装日志会显示在设置页下方 |
 | 新会话没出现 | 看 memory-evolve 的「会话编排」是否开启（App 会自动写 `sessionEnabled: true`，改完要重启 DSH）；看交付日志 |
 | 桥接没有心跳（engine.json 过期） | 桥接插件未加载或 DSH 没重启；确认 `dsh-course-notes` 安装状态，必要时重装并在设置页查看 profile 路径 |
 | 改了笔记 Word 没变 | 面板编辑会直接重建 Word；若 Word 被占用会失败，关掉 Word 后重试 |
@@ -174,7 +178,7 @@ Word 完全由纯 JS（docx 库）生成，支持标题、列表、引用、代�
 - 多数 B 站视频没有机器字幕，字幕是尽力抓取；评论匿名接口条数有限，失败会静默降级。
 - 同一视频标题在同一学科下只交付一次（台账主键 = 学科 + 标题）；刻意重学同一课需手动投递历史笔记。
 - 自动交付会新开会话并跑一轮 AI 回复，产生 token 消耗；不需要时可在「实时轮询」里关掉投递开关。
-- 安装/更新插件依赖 GitHub 网络；离线环境下可手动预先安装插件，App 仍会检测并写入配置。
+- 插件已随包内置，首次安装无需联网；仅内置副本缺失回退 GitHub 或手动更新外部插件时需要网络。
 - Electron 开发/打包在 Windows 上受文件完整性标签或安全软件影响时，可能需要换目录或放行；安装包产物在 `release/`。
 
 ## 开发交接

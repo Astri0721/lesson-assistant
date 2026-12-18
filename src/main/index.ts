@@ -34,17 +34,26 @@ function logApp(message: string): void {
   }
 }
 
-function resourceRoot(): { foregroundScript: string; pluginSourceDir: string } {
+function resourceRoot(): {
+  foregroundScript: string
+  pluginSourceDir: string
+  coursemapSourceDir: string
+  memoryEvolveSourceDir: string
+} {
   const appRoot = app.getAppPath()
   if (app.isPackaged) {
     return {
       foregroundScript: join(process.resourcesPath, 'scripts', 'poll-fg.ps1'),
       pluginSourceDir: join(process.resourcesPath, 'dsh-plugins', 'dsh-course-notes'),
+      coursemapSourceDir: join(process.resourcesPath, 'dsh-plugins', 'dsh-video-coursemap'),
+      memoryEvolveSourceDir: join(process.resourcesPath, 'dsh-plugins', 'dsh-memory-evolve'),
     }
   }
   return {
     foregroundScript: join(appRoot, 'src', 'main', 'resources', 'poll-fg.ps1'),
     pluginSourceDir: join(appRoot, 'plugin', 'dsh-course-notes'),
+    coursemapSourceDir: join(appRoot, 'plugin', 'dsh-video-coursemap'),
+    memoryEvolveSourceDir: join(appRoot, 'plugin', 'dsh-memory-evolve'),
   }
 }
 
@@ -94,6 +103,7 @@ function startPoller(): void {
 async function runSetup(auto: boolean): Promise<{ ok: boolean; message: string; logs: string[] }> {
   if (setupPromise) return setupPromise
   setupState = { phase: 'running', message: auto ? '正在自动检查和安装 DSH 插件…' : '正在检查和安装 DSH 插件…', logs: [], at: Date.now(), auto }
+  logApp(`环境检查开始（${auto ? '自动' : '手动'}）`)
   setupPromise = (async (): Promise<{ ok: boolean; message: string; logs: string[] }> => {
     try {
       const status = dsh.status()
@@ -105,7 +115,10 @@ async function runSetup(auto: boolean): Promise<{ ok: boolean; message: string; 
         logApp('环境检查：' + message)
         return { ok: false, message, logs: [] }
       }
-      const result = await dsh.installMissing()
+      const result = await dsh.installMissing((message, logs) => {
+        setupState = { phase: 'running', message, logs: logs.slice(-40), at: Date.now(), auto }
+        logApp('环境检查进度：' + message)
+      })
       setupState = { phase: result.ok ? 'done' : 'failed', message: result.message, logs: result.logs.slice(-40), at: Date.now(), auto }
       logApp('环境检查：' + result.message)
       if (result.logs.length > 0) logApp(result.logs.join('\n'))
@@ -168,7 +181,8 @@ function startRecheck(): void {
         const missing = !status.cli || !status.profileExists
         if (!missing && missingPrereq) {
           missingPrereq = false
-          void runSetup(true)
+          // 启动时已经跑过一次自动检查；只有还没检查过或上次失败时才在 DSH 就绪后补跑。
+          if (setupState.phase === 'idle' || setupState.phase === 'failed') void runSetup(true)
           return
         }
         if (!missing && setupState.phase === 'idle') {
