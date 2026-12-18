@@ -92,7 +92,10 @@ async function openDsh() {
           <n-layout-header bordered style="padding: 12px 20px">
             <n-space align="center" justify="space-between" :wrap="true">
               <n-space align="center" :size="10">
-                <n-text strong style="font-size: 17px">📚 课程助手</n-text>
+                <n-space align="center" :size="7">
+                  <img src="/favicon.ico" alt="" width="22" height="22" style="display: block" />
+                  <n-text strong style="font-size: 17px">课程助手</n-text>
+                </n-space>
                 <n-text depth="3" style="font-size: 13px">B站课程实时总结 · 学科知识地图 · 笔记投递新会话</n-text>
               </n-space>
               <n-space align="center" :size="12">

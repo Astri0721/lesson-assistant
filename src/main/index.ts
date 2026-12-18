@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, shell, Tray } from 'electron'
 import { existsSync, mkdirSync, appendFileSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import { dirname, join } from 'node:path'
@@ -7,6 +7,9 @@ import { buildPaths, defaultSettings, ensureLoopPaths, loadSettings, normalizeGu
 import { LessonService } from './service'
 
 let mainWindow: BrowserWindow | null = null
+let tray: Tray | null = null
+let isQuitting = false
+let trayHintShown = false
 let settings: AppSettings
 let paths: AppPaths
 const service = new LessonService({} as AppPaths)
@@ -197,6 +200,47 @@ function startRecheck(): void {
   }, 20000)
 }
 
+function appIconPath(): string {
+  return app.isPackaged ? join(process.resourcesPath, 'icon.ico') : join(app.getAppPath(), 'build', 'icon.ico')
+}
+
+function showMainWindow(): void {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    createWindow()
+    return
+  }
+  if (mainWindow.isMinimized()) mainWindow.restore()
+  if (!mainWindow.isVisible()) mainWindow.show()
+  mainWindow.focus()
+}
+
+function createTray(): void {
+  if (tray) return
+  try {
+    tray = new Tray(appIconPath())
+    tray.setToolTip('课程助手')
+    tray.setContextMenu(
+      Menu.buildFromTemplate([
+        { label: '打开课程助手', click: () => showMainWindow() },
+        { label: '隐藏窗口', click: () => mainWindow?.hide() },
+        { type: 'separator' },
+        {
+          label: '退出课程助手',
+          click: () => {
+            isQuitting = true
+            app.quit()
+          },
+        },
+      ]),
+    )
+    tray.on('click', () => showMainWindow())
+    tray.on('double-click', () => showMainWindow())
+  } catch (error) {
+    tray = null
+    logApp('创建托盘失败：' + (error instanceof Error ? error.message : String(error)))
+  }
+}
+
 function createWindow(): void {
   mainWindow = new BrowserWindow({
     width: 1320,
@@ -204,6 +248,7 @@ function createWindow(): void {
     minWidth: 1080,
     minHeight: 700,
     title: '课程助手',
+    icon: appIconPath(),
     autoHideMenuBar: true,
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.mjs'),
@@ -211,6 +256,19 @@ function createWindow(): void {
       nodeIntegration: false,
       sandbox: false,
     },
+  })
+  mainWindow.on('close', (event) => {
+    if (isQuitting || !tray) return
+    event.preventDefault()
+    mainWindow?.hide()
+    if (!trayHintShown) {
+      trayHintShown = true
+      tray.displayBalloon({
+        iconType: 'info',
+        title: '课程助手还在后台运行',
+        content: '已隐藏到系统托盘，右键托盘图标可以退出程序。',
+      })
+    }
   })
   mainWindow.on('closed', () => {
     mainWindow = null
@@ -326,10 +384,21 @@ const gotLock = app.requestSingleInstanceLock()
 if (!gotLock) {
   app.quit()
 } else {
+  if (process.platform === 'win32') app.setAppUserModelId('com.lessonassistant.desktop')
+
   app.on('second-instance', () => {
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore()
-      mainWindow.focus()
+    showMainWindow()
+  })
+
+  app.on('before-quit', () => {
+    isQuitting = true
+    if (pollTimer) {
+      clearInterval(pollTimer)
+      pollTimer = null
+    }
+    if (recheckTimer) {
+      clearInterval(recheckTimer)
+      recheckTimer = null
     }
   })
 
@@ -340,23 +409,16 @@ if (!gotLock) {
     registerIpc()
     startPoller()
     startRecheck()
+    createTray()
     createWindow()
     void runSetup(true)
   })
 
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    showMainWindow()
   })
 
   app.on('window-all-closed', () => {
-    if (pollTimer) {
-      clearInterval(pollTimer)
-      pollTimer = null
-    }
-    if (recheckTimer) {
-      clearInterval(recheckTimer)
-      recheckTimer = null
-    }
-    app.quit()
+    if (!tray) app.quit()
   })
 }

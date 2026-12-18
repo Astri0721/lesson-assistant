@@ -14,13 +14,14 @@
 - 主进程：前台窗口采集改为异步 spawn，不再同步卡住主进程；快照对笔记做文件指纹缓存；引擎暂停超时会取消本次写入并恢复开关。
 - 笔记/导入防误操作：笔记未保存切走/改学科会确认；删除只确认一次；重新投递加入队列去重与排队状态；批量导入超限直接拦截、活跃任务不可覆盖、失败数按全任务统计，失败集可一键重试；最新笔记排序补齐同时间/同序号兜底。
 - 后续修复：三个 DSH 插件随应用打包（coursemap / memory-evolve 内置副本，优先本地 link 安装，避免 GitHub 慢下载）；DSH 安装子进程关闭 stdin 并加超时/进程树清理，逐步上报安装进度；启动完成后的自动重查不再重复执行成功过的检查。
+- 托盘与图标：新增 `build/icon.ico`（16–256 多尺寸，绿色圆角底 + 白色展开书本 + 橙色播放三角）和 `build/icon.png`；Electron 主进程创建系统托盘（打开/隐藏/退出，左键显示窗口），关闭窗口时隐藏到托盘继续运行，只有真正退出才关闭；单实例二次启动会显示已隐藏的窗口；打包通过 `extraResources` 带上托盘图标，窗口与 exe 使用同一图标。
 
 ## 2. 目录与模块
 
 ```text
 src/
 ├─ main/
-│  ├─ index.ts        BrowserWindow 创建；IPC handler；3s 快照轮询广播；runSetup/自动重查/打开与重启 DSH/配置同步
+│  ├─ index.ts        BrowserWindow 创建；系统托盘/关闭到托盘；IPC handler；3s 快照轮询广播；runSetup/自动重查/打开与重启 DSH/配置同步
 │  ├─ service.ts      原后端业务：控制文件、心跳、前台窗口、日志解析、快照、笔记、导入、withEnginePaused
 │  ├─ dsh.ts          DshManager：resolveDshCli / profileDir / status / ensureProfileConfig / installMissing / installOne
 │  ├─ patches.ts      coursemap 运行时补丁（提示词、高亮归一化、提示词高亮示例、convertToDocx 置空）
@@ -39,6 +40,7 @@ src/
 plugin/dsh-course-notes/  桥接插件（lib/index.js，shared/ 为打包产物）
 plugin/dsh-video-coursemap/  coursemap 内置副本（lib/index.js 等 5 个文件）
 plugin/dsh-memory-evolve/    memory-evolve 内置运行文件（lib / skills / scripts / vendor 等）
+build/icon.ico, icon.png   应用图标（多尺寸 ICO + 512px PNG）
 scripts/build-plugin.mjs  用 esbuild 把 src/shared 打成自包含 ESM 放进插件 shared/
 tests/                     vitest：paths / dsh / service 等
 ```

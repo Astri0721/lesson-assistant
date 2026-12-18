@@ -15,6 +15,8 @@ extraResources:
     to: dsh-plugins/dsh-memory-evolve
   - from: src/main/resources/poll-fg.ps1
     to: scripts/poll-fg.ps1
+  - from: build/icon.ico
+    to: icon.ico
 asar: true
 win:
   target:

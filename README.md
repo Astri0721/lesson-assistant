@@ -15,6 +15,8 @@
 
 App 不再自己实现视频检测、LLM 总结和开新会话——这些仍由 DSH 里的插件完成；App 只做管家和面板。
 
+桌面行为：启动后常驻系统托盘，左键单击/双击托盘图标显示主窗口，右键菜单可打开、隐藏或退出；点击窗口关闭按钮只是隐藏到托盘，后台轮询和导入任务会继续运行，只有从托盘菜单或系统退出才会真正关闭。
+
 ## 目录结构
 
 ```text
@@ -30,6 +32,7 @@ lesson-assistant/
 │  ├─ preload/index.ts       安全 IPC 桥
 │  ├─ renderer/              Vue 3 界面（概览/实时轮询/实时总结/笔记管理/批量导入/设置·日志）
 │  └─ shared/                共享纯 JS 模块：笔记核心、B 站抓取、高亮归一化、Markdown→Word
+├─ build/icon.ico, icon.png  应用图标（多尺寸 ICO 用于 exe/快捷方式/窗口/托盘，512px PNG 备用）
 ├─ plugin/dsh-course-notes/  桥接插件（源码 lib/index.js；打包产物 shared/）
 ├─ plugin/dsh-video-coursemap/  coursemap 内置副本（安装时复制到用户目录再 link）
 ├─ plugin/dsh-memory-evolve/    memory-evolve 内置副本（只含运行文件，link 安装）
