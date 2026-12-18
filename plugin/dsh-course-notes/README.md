@@ -12,7 +12,12 @@
    （`action: 'spawn'`，`cwd` = `deliverCwd`，provider/model 取 `agentDefaultModel` 当前选择），
    把「2 行任务说明 + 笔记原文」作为首条消息投递进去，再用 `action: 'rename'` 把会话改名成
    `课程笔记 · <视频标题>`、别名设为学科名；
-3. 交付成功后可选发一条网页站内通知（`de_channel_send` 的 `channels: 'web'`）。
+3. 交付成功后可选发一条网页站内通知（`de_channel_send` 的 `channels: 'web'`）；
+4. 只要手册里有新增内容（无论是否开启投递/是否在批量导入），就用内置的纯 JavaScript 转换器
+   重建该学科的 `学习手册.docx` 和 `课程总览.docx`，不再依赖 Python 和 python-docx。
+
+面板（课程助手桌面 App）通过控制文件 `<stateDir>/app-control.json` 和心跳文件
+`<stateDir>/engine.json` 与本插件联动；批量导入任务文件为 `<stateDir>/import-job.json`。
 
 ## 幂等与失败语义
 
@@ -39,23 +44,29 @@
 - `dsh-memory-evolve` 的**「会话编排」运行时开关必须打开**（`sessionEnabled: true`），
   否则 `de_session` 未注册 → 交付失败并在 `delivery.log` 里写明原因。
 
-## 安装（本工作区）
+## 安装方式
 
-```powershell
-dsh plugin --profile web add "file:E:\课程助手\plugin\dsh-course-notes"
-```
-
-然后在 `C:\Users\13914\.dsh\profiles\web\cordis.patch.yml` 的补丁列表里 insert 一行
-（**本包刻意不带 `dsh.bundle.patch`**，避免与用户补丁层重复 insert 同一 id）：
+优先使用「课程助手」桌面 App 的「设置 → 一键安装并配置插件」：App 会用
+`dsh plugin --profile <profile> add link:<本目录>` 安装本插件，并在 profile 的 `cordis.patch.yml`
+顶层写入配置项：
 
 ```yaml
-- insert:
-    - id: dsh-course-notes
-      name: dsh-course-notes
-      config:
-        manualsDir: 'E:\课程助手\知识地图\.state\manuals'
-        notesDir: 'E:\课程助手\笔记中心'
-        deliverCwd: 'E:\课程助手'
+- id: dsh-course-notes
+  name: dsh-course-notes
+  config:
+    manualsDir: '<outputDir>/.state/manuals'
+    notesDir: '<笔记中心目录>'
+    stateDir: '<数据目录>/.state'
+    deliverCwd: '<数据目录>'
+    outputDir: '<知识地图目录>'
+    deliverEnabled: true
+    deliverExisting: false
 ```
 
-改代码后必须**重启 DSH**（host 插件模块有缓存，不会热重载）。
+本包自带 `dsh.bundle.patch`（`cordis.patch.yml`），安装后由 DSH 自动启用，无需再手工 insert。
+`shared/` 下的 `notes-core.mjs`、`bili.mjs`、`highlight.mjs` 是随包发布的自包含版本，
+由根目录 `pnpm build:plugin` 生成；改共享源码后需要重新生成并重启 DSH（host 插件模块有缓存）。
+
+- 配置覆盖请写在 `cordis.patch.yml` 的顶层配置项中（同一 `id` 会合并，别在 `insert` 里复制一份）。
+- 开关 `deliverEnabled: false` 时仍会落单篇笔记文件、同步 Word，只是不新建会话；可在控制台
+  「实时轮询」里随时切回，或调用 `course_notes_deliver` 手动补交付。

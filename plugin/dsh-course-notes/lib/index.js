@@ -21,6 +21,10 @@ import { createHash, randomUUID } from 'node:crypto'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+const PLUGIN_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const SHARED_DIR = join(PLUGIN_ROOT, 'shared')
 
 export const name = 'dsh-course-notes'
 // 只声明 tools：de_session / de_channel_send 都是 memory-evolve 注册到全局层的工具，
@@ -54,10 +58,10 @@ export const DEFAULTS = {
   sessionTitlePrefix: '课程笔记 · ',
   // 新会话别名取学科名（memory-evolve 别名上限 10 字）
   aliasFromSubject: true,
-  // 批量导入：共用模块的位置（工作区里的 shared/*.mjs，用 file:// URL 动态 import）
-  notesCoreUrl: 'file:///E:/课程助手/shared/notes-core.mjs',
-  biliCoreUrl: 'file:///E:/课程助手/shared/bili.mjs',
-  highlightCoreUrl: 'file:///E:/课程助手/shared/highlight.mjs',
+  // 共用模块默认随插件包发布（scripts/build-plugin.mjs 会把它们打成自包含 ESM）
+  notesCoreUrl: pathToFileURL(join(SHARED_DIR, 'notes-core.mjs')).href,
+  biliCoreUrl: pathToFileURL(join(SHARED_DIR, 'bili.mjs')).href,
+  highlightCoreUrl: pathToFileURL(join(SHARED_DIR, 'highlight.mjs')).href,
   // 批量导入：单次 LLM 最大 token / 每导入几集重建一次 Word
   // importMaxTokens 覆盖「思考 + 正文」总量：思考型模型(reasoningEffort=high)会先吃光预算、正文(text-delta)产不出 → 空响应
   importMaxTokens: 8192,
@@ -480,17 +484,6 @@ export function apply(ctx, rawConfig = {}) {
     importProgress.errors = (status.results || []).filter((r) => !r.ok).length
   }
 
-  const toolPaths = { python: null, md2docx: null, resolved: false }
-  async function ensureToolPaths() {
-    if (toolPaths.resolved) return toolPaths
-    const notesCore = await loadSharedModule('notes')
-    toolPaths.python = notesCore.findPython()
-    toolPaths.md2docx = notesCore.resolveMd2docx({ dshHome: join(homedir(), '.dsh'), workspace: config.outputDir })
-    toolPaths.resolved = true
-    logLine('批量导入工具路径：python=' + (toolPaths.python || '未找到') + ' md2docx=' + (toolPaths.md2docx || '未找到'))
-    return toolPaths
-  }
-
   function importView() {
     return {
       manualsDir: config.manualsDir,
@@ -498,8 +491,6 @@ export function apply(ctx, rawConfig = {}) {
       statePath: join(config.manualsDir, '..', 'state.json'),
       ledgerPath,
       outputDir: config.outputDir,
-      python: toolPaths.python,
-      md2docx: toolPaths.md2docx,
     }
   }
 
@@ -729,14 +720,57 @@ export function apply(ctx, rawConfig = {}) {
     try {
       const notesCore = await loadSharedModule('notes')
       const view = importView()
-      const result = notesCore.regenerateAll({
+      const result = await notesCore.regenerateAll({
         manualsDir: view.manualsDir, outputDir: view.outputDir, statePath: view.statePath,
-        notesDir: view.notesDir, subjects: [], python: view.python, md2docx: view.md2docx,
+        notesDir: view.notesDir, subjects: [],
       })
       const failed = result.results.filter((r) => !r.ok)
       logLine('导入收尾：Word 重建 ' + (result.results.length - failed.length) + ' 份成功' + (failed.length > 0 ? '，' + failed.length + ' 份失败（' + failed[0].error + '）' : ''))
+      lastDocxSignature = manualDocxSignature().sig
     } catch (error) {
       logLine('导入收尾重建 Word 失败 msg=' + errText(error))
+    }
+  }
+
+  // 手册文件指纹（不含 index.md，避免重建总览后自己触发自己）
+  function manualDocxSignature() {
+    const view = importView()
+    if (!existsSync(view.manualsDir)) return { sig: '', settling: false }
+    const now = Date.now()
+    const parts = []
+    let settling = false
+    for (const name of readdirSync(view.manualsDir).filter((n) => n.endsWith('.md') && n !== 'index.md').sort()) {
+      try {
+        const st = statSync(join(view.manualsDir, name))
+        if (now - st.mtimeMs < config.settleMs) { settling = true; continue }
+        parts.push(name + ':' + st.size + ':' + Math.floor(st.mtimeMs))
+      } catch { /* 文件可能正被原子替换，下轮再看 */ }
+    }
+    return { sig: parts.join('|'), settling }
+  }
+
+  // 关闭投递时 coursemap 不再自己生成 Word；这里独立盯手册变化，重建 Word（纯 JS，不依赖 Python）
+  let lastDocxSignature = ''
+  let docxSyncing = false
+  async function syncManualDocx() {
+    if (docxSyncing || importRunning) return
+    try {
+      const { sig, settling } = manualDocxSignature()
+      if (!sig || settling || sig === lastDocxSignature) return
+      docxSyncing = true
+      const notesCore = await loadSharedModule('notes')
+      const view = importView()
+      const result = await notesCore.regenerateAll({
+        manualsDir: view.manualsDir, outputDir: view.outputDir, statePath: view.statePath,
+        notesDir: view.notesDir, subjects: [],
+      })
+      lastDocxSignature = sig
+      const failed = result.results.filter((r) => !r.ok)
+      if (failed.length > 0) logLine('Word 同步：' + failed.length + ' 份失败（' + failed[0].error + '）')
+    } catch (error) {
+      logLine('Word 同步失败 msg=' + errText(error))
+    } finally {
+      docxSyncing = false
     }
   }
 
@@ -760,7 +794,6 @@ export function apply(ctx, rawConfig = {}) {
     importRunning = true
     coursemapSuspend = true
     try {
-      await ensureToolPaths()
       while (true) {
         const fresh = readImportJob()
         if (!fresh || fresh.id !== job.id) { finishImport(status, 'cancelled', '任务被替换或删除'); break }
@@ -1055,6 +1088,7 @@ export function apply(ctx, rawConfig = {}) {
       const message = batch.length === 0
         ? '没有待交付的新笔记（台账已是最新）'
         : '本轮处理 ' + batch.length + ' 份笔记，成功 ' + deliveredCount + ' 份' + (pendingLeft > 0 ? '，剩余 ' + pendingLeft + ' 份留待下一轮' : '')
+      if (deliveredCount > 0) await regenerateAfterImport()
       return { ok: true, delivered: deliveredCount, pendingLeft, results, message }
     } catch (error) {
       lastError = errText(error)
@@ -1191,6 +1225,7 @@ export function apply(ctx, rawConfig = {}) {
     try {
       await runOnce({ mode: 'pending' })
       await handleRequests()
+      await syncManualDocx()
     } catch (error) {
       lastError = errText(error)
       logLine('循环异常 msg=' + lastError)
