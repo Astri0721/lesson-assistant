@@ -1,0 +1,25 @@
+appId: com.lessonassistant.desktop
+productName: 课程助手
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**/*
+  - package.json
+extraResources:
+  - from: plugin/dsh-course-notes
+    to: dsh-plugins/dsh-course-notes
+  - from: src/main/resources/poll-fg.ps1
+    to: scripts/poll-fg.ps1
+asar: true
+win:
+  target:
+    - nsis
+    - portable
+  artifactName: ${productName}-${version}-${arch}.${ext}
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+npmRebuild: false

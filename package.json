@@ -1,0 +1,43 @@
+{
+  "name": "lesson-assistant",
+  "version": "0.4.0",
+  "private": true,
+  "description": "课程助手 — B站课程笔记的桌面管家（Electron + DSH 插件）",
+  "author": "lesson-assistant",
+  "license": "UNLICENSED",
+  "type": "module",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "dev": "pnpm build:plugin && electron-vite dev",
+    "build": "pnpm build:plugin && electron-vite build",
+    "build:plugin": "node scripts/build-plugin.mjs",
+    "preview": "electron-vite preview",
+    "start": "electron-vite preview",
+    "type-check": "vue-tsc --noEmit -p tsconfig.web.json",
+    "test": "vitest run",
+    "pack": "pnpm build && electron-builder --dir",
+    "dist": "pnpm build && electron-builder"
+  },
+  "dependencies": {
+    "docx": "^9.17.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.4",
+    "@vitejs/plugin-vue": "^6.0.8",
+    "electron": "35.7.5",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "esbuild": "^0.27.0",
+    "naive-ui": "^2.45.3",
+    "pinia": "^4.0.3",
+    "typescript": "~6.0.0",
+    "vite": "^8.2.2",
+    "vitest": "^4.1.2",
+    "vue": "^3.5.42",
+    "vue-tsc": "^3.3.11"
+  },
+  "engines": {
+    "node": "^22.18.0 || >=24.12.0"
+  }
+}
