@@ -111,6 +111,7 @@ export interface Snapshot {
   }
   dsh?: DshEnvStatus
   setup?: SetupState
+  study?: StudySnapshot
 }
 
 export interface SetupState {
@@ -130,7 +131,7 @@ export interface ConfigSyncResult {
 }
 
 export interface DshPluginState {
-  key: 'coursemap' | 'memory-evolve' | 'course-notes'
+  key: 'coursemap' | 'memory-evolve' | 'course-notes' | 'study-notes'
   id: string
   name: string
   installed: boolean
@@ -159,6 +160,7 @@ export interface AppSettings {
   dshCli: string
   dshGui: string
   dshProfile: string
+  notificationsEnabled: boolean
 }
 
 export interface NoteDetail {
@@ -189,3 +191,22 @@ export interface ResolvedImport {
   defaultSelected: number[]
   limits: { defaultMax: number; hardMax: number }
 }
+import type { StudySnapshot } from '@shared/study-types'
+
+export type {
+  StudyDetail,
+  StudyDocument,
+  StudyDocumentInfo,
+  StudyFormula,
+  StudyImportResult,
+  StudyKeyPoint,
+  StudyKind,
+  StudyMeta,
+  StudyOrigin,
+  StudyPitfall,
+  StudyResult,
+  StudyResultCounts,
+  StudySnapshot,
+  StudyStatus,
+  StudyTerm,
+} from '@shared/study-types'

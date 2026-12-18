@@ -1,0 +1,31 @@
+{
+  "name": "dsh-study-notes",
+  "version": "0.4.0",
+  "private": true,
+  "description": "复习资料整理桥：监听课程助手导入的资料任务，调用当前 DSH 模型整理摘要、老师重点、公式、术语和易错点。",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "shared",
+    "build",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "license": "MIT",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "study-notes",
+    "review"
+  ]
+}

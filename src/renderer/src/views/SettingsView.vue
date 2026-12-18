@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { createDiscreteApi } from 'naive-ui'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useDialog, useMessage } from 'naive-ui'
 import * as api from '@/api'
 import { useAppStore } from '@/stores/app'
 import type { AppSettings, ConfigSyncResult, DshEnvStatus } from '@/types'
+import AppIcon from '@/components/AppIcon.vue'
 
 const store = useAppStore()
-const { message, dialog } = createDiscreteApi(['message', 'dialog'])
+const message = useMessage()
+const dialog = useDialog()
 
 const envRows = computed(() => {
   const env = store.snapshot?.env
@@ -24,8 +26,6 @@ const engineJson = computed(() => {
   return raw ? JSON.stringify(raw, null, 2) : '（引擎未上报心跳：桥接插件未加载或 DSH 未启动）'
 })
 
-const logText = computed(() => store.logLines.join('\n') || '（空）')
-
 const dsh = ref<DshEnvStatus | null>(null)
 const dshLoading = ref(false)
 const installing = ref('')
@@ -36,10 +36,11 @@ const settings = ref<AppSettings>({
   dshCli: '',
   dshGui: '',
   dshProfile: 'web',
+  notificationsEnabled: true,
 })
 const savingSettings = ref(false)
+const testingNotification = ref(false)
 const configResult = ref<ConfigSyncResult | null>(null)
-let logTimer: number | null = null
 
 watch(
   () => store.snapshot?.dsh,
@@ -202,116 +203,142 @@ async function toggleControl(key: 'deliverEnabled' | 'serialization', value: boo
     if (key === 'deliverEnabled') {
       message.success(value ? '已开启：新笔记会自动投递到新会话' : '已关闭：新笔记只写入手册，不自动投递')
     } else {
-      message.success(value ? '已开启串行保护：保存/导入前会先暂停引擎' : '已关闭串行保护：引擎未暂停时也允许保存/导入')
+      message.success(value ? '已开启串行保护：保存 / 导入前会先暂停引擎' : '已关闭串行保护：引擎未暂停时也允许保存 / 导入')
     }
   } catch (error) {
     message.error(error instanceof Error ? error.message : String(error))
   }
 }
 
+async function toggleNotifications(value: boolean) {
+  try {
+    const result = await api.saveSettings({ notificationsEnabled: value })
+    settings.value = { ...settings.value, ...(result.settings as unknown as AppSettings) }
+    message.success(value ? '已开启桌面通知' : '已关闭桌面通知')
+  } catch (error) {
+    message.error(error instanceof Error ? error.message : String(error))
+    await loadSettings()
+  }
+}
+
+async function testNotification() {
+  testingNotification.value = true
+  try {
+    const result = await api.testNotification()
+    if (result.ok) message.success(result.message)
+    else message.error(result.message)
+  } catch (error) {
+    message.error(error instanceof Error ? error.message : String(error))
+  } finally {
+    testingNotification.value = false
+  }
+}
+
 const allReady = computed(() =>
-  Boolean(dsh.value && dsh.value.plugins.length > 0 && dsh.value.plugins.every((p) => p.installed && p.configured)),
+  Boolean(dsh.value && dsh.value.plugins.length > 0 && dsh.value.plugins.every((plugin) => plugin.installed && plugin.configured)),
 )
 const setupInfo = computed(() => store.snapshot?.setup)
 
 onMounted(() => {
-  void store.loadLogs('poll')
   void loadSettings()
   void loadDsh()
-  logTimer = window.setInterval(() => {
-    if (store.activeTab === 'settings') void store.loadLogs(store.logKind)
-  }, 3000)
 })
-onBeforeUnmount(() => {
-  if (logTimer !== null) {
-    window.clearInterval(logTimer)
-    logTimer = null
-  }
-})
-watch(
-  () => store.logKind,
-  (kind) => {
-    void store.loadLogs(kind)
-  },
-)
 </script>
 
 <template>
-  <n-space vertical :size="16" style="padding: 18px 0">
-    <n-card title="设置与环境" size="small">
-      <template #header-extra>
-        <n-space :size="8">
-          <n-button size="small" @click="openWorkspace">打开工作区</n-button>
-          <n-button size="small" @click="pickWorkspace">选择工作区</n-button>
-        </n-space>
-      </template>
-      <n-descriptions :column="1" size="small" bordered>
-        <n-descriptions-item v-for="row in envRows" :key="row.label" :label="row.label">
-          <n-text style="font-family: Consolas, monospace; font-size: 12px">{{ row.value }}</n-text>
-        </n-descriptions-item>
-      </n-descriptions>
-    </n-card>
+  <div class="settings-layout">
+    <div class="settings-main">
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>工作区与环境</h3>
+            <p>助手看课、记笔记都写在这几个目录里。</p>
+          </div>
+          <div class="panel-actions">
+            <n-button size="small" @click="openWorkspace">
+              <template #icon><AppIcon name="folder" :size="14" /></template>
+              打开工作区
+            </n-button>
+            <n-button size="small" @click="pickWorkspace">选择工作区</n-button>
+          </div>
+        </div>
+        <dl class="kv-list">
+          <div v-for="row in envRows" :key="row.label" class="kv-row">
+            <dt>{{ row.label }}</dt>
+            <dd class="mono">{{ row.value || '—' }}</dd>
+          </div>
+        </dl>
+      </section>
 
-    <n-card title="DSH 环境与插件" size="small">
-      <template #header-extra>
-        <n-space :size="8" :wrap="true">
-          <n-button size="small" :loading="dshLoading" @click="loadDsh(true)">重新检查</n-button>
-          <n-button size="small" :disabled="!dsh?.cli" @click="openDshGui">打开 DSH 界面</n-button>
-          <n-button size="small" :disabled="!dsh?.dshExeExists || installing !== ''" @click="restartDsh">重启 DSH</n-button>
-          <n-button size="small" @click="applyConfig" :loading="installing === 'config'">仅写入插件配置</n-button>
-          <n-button
-            size="small"
-            type="primary"
-            :loading="installing === 'all'"
-            :disabled="!dsh?.cli || !dsh?.profileExists || installing !== ''"
-            @click="installAll"
-          >
-            {{ allReady ? '重新检查并修复' : '一键安装并配置插件' }}
-          </n-button>
-        </n-space>
-      </template>
-      <n-space vertical :size="12">
-        <n-alert v-if="setupInfo && setupInfo.phase !== 'idle'" :type="setupInfo.phase === 'failed' ? 'error' : setupInfo.phase === 'running' ? 'info' : 'success'" :show-icon="false">
-          {{ setupInfo.message }}
-          <span v-if="setupInfo.auto" style="opacity: 0.7">（自动检查）</span>
-        </n-alert>
-        <n-alert v-if="configResult" :type="configResult.ok ? 'success' : 'error'" :show-icon="false">
-          {{ configResult.message }}
-          <span v-if="configResult.backup"> · 原配置已备份到 {{ configResult.backup }}</span>
-        </n-alert>
-        <n-alert v-if="dsh" :type="dsh.cli && dsh.profileExists ? 'success' : 'warning'" :show-icon="true">
-          <template v-if="dsh.cli && dsh.profileExists">
-            DSH 已找到，配置目录：{{ dsh.profileDir }}。安装或更新插件后，请重启 DSH 使其生效。
-          </template>
-          <template v-else>
-            未完整识别 DSH：{{ dsh.cli ? '缺少配置目录 ' + dsh.profileDir : '未找到 dsh 命令' }}。可在下方手动填写 dsh 路径。
-          </template>
-        </n-alert>
-        <n-descriptions v-if="dsh" :column="1" size="small" bordered>
-          <n-descriptions-item label="dsh 命令">
-            <n-text style="font-family: Consolas, monospace; font-size: 12px">{{ dsh.cli ?? '（未找到）' }}</n-text>
-          </n-descriptions-item>
-          <n-descriptions-item label="DSH 程序">
-            <n-text style="font-family: Consolas, monospace; font-size: 12px">{{ dsh.dshExe ?? '（未找到）' }}</n-text>
-          </n-descriptions-item>
-          <n-descriptions-item label="Profile / 配置目录">
-            <n-text style="font-family: Consolas, monospace; font-size: 12px">
-              {{ dsh.profile }} → {{ dsh.profileDir }}
-            </n-text>
-          </n-descriptions-item>
-          <n-descriptions-item label="Word 生成">
-            纯 JavaScript 生成（不需要 Python）
-          </n-descriptions-item>
-        </n-descriptions>
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>DSH 环境与插件</h3>
+            <p>安装或更新插件后，需要重启 DSH 才会生效。</p>
+          </div>
+          <div class="panel-actions">
+            <n-button size="small" :loading="dshLoading" @click="loadDsh(true)">重新检查</n-button>
+            <n-button size="small" :disabled="!dsh?.cli" @click="openDshGui">打开 DSH 界面</n-button>
+            <n-button size="small" :disabled="!dsh?.dshExeExists || installing !== ''" @click="restartDsh">重启 DSH</n-button>
+            <n-button size="small" :loading="installing === 'config'" @click="applyConfig">仅写入插件配置</n-button>
+            <n-button
+              size="small"
+              type="primary"
+              :loading="installing === 'all'"
+              :disabled="!dsh?.cli || !dsh?.profileExists || installing !== ''"
+              @click="installAll"
+            >
+              {{ allReady ? '重新检查并修复' : '一键安装并配置插件' }}
+            </n-button>
+          </div>
+        </div>
 
-        <n-space v-if="dsh" vertical :size="8">
-          <n-space v-for="plugin in dsh.plugins" :key="plugin.key" align="center" :size="10" :wrap="true">
-            <n-text style="min-width: 260px">{{ plugin.name }}</n-text>
-            <n-tag v-if="plugin.installed" type="success" size="small">已安装 {{ plugin.version }}</n-tag>
-            <n-tag v-else type="warning" size="small">未安装</n-tag>
-            <n-tag v-if="plugin.bundleListed" type="info" size="small">bundle 已启用</n-tag>
-            <n-tag v-if="plugin.configured" type="info" size="small">配置已写入</n-tag>
-            <n-tag v-else type="warning" size="small">配置待写入</n-tag>
+        <div class="settings-notices">
+          <div v-if="setupInfo && setupInfo.phase !== 'idle'" class="notice" :class="setupInfo.phase === 'failed' ? 'error' : setupInfo.phase === 'running' ? 'info' : 'success'">
+            <AppIcon :name="setupInfo.phase === 'failed' ? 'alert' : setupInfo.phase === 'done' ? 'check' : 'clock'" :size="15" />
+            <span>{{ setupInfo.message }} <span v-if="setupInfo.auto" class="muted">（自动检查）</span></span>
+          </div>
+          <div v-if="configResult" class="notice" :class="configResult.ok ? 'success' : 'error'">
+            <AppIcon :name="configResult.ok ? 'check' : 'alert'" :size="15" />
+            <span>{{ configResult.message }}<span v-if="configResult.backup"> · 原配置已备份到 <span class="mono">{{ configResult.backup }}</span></span></span>
+          </div>
+          <div v-if="dsh" class="notice" :class="dsh.cli && dsh.profileExists ? 'success' : 'warn'">
+            <AppIcon :name="dsh.cli && dsh.profileExists ? 'check' : 'alert'" :size="15" />
+            <span v-if="dsh.cli && dsh.profileExists">DSH 已找到，配置目录：<span class="mono">{{ dsh.profileDir }}</span></span>
+            <span v-else>未完整识别 DSH：{{ dsh.cli ? '缺少配置目录 ' + dsh.profileDir : '未找到 dsh 命令' }}。可以在下面的路径设置里手动填写。</span>
+          </div>
+        </div>
+
+        <dl v-if="dsh" class="kv-list">
+          <div class="kv-row">
+            <dt>dsh 命令</dt>
+            <dd class="mono">{{ dsh.cli ?? '（未找到）' }}</dd>
+          </div>
+          <div class="kv-row">
+            <dt>DSH 程序</dt>
+            <dd class="mono">{{ dsh.dshExe ?? '（未找到）' }}</dd>
+          </div>
+          <div class="kv-row">
+            <dt>Profile / 配置目录</dt>
+            <dd class="mono">{{ dsh.profile }} → {{ dsh.profileDir }}</dd>
+          </div>
+          <div class="kv-row">
+            <dt>Word 生成</dt>
+            <dd>纯 JavaScript 生成，不需要 Python</dd>
+          </div>
+        </dl>
+
+        <div v-if="dsh" class="plugin-list">
+          <div v-for="plugin in dsh.plugins" :key="plugin.key" class="plugin-row" :class="{ missing: !plugin.installed }">
+            <div class="plugin-main">
+              <span class="plugin-name">{{ plugin.name }}</span>
+              <span class="plugin-id mono">{{ plugin.id }}</span>
+            </div>
+            <div class="plugin-tags">
+              <span class="plugin-badge" :class="plugin.installed ? 'ok' : 'warn'">{{ plugin.installed ? '已安装 ' + plugin.version : '未安装' }}</span>
+              <span class="plugin-badge" :class="plugin.configured ? 'info' : 'warn'">{{ plugin.configured ? '配置已写入' : '配置待写入' }}</span>
+              <span v-if="plugin.bundleListed" class="plugin-badge info">bundle 已启用</span>
+            </div>
             <n-button
               size="tiny"
               :loading="installing === plugin.key"
@@ -320,88 +347,380 @@ watch(
             >
               {{ plugin.installed ? '重装 / 更新' : '安装' }}
             </n-button>
-          </n-space>
-        </n-space>
-
-        <n-code
-          v-if="installLogs"
-          :code="installLogs"
-          word-wrap
-          style="max-height: 260px; background: #101014; padding: 10px; border-radius: 6px"
-        />
-      </n-space>
-    </n-card>
-
-    <n-card title="引擎行为" size="small">
-      <n-space vertical :size="14">
-        <n-space align="center" justify="space-between" :wrap="true">
-          <div>
-            <n-text>自动投递到新会话</n-text>
-            <br />
-            <n-text depth="3" style="font-size: 12px">关闭后笔记只写入手册和笔记中心，不会自动在 DSH 里新建会话。</n-text>
           </div>
-          <n-switch
-            :value="store.control?.deliverEnabled ?? true"
-            @update:value="(value: boolean) => toggleControl('deliverEnabled', value)"
-          />
-        </n-space>
-        <n-space align="center" justify="space-between" :wrap="true">
-          <div>
-            <n-text>串行保护</n-text>
-            <br />
-            <n-text depth="3" style="font-size: 12px">保存笔记、改学科或导入前先让引擎暂停，避免和插件同时写入手册。</n-text>
-          </div>
-          <n-switch
-            :value="store.control?.serialization ?? true"
-            @update:value="(value: boolean) => toggleControl('serialization', value)"
-          />
-        </n-space>
-      </n-space>
-    </n-card>
+        </div>
 
-    <n-card title="路径设置" size="small">
-      <n-space vertical :size="10">
-        <n-space align="center" :size="10">
-          <n-text style="width: 110px">工作区目录</n-text>
-          <n-input :value="settings.workspaceDir" readonly style="flex: 1" />
-          <n-button size="small" @click="pickWorkspace">浏览…</n-button>
-        </n-space>
-        <n-space align="center" :size="10">
-          <n-text style="width: 110px">dsh 命令</n-text>
-          <n-input v-model:value="settings.dshCli" placeholder="留空自动检测（如 C:\Users\you\AppData\Local\pnpm\dsh.ps1）" />
-        </n-space>
-        <n-space align="center" :size="10">
-          <n-text style="width: 110px">DSH 程序</n-text>
-          <n-input v-model:value="settings.dshExe" placeholder="留空自动检测 DSH Desktop.exe" />
-        </n-space>
-        <n-space align="center" :size="10">
-          <n-text style="width: 110px">DSH 界面</n-text>
-          <n-input v-model:value="settings.dshGui" placeholder="http://127.0.0.1:3080" />
-        </n-space>
-        <n-space align="center" :size="10">
-          <n-text style="width: 110px">DSH profile</n-text>
-          <n-input v-model:value="settings.dshProfile" placeholder="web" style="max-width: 200px" />
-        </n-space>
-        <n-space>
+        <pre v-if="installLogs" class="code-block install-log">{{ installLogs }}</pre>
+      </section>
+    </div>
+
+    <aside class="settings-side">
+      <section class="panel">
+        <div class="panel-head compact">
+          <h3>引擎行为</h3>
+        </div>
+        <div class="behavior-list">
+          <div class="behavior-row">
+            <div>
+              <span class="behavior-title">自动投递到新会话</span>
+              <p>关闭后笔记只写入手册和笔记中心，不会自动在 DSH 里新建会话。</p>
+            </div>
+            <n-switch :value="store.control?.deliverEnabled ?? true" @update:value="(value: boolean) => toggleControl('deliverEnabled', value)" />
+          </div>
+          <div class="behavior-row">
+            <div>
+              <span class="behavior-title">串行保护</span>
+              <p>保存笔记、改学科或导入前先让引擎暂停，避免和插件同时写入手册。</p>
+            </div>
+            <n-switch :value="store.control?.serialization ?? true" @update:value="(value: boolean) => toggleControl('serialization', value)" />
+          </div>
+          <div class="behavior-row">
+            <div>
+              <span class="behavior-title">桌面通知</span>
+              <p>新笔记生成、投递结果和批量导入完成时，在系统右下角提醒你。</p>
+            </div>
+            <n-switch :value="settings.notificationsEnabled" @update:value="toggleNotifications" />
+          </div>
+        </div>
+        <div class="behavior-test">
+          <n-button size="small" :loading="testingNotification" :disabled="!settings.notificationsEnabled" @click="testNotification">
+            发送测试通知
+          </n-button>
+          <span>点一下，确认通知能弹出来。</span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head compact">
+          <h3>路径设置</h3>
+        </div>
+        <div class="form-stack">
+          <label class="form-field">
+            <span>工作区目录</span>
+            <div class="input-row">
+              <n-input :value="settings.workspaceDir" readonly />
+              <n-button size="small" @click="pickWorkspace">浏览…</n-button>
+            </div>
+          </label>
+          <label class="form-field">
+            <span>dsh 命令</span>
+            <n-input v-model:value="settings.dshCli" placeholder="留空自动检测" />
+          </label>
+          <label class="form-field">
+            <span>DSH 程序</span>
+            <n-input v-model:value="settings.dshExe" placeholder="留空自动检测 DSH Desktop.exe" />
+          </label>
+          <label class="form-field">
+            <span>DSH 界面</span>
+            <n-input v-model:value="settings.dshGui" placeholder="http://127.0.0.1:3080" />
+          </label>
+          <label class="form-field">
+            <span>DSH profile</span>
+            <n-input v-model:value="settings.dshProfile" placeholder="web" />
+          </label>
           <n-button type="primary" size="small" :loading="savingSettings" @click="saveSettings">保存设置</n-button>
-        </n-space>
-      </n-space>
-    </n-card>
+        </div>
+      </section>
 
-    <n-card title="引擎快照（.state/engine.json，由桥接插件每 5s 写入）" size="small">
-      <n-code :code="engineJson" language="json" word-wrap style="max-height: 320px" />
-    </n-card>
-
-    <n-card title="日志" size="small">
-      <template #header-extra>
-        <n-radio-group v-model:value="store.logKind" size="small">
-          <n-radio-button value="poll">poll.log</n-radio-button>
-          <n-radio-button value="delivery">delivery.log</n-radio-button>
-          <n-radio-button value="engine">engine.json</n-radio-button>
-          <n-radio-button value="app">app.log</n-radio-button>
-        </n-radio-group>
-      </template>
-      <n-log :log="logText" :font-size="12" style="height: 360px" />
-    </n-card>
-  </n-space>
+      <section class="panel snapshot-panel">
+        <details>
+          <summary>
+            <span>引擎快照</span>
+            <small>.state/engine.json · 桥接每 5 秒写入</small>
+          </summary>
+          <pre class="code-block">{{ engineJson }}</pre>
+        </details>
+      </section>
+    </aside>
+  </div>
 </template>
+
+<style scoped>
+.settings-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(320px, 0.82fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.settings-main,
+.settings-side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.settings-main .panel,
+.settings-side .panel {
+  padding: 22px 24px;
+}
+
+.kv-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.kv-row {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.kv-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.kv-row dt {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.kv-row dd {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.settings-notices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 13px;
+}
+
+.settings-notices .notice {
+  padding: 9px 12px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.plugin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 16px;
+}
+
+.plugin-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.plugin-row.missing {
+  border-color: color-mix(in srgb, var(--warn) 22%, var(--line));
+}
+
+.plugin-main {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.plugin-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.plugin-id {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.plugin-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  justify-content: flex-end;
+}
+
+.plugin-badge {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  white-space: nowrap;
+  color: var(--muted);
+  background: var(--surface-3);
+}
+
+.plugin-badge.ok {
+  color: var(--ok);
+  background: var(--ok-soft);
+}
+
+.plugin-badge.warn {
+  color: var(--warn);
+  background: var(--warn-soft);
+}
+
+.plugin-badge.info {
+  color: var(--info);
+  background: var(--info-soft);
+}
+
+.install-log {
+  margin-top: 13px;
+}
+
+.behavior-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.behavior-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.behavior-row:first-child {
+  padding-top: 0;
+}
+
+.behavior-row:last-child {
+  border-bottom: none;
+}
+
+.behavior-title {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.behavior-row p {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.behavior-row .n-switch {
+  flex: 0 0 auto;
+}
+
+.behavior-test {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding-top: 13px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.input-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.input-row .n-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.form-stack > .n-button {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
+.snapshot-panel {
+  padding: 0 !important;
+}
+
+.snapshot-panel details {
+  padding: 16px 22px;
+}
+
+.snapshot-panel summary {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  list-style: none;
+  user-select: none;
+}
+
+.snapshot-panel summary::-webkit-details-marker {
+  display: none;
+}
+
+.snapshot-panel summary::before {
+  content: '+';
+  width: 15px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.snapshot-panel details[open] summary::before {
+  content: '−';
+}
+
+.snapshot-panel summary small {
+  font-size: 10.5px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.snapshot-panel pre {
+  margin-top: 12px;
+}
+
+@media (max-width: 1080px) {
+  .settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 680px) {
+  .kv-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+  .plugin-row {
+    flex-wrap: wrap;
+  }
+  .plugin-tags {
+    justify-content: flex-start;
+  }
+}
+</style>
