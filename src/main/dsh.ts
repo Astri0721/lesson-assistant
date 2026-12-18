@@ -1,5 +1,5 @@
 import { execFile, execFileSync, spawn } from 'node:child_process'
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { isMap, isScalar, isSeq, parseDocument } from 'yaml'
@@ -131,10 +131,36 @@ function findDshExe(settings: AppSettings): string | null {
   return null
 }
 
+function killTree(pid: number | undefined): void {
+  if (!pid) return
+  try {
+    if (process.platform === 'win32') {
+      execFileSync('taskkill.exe', ['/PID', String(pid), '/T', '/F'], { windowsHide: true, timeout: 5000, stdio: 'ignore' })
+    } else {
+      process.kill(pid)
+    }
+  } catch {
+    /* 进程可能已退出 */
+  }
+}
+
 function runProcess(cmd: string, args: string[], cwd: string, timeoutMs = 240000): Promise<{ ok: boolean; code: number | null; output: string }> {
   return new Promise((resolve) => {
-    const child = spawn(cmd, args, { cwd, windowsHide: true, shell: false })
+    // stdin 必须关闭：dsh plugin 会经由 pnpm 等待输入，stdin 管道不结束会一直卡住。
+    const child = spawn(cmd, args, {
+      cwd,
+      windowsHide: true,
+      shell: false,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
     let output = ''
+    let settled = false
+    const finish = (result: { ok: boolean; code: number | null; output: string }): void => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      resolve(result)
+    }
     const append = (chunk: Buffer): void => {
       output += chunk.toString('utf8')
       if (output.length > 200000) output = output.slice(-200000)
@@ -142,16 +168,14 @@ function runProcess(cmd: string, args: string[], cwd: string, timeoutMs = 240000
     child.stdout.on('data', append)
     child.stderr.on('data', append)
     const timer = setTimeout(() => {
-      try { child.kill() } catch { /* 忽略 */ }
-      resolve({ ok: false, code: null, output: output + '\n（命令超时）' })
+      killTree(child.pid)
+      finish({ ok: false, code: null, output: output + '\n（命令超时）' })
     }, timeoutMs)
     child.on('error', (err) => {
-      clearTimeout(timer)
-      resolve({ ok: false, code: null, output: output + '\n' + err.message })
+      finish({ ok: false, code: null, output: output + '\n' + err.message })
     })
     child.on('close', (code) => {
-      clearTimeout(timer)
-      resolve({ ok: code === 0, code, output })
+      finish({ ok: code === 0, code, output })
     })
   })
 }
@@ -357,7 +381,9 @@ export class DshManager {
     }
   }
 
-  async installMissing(): Promise<{ ok: boolean; message: string; logs: string[] }> {
+  async installMissing(
+    progress?: (message: string, logs: string[]) => void,
+  ): Promise<{ ok: boolean; message: string; logs: string[] }> {
     const cli = this.cli()
     if (!cli) {
       return { ok: false, message: '没找到 dsh 命令。请确认 DSH 已安装，或稍后在设置里手动填写 dsh 路径。', logs: [] }
@@ -371,6 +397,11 @@ export class DshManager {
     const status = this.status()
     const bridgeVersion = this.pluginSourceVersion()
     let changed = false
+    const report = (message: string): void => {
+      progress?.(message, logs.slice())
+    }
+    logs.push(`检测到 ${status.plugins.filter((p) => p.installed).length}/${status.plugins.length} 个插件已安装`)
+    report('正在检查 DSH 插件…')
     for (const plugin of status.plugins) {
       if (plugin.installed) {
         const staleBridge =
@@ -388,8 +419,11 @@ export class DshManager {
           return { ok: false, message: '桥接插件尚未构建（缺少 shared 或 cordis.patch.yml）。请先在仓库里执行 pnpm build:plugin。', logs }
         }
         spec = 'link:' + dir
+      } else {
+        spec = this.bundledInstallSpec(plugin.key) ?? spec
       }
       logs.push(`安装 ${plugin.id}：dsh plugin --profile ${profile} add ${spec}`)
+      report(`正在安装 ${PACKAGES[plugin.key].label}…`)
       const result = await runDsh(cli, ['plugin', '--profile', profile, 'add', spec], profileDir)
       logs.push((result.output || '').trim().slice(-2000))
       if (!result.ok) {
@@ -399,6 +433,7 @@ export class DshManager {
     }
     const coursemapInstalled = this.status().plugins.some((p) => p.key === 'coursemap' && p.installed)
     if (coursemapInstalled) {
+      report('正在应用 coursemap 兼容补丁…')
       const patchResults = applyCoursemapPatches(profileDir)
       logs.push('coursemap 补丁：\n' + patchSummary(patchResults))
       const failed = patchResults.filter((r) => !r.ok)
@@ -406,6 +441,7 @@ export class DshManager {
         return { ok: false, message: `coursemap 补丁失败：${failed[0]?.error ?? ''}`, logs }
       }
     }
+    report('正在写入 DSH 插件配置…')
     const cfg = this.ensureProfileConfig()
     logs.push(cfg.message)
     if (!cfg.ok) return { ok: false, message: cfg.message, logs }
@@ -426,6 +462,8 @@ export class DshManager {
       const dir = this.pluginSourceDir()
       if (!existsSync(join(dir, 'shared', 'notes-core.mjs'))) return { ok: false, message: '桥接插件尚未构建（请执行 pnpm build:plugin）', logs: [] }
       spec = 'link:' + dir
+    } else {
+      spec = this.bundledInstallSpec(key) ?? spec
     }
     const result = await runDsh(cli, ['plugin', '--profile', profile, 'add', spec], profileDir)
     const logs = [(result.output || '').trim().slice(-2000)]
@@ -449,6 +487,22 @@ export class DshManager {
   pluginSourceVersion(): string {
     const pkg = readJson(join(this.pluginSourceDir(), 'package.json'))
     return typeof pkg?.version === 'string' ? pkg.version : ''
+  }
+
+  /** 优先使用安装包自带的插件源码，避免首次配置时卡在 GitHub 下载。 */
+  private bundledInstallSpec(key: 'coursemap' | 'memory-evolve'): string | null {
+    if (key === 'coursemap') {
+      const src = this.paths.coursemapSourceDir
+      if (!src || !existsSync(join(src, 'package.json'))) return null
+      // coursemap 安装后会被本应用原地打补丁，复制到用户目录再 link，避免改动安装包资源。
+      const dest = join(this.paths.userDataDir, 'plugins', 'dsh-video-coursemap')
+      mkdirSync(join(this.paths.userDataDir, 'plugins'), { recursive: true })
+      cpSync(src, dest, { recursive: true, force: true })
+      return 'link:' + dest
+    }
+    const src = this.paths.memoryEvolveSourceDir
+    if (!src || !existsSync(join(src, 'package.json'))) return null
+    return 'link:' + src
   }
 
   applyConfigOnly(): ConfigSyncResult {

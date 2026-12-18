@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, shell, Tray } from 'electron'
 import { existsSync, mkdirSync, appendFileSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import { dirname, join } from 'node:path'
@@ -7,6 +7,9 @@ import { buildPaths, defaultSettings, ensureLoopPaths, loadSettings, normalizeGu
 import { LessonService } from './service'
 
 let mainWindow: BrowserWindow | null = null
+let tray: Tray | null = null
+let isQuitting = false
+let trayHintShown = false
 let settings: AppSettings
 let paths: AppPaths
 const service = new LessonService({} as AppPaths)
@@ -34,17 +37,26 @@ function logApp(message: string): void {
   }
 }
 
-function resourceRoot(): { foregroundScript: string; pluginSourceDir: string } {
+function resourceRoot(): {
+  foregroundScript: string
+  pluginSourceDir: string
+  coursemapSourceDir: string
+  memoryEvolveSourceDir: string
+} {
   const appRoot = app.getAppPath()
   if (app.isPackaged) {
     return {
       foregroundScript: join(process.resourcesPath, 'scripts', 'poll-fg.ps1'),
       pluginSourceDir: join(process.resourcesPath, 'dsh-plugins', 'dsh-course-notes'),
+      coursemapSourceDir: join(process.resourcesPath, 'dsh-plugins', 'dsh-video-coursemap'),
+      memoryEvolveSourceDir: join(process.resourcesPath, 'dsh-plugins', 'dsh-memory-evolve'),
     }
   }
   return {
     foregroundScript: join(appRoot, 'src', 'main', 'resources', 'poll-fg.ps1'),
     pluginSourceDir: join(appRoot, 'plugin', 'dsh-course-notes'),
+    coursemapSourceDir: join(appRoot, 'plugin', 'dsh-video-coursemap'),
+    memoryEvolveSourceDir: join(appRoot, 'plugin', 'dsh-memory-evolve'),
   }
 }
 
@@ -94,6 +106,7 @@ function startPoller(): void {
 async function runSetup(auto: boolean): Promise<{ ok: boolean; message: string; logs: string[] }> {
   if (setupPromise) return setupPromise
   setupState = { phase: 'running', message: auto ? '正在自动检查和安装 DSH 插件…' : '正在检查和安装 DSH 插件…', logs: [], at: Date.now(), auto }
+  logApp(`环境检查开始（${auto ? '自动' : '手动'}）`)
   setupPromise = (async (): Promise<{ ok: boolean; message: string; logs: string[] }> => {
     try {
       const status = dsh.status()
@@ -105,7 +118,10 @@ async function runSetup(auto: boolean): Promise<{ ok: boolean; message: string; 
         logApp('环境检查：' + message)
         return { ok: false, message, logs: [] }
       }
-      const result = await dsh.installMissing()
+      const result = await dsh.installMissing((message, logs) => {
+        setupState = { phase: 'running', message, logs: logs.slice(-40), at: Date.now(), auto }
+        logApp('环境检查进度：' + message)
+      })
       setupState = { phase: result.ok ? 'done' : 'failed', message: result.message, logs: result.logs.slice(-40), at: Date.now(), auto }
       logApp('环境检查：' + result.message)
       if (result.logs.length > 0) logApp(result.logs.join('\n'))
@@ -168,7 +184,8 @@ function startRecheck(): void {
         const missing = !status.cli || !status.profileExists
         if (!missing && missingPrereq) {
           missingPrereq = false
-          void runSetup(true)
+          // 启动时已经跑过一次自动检查；只有还没检查过或上次失败时才在 DSH 就绪后补跑。
+          if (setupState.phase === 'idle' || setupState.phase === 'failed') void runSetup(true)
           return
         }
         if (!missing && setupState.phase === 'idle') {
@@ -183,6 +200,47 @@ function startRecheck(): void {
   }, 20000)
 }
 
+function appIconPath(): string {
+  return app.isPackaged ? join(process.resourcesPath, 'icon.ico') : join(app.getAppPath(), 'build', 'icon.ico')
+}
+
+function showMainWindow(): void {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    createWindow()
+    return
+  }
+  if (mainWindow.isMinimized()) mainWindow.restore()
+  if (!mainWindow.isVisible()) mainWindow.show()
+  mainWindow.focus()
+}
+
+function createTray(): void {
+  if (tray) return
+  try {
+    tray = new Tray(appIconPath())
+    tray.setToolTip('课程助手')
+    tray.setContextMenu(
+      Menu.buildFromTemplate([
+        { label: '打开课程助手', click: () => showMainWindow() },
+        { label: '隐藏窗口', click: () => mainWindow?.hide() },
+        { type: 'separator' },
+        {
+          label: '退出课程助手',
+          click: () => {
+            isQuitting = true
+            app.quit()
+          },
+        },
+      ]),
+    )
+    tray.on('click', () => showMainWindow())
+    tray.on('double-click', () => showMainWindow())
+  } catch (error) {
+    tray = null
+    logApp('创建托盘失败：' + (error instanceof Error ? error.message : String(error)))
+  }
+}
+
 function createWindow(): void {
   mainWindow = new BrowserWindow({
     width: 1320,
@@ -190,6 +248,7 @@ function createWindow(): void {
     minWidth: 1080,
     minHeight: 700,
     title: '课程助手',
+    icon: appIconPath(),
     autoHideMenuBar: true,
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.mjs'),
@@ -197,6 +256,19 @@ function createWindow(): void {
       nodeIntegration: false,
       sandbox: false,
     },
+  })
+  mainWindow.on('close', (event) => {
+    if (isQuitting || !tray) return
+    event.preventDefault()
+    mainWindow?.hide()
+    if (!trayHintShown) {
+      trayHintShown = true
+      tray.displayBalloon({
+        iconType: 'info',
+        title: '课程助手还在后台运行',
+        content: '已隐藏到系统托盘，右键托盘图标可以退出程序。',
+      })
+    }
   })
   mainWindow.on('closed', () => {
     mainWindow = null
@@ -312,10 +384,21 @@ const gotLock = app.requestSingleInstanceLock()
 if (!gotLock) {
   app.quit()
 } else {
+  if (process.platform === 'win32') app.setAppUserModelId('com.lessonassistant.desktop')
+
   app.on('second-instance', () => {
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore()
-      mainWindow.focus()
+    showMainWindow()
+  })
+
+  app.on('before-quit', () => {
+    isQuitting = true
+    if (pollTimer) {
+      clearInterval(pollTimer)
+      pollTimer = null
+    }
+    if (recheckTimer) {
+      clearInterval(recheckTimer)
+      recheckTimer = null
     }
   })
 
@@ -326,23 +409,16 @@ if (!gotLock) {
     registerIpc()
     startPoller()
     startRecheck()
+    createTray()
     createWindow()
     void runSetup(true)
   })
 
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    showMainWindow()
   })
 
   app.on('window-all-closed', () => {
-    if (pollTimer) {
-      clearInterval(pollTimer)
-      pollTimer = null
-    }
-    if (recheckTimer) {
-      clearInterval(recheckTimer)
-      recheckTimer = null
-    }
-    app.quit()
+    if (!tray) app.quit()
   })
 }

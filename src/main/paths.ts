@@ -31,6 +31,8 @@ export interface AppPaths {
   dshExe: string
   appLog: string
   pluginSourceDir: string
+  coursemapSourceDir: string
+  memoryEvolveSourceDir: string
 }
 
 export const DEFAULTS_CONTROL = {
@@ -85,7 +87,7 @@ export function ensureLoopPaths(paths: AppPaths): void {
 export function buildPaths(
   userDataDir: string,
   settings: AppSettings,
-  resourceRoot: { foregroundScript: string; pluginSourceDir: string },
+  resourceRoot: { foregroundScript: string; pluginSourceDir: string; coursemapSourceDir?: string; memoryEvolveSourceDir?: string },
 ): AppPaths {
   const workspace = settings.workspaceDir
   const outputDir = join(workspace, '知识地图')
@@ -112,5 +114,7 @@ export function buildPaths(
     dshExe: settings.dshExe,
     appLog: join(userDataDir, 'logs', 'app.log'),
     pluginSourceDir: resourceRoot.pluginSourceDir,
+    coursemapSourceDir: resourceRoot.coursemapSourceDir ?? '',
+    memoryEvolveSourceDir: resourceRoot.memoryEvolveSourceDir ?? '',
   }
 }
