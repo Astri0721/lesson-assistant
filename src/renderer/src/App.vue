@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { createDiscreteApi } from 'naive-ui'
 import { useAppStore } from './stores/app'
-import { startEngine as apiStartEngine } from './api'
+import { openDshGui as apiOpenDshGui, startEngine as apiStartEngine } from './api'
 import OverviewView from './views/OverviewView.vue'
 import PollView from './views/PollView.vue'
 import SummaryView from './views/SummaryView.vue'
@@ -73,6 +73,15 @@ async function startEngine() {
     engineStarting.value = false
   }
 }
+
+async function openDsh() {
+  try {
+    const result = await apiOpenDshGui()
+    if (!result.ok) message.error(result.message ?? '无法打开 DSH 界面')
+  } catch (error) {
+    message.error(error instanceof Error ? error.message : String(error))
+  }
+}
 </script>
 
 <template>
@@ -88,6 +97,7 @@ async function startEngine() {
               </n-space>
               <n-space align="center" :size="12">
                 <n-tag :type="stateTagType" round size="medium">{{ stateText }}</n-tag>
+                <n-button v-if="store.snapshot?.dsh?.cli" size="small" @click="openDsh">打开 DSH</n-button>
                 <n-button
                   v-if="store.state === 'offline'"
                   size="small"

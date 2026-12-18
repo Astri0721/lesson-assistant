@@ -12,6 +12,7 @@ export const useAppStore = defineStore('app', () => {
 
   const selectedId = ref('')
   const editorBody = ref('')
+  const savedBody = ref('')
   const previewMode = ref(false)
 
   const resolved = ref<ResolvedImport | null>(null)
@@ -67,8 +68,10 @@ export const useAppStore = defineStore('app', () => {
     try {
       const result = await api.getNote(id)
       editorBody.value = result.note.body
+      savedBody.value = result.note.body
     } catch (error) {
       editorBody.value = ''
+      savedBody.value = ''
     }
   }
 
@@ -79,6 +82,7 @@ export const useAppStore = defineStore('app', () => {
   async function saveNote() {
     const result = await api.postNoteAction(selectedId.value, 'edit', { body: editorBody.value })
     await refresh()
+    savedBody.value = editorBody.value
     return result
   }
 
@@ -92,12 +96,15 @@ export const useAppStore = defineStore('app', () => {
     const result = await api.postNoteAction(selectedId.value, 'delete')
     selectedId.value = ''
     editorBody.value = ''
+    savedBody.value = ''
     await refresh()
     return result
   }
 
   async function redeliverNote() {
-    return api.postNoteAction(selectedId.value, 'redeliver')
+    const result = await api.postNoteAction(selectedId.value, 'redeliver')
+    await refresh()
+    return result
   }
 
   async function resolveImport(input: string) {
@@ -111,9 +118,7 @@ export const useAppStore = defineStore('app', () => {
     if (!resolved.value) throw new Error('没有解析结果')
     importing.value = true
     try {
-      const picked = resolved.value.episodes
-        .filter((ep) => importSelected.value.includes(ep.index))
-        .slice(0, maxEpisodes)
+      const picked = resolved.value.episodes.filter((ep) => importSelected.value.includes(ep.index))
       const result = await api.startImport({
         episodes: picked,
         maxEpisodes,
@@ -139,6 +144,7 @@ export const useAppStore = defineStore('app', () => {
     logLines,
     selectedId,
     editorBody,
+    savedBody,
     previewMode,
     resolved,
     importSelected,

@@ -1,5 +1,5 @@
-import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { spawn } from 'node:child_process'
+import { existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import * as biliCore from '../shared/bili.mjs'
 import * as notesCore from '../shared/notes-core.mjs'
@@ -73,6 +73,8 @@ export class LessonService {
   paths: AppPaths
   private foregroundCache: { at: number; value: { title: string; proc: string; at: number } | null } = { at: 0, value: null }
   private foregroundBusy = false
+  private onlineCache = { at: 0, value: false }
+  private notesCache: { key: string; data: ReturnType<LessonService['buildNotesSummary']> } | null = null
 
   constructor(paths: AppPaths) {
     this.paths = paths
@@ -81,6 +83,7 @@ export class LessonService {
   updatePaths(paths: AppPaths): void {
     this.paths = paths
     this.foregroundCache = { at: 0, value: null }
+    this.notesCache = null
   }
 
   private core(): NotesModule {
@@ -146,13 +149,17 @@ export class LessonService {
     return typeof ts === 'number' && Date.now() - ts < 20000
   }
 
-  async engineOnline(): Promise<boolean> {
+  async engineOnline(force = false): Promise<boolean> {
+    if (!force && Date.now() - this.onlineCache.at < 3000) return this.onlineCache.value
+    let value = false
     try {
-      await fetch(this.paths.dshGui + '/', { signal: AbortSignal.timeout(1500) })
-      return true
+      await fetch(this.paths.dshGui + '/', { signal: AbortSignal.timeout(900) })
+      value = true
     } catch {
-      return false
+      value = false
     }
+    this.onlineCache = { at: Date.now(), value }
+    return value
   }
 
   private waitApplied(want: boolean, timeoutMs: number): Promise<boolean> {
@@ -177,6 +184,10 @@ export class LessonService {
     }
     this.writeControl({ enabled: false })
     const paused = await this.waitApplied(false, 12000)
+    if (!paused) {
+      this.writeControl({ enabled: true })
+      throw new Error('引擎未及时暂停，已取消本次修改，避免与引擎同时写入手册。请稍后再试，或在设置里关闭「串行保护」。')
+    }
     try {
       return await task({ paused })
     } finally {
@@ -186,7 +197,7 @@ export class LessonService {
 
   /* ── 前台窗口 ── */
 
-  readForeground(force = false): { title: string; proc: string; at: number } | null {
+  async readForeground(force = false): Promise<{ title: string; proc: string; at: number } | null> {
     if (!force && this.foregroundCache.value && Date.now() - this.foregroundCache.at < 5000) {
       return this.foregroundCache.value
     }
@@ -195,11 +206,30 @@ export class LessonService {
     this.foregroundBusy = true
     try {
       this.core().ensureDir(this.paths.stateDir)
-      spawnSync(
-        'powershell.exe',
-        ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', this.paths.foregroundScript, '-OutFile', this.paths.foregroundOut],
-        { timeout: 8000, windowsHide: true, stdio: 'ignore' },
-      )
+      await new Promise<void>((resolve) => {
+        const child = spawn(
+          'powershell.exe',
+          ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', this.paths.foregroundScript, '-OutFile', this.paths.foregroundOut],
+          { windowsHide: true, stdio: 'ignore' },
+        )
+        let settled = false
+        const finish = (): void => {
+          if (settled) return
+          settled = true
+          clearTimeout(timer)
+          resolve()
+        }
+        const timer = setTimeout(() => {
+          try {
+            child.kill()
+          } catch {
+            /* 忽略 */
+          }
+          finish()
+        }, 6000)
+        child.on('error', finish)
+        child.on('close', finish)
+      })
       const text = existsSync(this.paths.foregroundOut)
         ? readFileSync(this.paths.foregroundOut, 'utf8').replace(/^\uFEFF/, '')
         : ''
@@ -291,10 +321,45 @@ export class LessonService {
     }
   }
 
+  private notesFingerprint(): string {
+    const parts: string[] = []
+    const add = (file: string): void => {
+      try {
+        const st = statSync(file)
+        parts.push(file + ':' + st.size + ':' + Math.round(st.mtimeMs))
+      } catch {
+        parts.push(file + ':-')
+      }
+    }
+    try {
+      for (const file of readdirSync(this.paths.manualsDir).sort()) add(join(this.paths.manualsDir, file))
+    } catch {
+      /* 目录不存在 */
+    }
+    add(this.paths.statePath)
+    add(this.paths.ledgerPath)
+    add(this.paths.controlPath)
+    try {
+      for (const dir of readdirSync(this.paths.outputDir).sort()) add(join(this.paths.outputDir, dir, '学习手册.docx'))
+    } catch {
+      /* 目录不存在 */
+    }
+    return parts.join('|')
+  }
+
   notesSummary() {
+    const key = this.notesFingerprint()
+    if (this.notesCache && this.notesCache.key === key) return this.notesCache.data
+    const data = this.buildNotesSummary()
+    this.notesCache = { key, data }
+    return data
+  }
+
+  private buildNotesSummary() {
     const core = this.core()
     const notes = core.listNotes(this.paths.manualsDir) as any[]
     const ledger = core.readLedger(this.paths.ledgerPath) as any
+    const control = this.readControl()
     const state = core.readCourseState(this.paths.statePath) as any
     const subjects = Object.keys(state.subjects ?? {}).map((subject) => {
       const videos = state.subjects?.[subject]?.videos ?? []
@@ -313,18 +378,32 @@ export class LessonService {
       const status = (entry as any).status
       if (status in counts) counts[status as keyof typeof counts] += 1
     }
+    const queued = new Set(
+      (Array.isArray(control.requests) ? control.requests : [])
+        .filter((req: any) => req && req.type === 'redeliver')
+        .map((req: any) => `${req.subject ?? ''}#${normTitleLocal(String(req.title ?? ''))}`),
+    )
     return {
       subjects,
-      notes: notes.map((n) => ({
-        id: n.id,
-        subject: n.subject,
-        title: n.title,
-        hash: n.hash,
-        chars: n.chars,
-        status: ledger.notes?.[n.id]?.status ?? 'pending',
-        sessionId: ledger.notes?.[n.id]?.sessionId ?? '',
-        updatedAt: n.manualUpdatedAt,
-      })),
+      notes: notes.map((n, index) => {
+        const entry = ledger.notes?.[n.id] ?? {}
+        return {
+          id: n.id,
+          subject: n.subject,
+          title: n.title,
+          hash: n.hash,
+          chars: n.chars,
+          status: entry.status ?? 'pending',
+          sessionId: entry.sessionId ?? '',
+          updatedAt: n.manualUpdatedAt,
+          order: index,
+          deliveredAt: Number(entry.deliveredAt) || 0,
+          attempts: Number(entry.attempts) || 0,
+          lastError: typeof entry.lastError === 'string' ? entry.lastError : '',
+          importedAt: Number(entry.importedAt) || 0,
+          queued: queued.has(`${n.subject}#${normTitleLocal(n.title)}`),
+        }
+      }),
       ledger: { total: Object.keys(ledger.notes ?? {}).length, counts, primed: Boolean(ledger.primed) },
     }
   }
@@ -394,7 +473,7 @@ export class LessonService {
       done: sameJob ? status?.done ?? 0 : 0,
       current: sameJob ? status?.current ?? null : null,
       results: results.slice(-20),
-      errors: sameJob ? results.filter((r) => !r?.ok).length : 0,
+      errors: sameJob ? results.filter((r) => !r?.ok && !r?.skipped).length : 0,
       startedAt: sameJob ? status?.startedAt ?? 0 : 0,
       updatedAt: sameJob ? status?.updatedAt ?? 0 : 0,
       lastError: sameJob ? status?.lastError ?? '' : '',
@@ -408,7 +487,7 @@ export class LessonService {
     const engine = this.readEngine()
     const summary = this.notesSummary()
     const events = this.recentEvents(40)
-    const foreground = this.readForeground()
+    const foreground = await this.readForeground()
     const fresh = this.engineFresh(engine)
     const online = fresh || (await this.engineOnline())
     return {
@@ -477,6 +556,21 @@ export class LessonService {
     }
     if (action === 'redeliver') {
       const control = this.readControl()
+      const existing = control.requests.find(
+        (req: any) =>
+          req &&
+          req.type === 'redeliver' &&
+          req.subject === note.subject &&
+          normTitleLocal(String(req.title ?? '')) === normTitleLocal(note.title),
+      )
+      if (existing) {
+        return {
+          ok: true,
+          queued: true,
+          duplicate: true,
+          message: '这篇笔记已在重新投递队列中，无需重复提交',
+        }
+      }
       const request = { id: 'r-' + Date.now(), type: 'redeliver', subject: note.subject, title: note.title, at: Date.now() }
       this.writeControl({ requests: [...control.requests, request] })
       const online = this.engineFresh(this.readEngine()) || (await this.engineOnline())
@@ -516,8 +610,16 @@ export class LessonService {
     const episodes = Array.isArray(body.episodes) ? (body.episodes as Array<Record<string, unknown>>) : []
     if (episodes.length === 0) throw new Error('没有勾选任何一集')
     const maxEpisodes = Math.min(IMPORT_HARD_MAX, Math.max(1, Number(body.maxEpisodes) || IMPORT_DEFAULT_MAX))
+    if (episodes.length > maxEpisodes) {
+      throw new Error(`本次最多导入 ${maxEpisodes} 集，你勾选了 ${episodes.length} 集；请减少勾选或调高上限。`)
+    }
+    const missing = episodes.filter((episode) => !episode || typeof episode.bvid !== 'string' || episode.bvid.trim() === '').length
+    if (missing > 0) throw new Error(`有 ${missing} 集缺少 bvid，无法导入，请重新解析链接。`)
+    const active = this.activeImport()
+    if (active) {
+      throw new Error(`已有导入任务${active.state === 'pending' ? '等待执行' : '进行中'}（${active.done}/${active.total} 集），请等待完成或先取消。`)
+    }
     const picked = episodes
-      .slice(0, maxEpisodes)
       .map((episode, i) => ({
         index: Number(episode.index) || i + 1,
         title: typeof episode.title === 'string' ? episode.title : '',
@@ -526,7 +628,6 @@ export class LessonService {
         aid: episode.aid ? Number(episode.aid) : null,
       }))
       .filter((episode) => episode.bvid !== '')
-    if (picked.length === 0) throw new Error('勾选的集缺少 bvid')
     const job = {
       id: 'imp-' + Date.now(),
       createdAt: Date.now(),
@@ -551,7 +652,7 @@ export class LessonService {
 
   cancelImport() {
     const job = this.core().readJsonSafe(this.paths.importJobPath, null) as any
-    if (!job || typeof job !== 'object' || !Array.isArray(job.episodes)) {
+    if (!job || typeof job !== 'object' || !Array.isArray(job.episodes) || !this.activeImport()) {
       throw new Error('当前没有导入任务')
     }
     job.cancel = true
@@ -579,10 +680,28 @@ export class LessonService {
     if (!existsSync(this.paths.dshExe)) {
       return { ok: false, error: '找不到 DSH 可执行文件：' + (this.paths.dshExe || '（未自动检测到）') }
     }
-    if (await this.engineOnline()) return { ok: true, already: true, message: '引擎已在运行' }
+    if (await this.engineOnline(true)) return { ok: true, already: true, message: '引擎已在运行' }
     const child = spawn(this.paths.dshExe, [], { detached: true, stdio: 'ignore', cwd: dirname(this.paths.dshExe) })
     child.unref()
     return { ok: true, started: true, message: '已启动 DSH Desktop，等待心跳…' }
+  }
+
+  private activeImport(): { total: number; done: number; state: string } | null {
+    const core = this.core()
+    const job = core.readJsonSafe(this.paths.importJobPath, null) as any
+    if (!job || typeof job !== 'object' || !Array.isArray(job.episodes) || job.episodes.length === 0 || job.cancel) return null
+    const status = core.readJsonSafe(this.paths.importStatusPath, null) as any
+    const sameJob = Boolean(job.id && status?.jobId === job.id)
+    const state = sameJob ? String(status?.state ?? 'running') : 'pending'
+    if (state !== 'running' && state !== 'pending') return null
+    const updatedAt = sameJob ? Number(status?.updatedAt) || 0 : Number(job.createdAt) || 0
+    const recent = Date.now() - updatedAt < 10 * 60000 || this.engineFresh(this.readEngine())
+    if (!recent) return null
+    return {
+      total: job.episodes.length,
+      done: sameJob ? Number(status?.done) || 0 : 0,
+      state,
+    }
   }
 }
 

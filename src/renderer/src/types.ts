@@ -20,6 +20,12 @@ export interface NoteSummary {
   status: string
   sessionId: string
   updatedAt: number
+  order?: number
+  deliveredAt?: number
+  attempts?: number
+  lastError?: string
+  importedAt?: number
+  queued?: boolean
 }
 
 export interface LedgerInfo {
@@ -104,6 +110,23 @@ export interface Snapshot {
     dshGui: string
   }
   dsh?: DshEnvStatus
+  setup?: SetupState
+}
+
+export interface SetupState {
+  phase: 'idle' | 'running' | 'done' | 'failed'
+  message: string
+  logs: string[]
+  at: number
+  auto: boolean
+}
+
+export interface ConfigSyncResult {
+  ok: boolean
+  message: string
+  changed?: boolean
+  backup?: string
+  skipped?: boolean
 }
 
 export interface DshPluginState {

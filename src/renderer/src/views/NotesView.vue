@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, h, ref } from 'vue'
-import { NPopconfirm, NTag, useDialog, useMessage } from 'naive-ui'
+import { NTag, useDialog, useMessage } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
 import { useAppStore } from '@/stores/app'
 import type { NoteSummary } from '@/types'
@@ -31,20 +31,45 @@ const columns: DataTableColumns<NoteSummary> = [
   {
     title: '状态',
     key: 'status',
-    width: 90,
-    render: (row) =>
-      h(
+    width: 130,
+    render: (row) => {
+      const statusMap: Record<string, { label: string; type: 'success' | 'error' | 'warning' | 'info' | 'default' }> = {
+        delivered: { label: '已投递', type: 'success' },
+        failed: { label: '失败', type: 'error' },
+        gaveup: { label: '已放弃', type: 'warning' },
+        baseline: { label: '基线', type: 'info' },
+        pending: { label: '待投递', type: 'default' },
+        queued: { label: '排队中', type: 'info' },
+      }
+      const info = statusMap[row.status] ?? { label: row.status, type: 'default' as const }
+      return h(
         NTag,
-        { size: 'small', type: row.status === 'delivered' ? 'success' : row.status === 'failed' ? 'error' : 'default', bordered: false },
-        { default: () => row.status },
-      ),
+        { size: 'small', type: row.queued && row.status !== 'delivered' ? 'info' : info.type, bordered: false },
+        { default: () => (row.queued && row.status !== 'delivered' ? '排队投递中' : info.label) },
+      )
+    },
   },
 ]
 
 const current = computed(() => store.noteSummary(store.selectedId))
 const previewHtml = computed(() => (store.previewMode ? mdToHtml(store.editorBody) : ''))
+const dirty = computed(() => Boolean(current.value) && store.editorBody !== store.savedBody)
 
 async function onSelect(row: NoteSummary) {
+  if (row.id === store.selectedId) return
+  if (dirty.value) {
+    dialog.warning({
+      title: '当前笔记有未保存的修改',
+      content: '切换笔记会丢失这些修改，确定切换吗？',
+      positiveText: '放弃修改并切换',
+      negativeText: '取消',
+      onPositiveClick: async () => {
+        await store.selectNote(row.id)
+        moveSubject.value = row.subject
+      },
+    })
+    return
+  }
   await store.selectNote(row.id)
   moveSubject.value = row.subject
 }
@@ -81,14 +106,19 @@ function remove() {
 
 async function redeliver() {
   try {
-    await store.redeliverNote()
-    message.success('已排入队列，引擎会逐集处理')
+    const result = (await store.redeliverNote()) as { queued?: boolean; duplicate?: boolean; message?: string }
+    if (result?.duplicate) message.info(result.message ?? '这篇笔记已在投递队列中')
+    else message.success(result?.message ?? '已排入队列，引擎会逐集处理')
   } catch (error) {
     message.error(error instanceof Error ? error.message : String(error))
   }
 }
 
 async function recategorize() {
+  if (dirty.value) {
+    message.warning('请先保存当前修改，再改学科')
+    return
+  }
   const target = allowCreate.value ? newSubject.value.trim() : (moveSubject.value ?? '')
   if (!target) {
     message.warning('请选择或填写目标学科')
@@ -105,6 +135,7 @@ async function recategorize() {
         message.success('已改到「' + target + '」')
         store.selectedId = ''
         store.editorBody = ''
+        store.savedBody = ''
         allowCreate.value = false
         newSubject.value = ''
       } catch (error) {
@@ -154,14 +185,10 @@ async function recategorize() {
                 <template #checked>预览</template>
                 <template #unchecked>源码</template>
               </n-switch>
-              <n-button size="small" type="primary" :disabled="!current" :loading="busy" @click="save">保存</n-button>
+              <n-tag v-if="dirty" size="small" type="warning" :bordered="false">修改未保存</n-tag>
+              <n-button size="small" type="primary" :disabled="!current || !dirty" :loading="busy" @click="save">保存</n-button>
               <n-button size="small" :disabled="!current" @click="redeliver">重新投递</n-button>
-              <n-popconfirm v-if="current" @positive-click="remove">
-                <template #trigger>
-                  <n-button size="small" type="error" ghost :disabled="!current">删除</n-button>
-                </template>
-                删除这篇笔记？
-              </n-popconfirm>
+              <n-button size="small" type="error" ghost :disabled="!current" @click="remove">删除</n-button>
             </n-space>
           </n-space>
         </template>

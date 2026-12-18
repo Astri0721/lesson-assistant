@@ -1,8 +1,8 @@
 import { execFile, execFileSync, spawn } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { parse, stringify } from 'yaml'
+import { isMap, isScalar, isSeq, parseDocument } from 'yaml'
 import { applyCoursemapPatches, patchSummary, type PatchResult } from './patches'
 import type { AppPaths, AppSettings } from './paths'
 
@@ -30,6 +30,14 @@ export interface DshEnvStatus {
   dshGui: string
   plugins: PluginState[]
   pythonRequired: boolean
+}
+
+export interface ConfigSyncResult {
+  ok: boolean
+  message: string
+  changed?: boolean
+  backup?: string
+  skipped?: boolean
 }
 
 const PACKAGES: Record<PluginKey, { name: string; label: string; spec: string }> = {
@@ -90,13 +98,19 @@ export function patchHasConfig(text: string, id: string): boolean {
 function findDshExe(settings: AppSettings): string | null {
   const candidates: string[] = []
   if (settings.dshExe) candidates.push(settings.dshExe)
+  if (process.env.DSH_EXE) candidates.push(process.env.DSH_EXE)
   const local = process.env.LOCALAPPDATA ?? join(homedir(), 'AppData', 'Local')
+  const programFiles = process.env.ProgramFiles ?? 'C:\\Program Files'
+  const programFilesX86 = process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)'
   candidates.push(
     join(local, 'Programs', 'DSH Desktop', 'DSH Desktop.exe'),
     join(local, 'Programs', 'DeepSeek Harness', 'DSH Desktop.exe'),
+    join(local, 'Programs', 'DeepSeek Harness', 'DSH Desktop', 'DSH Desktop.exe'),
     join(local, 'Programs', 'dsh', 'DSH Desktop.exe'),
     join(local, 'Programs', 'DSH', 'DSH Desktop.exe'),
-    'D:\\Deepseek 2026\\Deepseek Harness\\DSH Desktop\\DSH Desktop.exe',
+    join(programFiles, 'DSH Desktop', 'DSH Desktop.exe'),
+    join(programFiles, 'DeepSeek Harness', 'DSH Desktop.exe'),
+    join(programFilesX86, 'DSH Desktop', 'DSH Desktop.exe'),
   )
   for (const c of candidates) {
     if (c && existsSync(c)) return c
@@ -185,6 +199,11 @@ export class DshManager {
     this.exeCache = undefined
   }
 
+  refreshDetection(): void {
+    this.cliCache = undefined
+    this.exeCache = undefined
+  }
+
   cli(): string | null {
     if (this.cliCache === undefined) this.cliCache = resolveDshCli(this.settings)
     return this.cliCache
@@ -247,27 +266,37 @@ export class DshManager {
     }
   }
 
-  /** 写入/更新 profile cordis.patch.yml：插入行去重、按 id 注入工作区路径。 */
-  ensureProfileConfig(): { ok: boolean; message: string } {
+  /** 写入/更新 profile cordis.patch.yml：保留注释、写前备份、插入行去重、按 id 注入工作区路径。 */
+  ensureProfileConfig(): ConfigSyncResult {
     const file = this.patchFile()
     if (!existsSync(file)) return { ok: false, message: '找不到 DSH 配置补丁文件：' + file }
     const originalText = readFileSync(file, 'utf8')
-    let data: unknown
+    let doc: ReturnType<typeof parseDocument>
     try {
-      data = parse(originalText)
+      doc = parseDocument(originalText)
     } catch (err) {
       return { ok: false, message: '解析 cordis.patch.yml 失败：' + (err instanceof Error ? err.message : String(err)) }
     }
-    if (data === null || data === undefined) data = []
-    if (!Array.isArray(data)) return { ok: false, message: 'cordis.patch.yml 顶层不是 YAML 列表，已放弃修改' }
-    const list = data as Array<Record<string, any>>
-    const ids = Object.values(PACKAGES).map((p) => p.name)
+    if (doc.errors.length > 0) {
+      return { ok: false, message: '解析 cordis.patch.yml 失败：' + doc.errors[0]!.message }
+    }
+    if (doc.contents === null || doc.contents === undefined) doc.contents = doc.createNode([])
+    if (!isSeq(doc.contents)) return { ok: false, message: 'cordis.patch.yml 顶层不是 YAML 列表，已放弃修改' }
+    const seq = doc.contents
+    const ids = new Set(Object.values(PACKAGES).map((p) => p.name))
     // 旧版手工 insert 与 bundle patch 会重复，移除手工 insert 行。
-    for (let i = list.length - 1; i >= 0; i--) {
-      const item = list[i]
-      if (!item || typeof item !== 'object' || !Array.isArray(item.insert)) continue
-      item.insert = item.insert.filter((row: any) => !(row && typeof row === 'object' && ids.includes(String(row.id ?? ''))))
-      if (item.insert.length === 0) list.splice(i, 1)
+    for (let i = seq.items.length - 1; i >= 0; i--) {
+      const item = seq.items[i]
+      if (!isMap(item)) continue
+      const insert = item.get('insert', true)
+      if (!isSeq(insert)) continue
+      insert.items = insert.items.filter((row) => {
+        if (!isMap(row)) return true
+        const idNode = row.get('id', true)
+        const id = isScalar(idNode) ? String(idNode.value ?? '') : ''
+        return !ids.has(id)
+      })
+      if (insert.items.length === 0) seq.delete(i)
     }
     const configs: Array<{ id: string; name: string; config: Record<string, unknown> }> = [
       { id: PACKAGES.coursemap.name, name: PACKAGES.coursemap.name, config: { outputDir: this.paths.outputDir } },
@@ -289,23 +318,43 @@ export class DshManager {
       },
     ]
     for (const cfg of configs) {
-      let item = list.find((it) => it && typeof it === 'object' && String(it.id ?? '') === cfg.id)
+      const item = seq.items.find((it) => {
+        if (!isMap(it)) return false
+        const idNode = it.get('id', true)
+        return isScalar(idNode) && String(idNode.value ?? '') === cfg.id
+      })
       if (!item) {
-        item = { id: cfg.id, name: cfg.name }
-        list.push(item)
+        seq.add(doc.createNode(cfg))
+        continue
       }
-      if (!item) continue
-      if (!item.config || typeof item.config !== 'object' || Array.isArray(item.config)) {
-        item.config = {}
+      if (!isMap(item)) continue
+      const configNode = item.get('config', true)
+      if (!isMap(configNode)) {
+        item.set('config', doc.createNode(cfg.config))
+        continue
       }
-      Object.assign(item.config, cfg.config)
+      for (const [key, value] of Object.entries(cfg.config)) {
+        const existing = configNode.get(key, true)
+        if (isScalar(existing) && (value === null || typeof value !== 'object')) {
+          existing.value = value
+        } else {
+          configNode.set(key, doc.createNode(value))
+        }
+      }
     }
-    const nextText = stringify(data)
+    const nextText = doc.toString()
     if (nextText === originalText) {
-      return { ok: true, message: 'DSH 插件配置已是最新（未改动 cordis.patch.yml）' }
+      return { ok: true, changed: false, message: 'DSH 插件配置已是最新（未改动 cordis.patch.yml）' }
     }
+    const backup = file + '.bak-' + new Date().toISOString().replace(/[:.]/g, '-')
+    copyFileSync(file, backup)
     writeFileSync(file, nextText, 'utf8')
-    return { ok: true, message: '已更新 cordis.patch.yml（coursemap 输出目录、会话编排开关与桥接插件路径）' }
+    return {
+      ok: true,
+      changed: true,
+      backup,
+      message: '已更新 cordis.patch.yml（coursemap 输出目录、会话编排开关与桥接插件路径）；原文件已备份',
+    }
   }
 
   async installMissing(): Promise<{ ok: boolean; message: string; logs: string[] }> {
@@ -402,7 +451,7 @@ export class DshManager {
     return typeof pkg?.version === 'string' ? pkg.version : ''
   }
 
-  applyConfigOnly(): { ok: boolean; message: string } {
+  applyConfigOnly(): ConfigSyncResult {
     return this.ensureProfileConfig()
   }
 }

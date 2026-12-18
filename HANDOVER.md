@@ -1,6 +1,6 @@
 # 课程助手 · 开发交接（Handover）
 
-> 更新时间：2026-12-18。主分支基线已迁移为 Electron 桌面版；分支 `feature` 上完成本次桌面化改造。
+> 更新时间：2026-12-18。主分支基线已迁移为 Electron 桌面版；分支 `feature` 上完成桌面化改造与第一批体验修复。
 
 ## 1. 这一版做了什么
 
@@ -10,13 +10,16 @@
 - 桥接插件内置共享模块（`plugin/dsh-course-notes/shared/`，由 `pnpm build:plugin` 生成），并自带 `dsh.bundle.patch`；安装后无需手工 insert，配置通过 profile `cordis.patch.yml` 顶层项写入。
 - 新增 DSH 环境管理：检测 `dsh` 命令、DSH Desktop、profile 目录；自动/一键安装三个插件、重放 coursemap 补丁、写入 coursemap 输出目录、开启 memory-evolve `sessionEnabled`、写入桥接插件配置；启动时自动执行一次环境检查。
 - 保留六页签功能（概览 / 实时轮询 / 实时总结 / 笔记管理 / 批量导入 / 设置·日志），设置页增加 DSH 环境检测与插件安装面板。
+- 第一批体验修复：新增「首次配置 / 环境体检」向导与每 20s 自动重查；配置写入改为 YAML Document 编辑（保留注释、写前备份 `.bak-<时间>`）；保存工作区/设置时自动同步配置；增加打开/重启 DSH 按钮；增加「自动投递到新会话」「串行保护」开关；日志每 3s 自动刷新。
+- 主进程：前台窗口采集改为异步 spawn，不再同步卡住主进程；快照对笔记做文件指纹缓存；引擎暂停超时会取消本次写入并恢复开关。
+- 笔记/导入防误操作：笔记未保存切走/改学科会确认；删除只确认一次；重新投递加入队列去重与排队状态；批量导入超限直接拦截、活跃任务不可覆盖、失败数按全任务统计，失败集可一键重试；最新笔记排序补齐同时间/同序号兜底。
 
 ## 2. 目录与模块
 
 ```text
 src/
 ├─ main/
-│  ├─ index.ts        BrowserWindow 创建；IPC handler；3s 快照轮询广播；启动 autoSetupDsh()
+│  ├─ index.ts        BrowserWindow 创建；IPC handler；3s 快照轮询广播；runSetup/自动重查/打开与重启 DSH/配置同步
 │  ├─ service.ts      原后端业务：控制文件、心跳、前台窗口、日志解析、快照、笔记、导入、withEnginePaused
 │  ├─ dsh.ts          DshManager：resolveDshCli / profileDir / status / ensureProfileConfig / installMissing / installOne
 │  ├─ patches.ts      coursemap 运行时补丁（提示词、高亮归一化、提示词高亮示例、convertToDocx 置空）
@@ -24,7 +27,8 @@ src/
 │  └─ resources/poll-fg.ps1  前台窗口探测（纯 ASCII）
 ├─ preload/index.ts   contextBridge 暴露 window.lessonApi（IPC invoke）
 ├─ renderer/          Vue3 + naive-ui 按需引入 + Pinia
-│  └─ src/views/      Overview / Poll / Summary / Notes / Import / SettingsView
+│  ├─ src/views/      Overview / Poll / Summary / Notes / Import / SettingsView
+│  └─ src/components/SetupGuide.vue  首次配置 / 环境体检向导
 └─ shared/
    ├─ notes-core.mjs  分块、手册读写、台账、笔记文件、regenerateDocx/Index、save/recategorize/delete/append
    ├─ md2docx.mjs     Markdown→Word（docx 9.x，纯 ESM 异步）
@@ -71,6 +75,8 @@ tests/                     vitest：paths / dsh / service 等
 - `PACKAGES`：coursemap → GitHub Release tgz；memory-evolve → `github:csyangwen/dsh-memory-evolve`；course-notes → 本地 `link:<pluginSourceDir>`。
 - `status()` 返回 `{ cli, profile, profileDir, profileExists, patchFile, dshExe, dshExeExists, dshGui, plugins[{key,id,name,installed,version,bundleListed,inserted,configured}], pythonRequired }`。
 - `ensureProfileConfig()`：读 `cordis.patch.yml`（YAML 列表）→ 移除三个 id 的旧手工 insert → 写入/合入顶层配置项（coursemap `outputDir`；memory-evolve `sessionEnabled:true`；course-notes 全部路径与开关）→ 内容相同则不写文件并返回「已是最新」。
+- 配置安全：使用 `yaml` 的 `parseDocument` 保留注释与现有项；有变化时先复制为 `cordis.patch.yml.bak-<ISO 时间>`；顶层不是列表时拒绝改写；返回 `ConfigSyncResult { ok, message, changed?, backup?, skipped? }`。
+- `refreshDetection()` 清空 cli/exe 缓存；启动后每 20s 重查，DSH 从缺失变为就绪时自动执行一次 `runSetup(true)`。设置保存与工作区选择后调用 `syncProfileConfig()`。
 - `installMissing()`：安装/更新缺失插件，coursemap 已安装则始终重放补丁，最后写配置；返回 `{ok,message,logs}`。
 - `installOne(key)`：单个插件安装/配置入口。
 - `applyCoursemapPatches(profileDir)` 在 `src/main/patches.ts`：4 个补丁，按锚点幂等应用；任一补丁失败会让安装返回失败（可重试）。
@@ -103,11 +109,13 @@ pnpm dist          # electron-builder（NSIS + portable）
 - **同一时间只跑一个 DSH 宿主**（多实例会互踩台账/心跳）。
 - **coursemap 提示词补丁**依赖其源码里的锚点；升级 coursemap 后如果补丁锚点失效，安装会报错，需更新 `src/main/patches.ts`。
 - **Word 生成**：由 `src/shared/md2docx.mjs` 实现（标题/列表/引用/代码块/粗斜体/高亮/等宽公式/管道表格/mermaid mindmap）；coursemap 侧的 Python 路径已禁用。
-- **首次启动自动安装**：`main/index.ts` 的 `autoSetupDsh()` 在 DSH CLI 和 profile 存在时后台执行；失败只写 app.log，不弹窗。设置页可手动重试并查看日志。
+- **首次启动自动安装**：`main/index.ts` 的 `runSetup(true)` 在 DSH CLI 和 profile 存在时后台执行；结果写入 `setupState` 并在概览向导/设置页显示，失败日志可展开；每 20s 自动重查，DSH 就绪后自动继续。设置页可手动重试。
+- **引擎暂停保护**：`withEnginePaused` 在串行保护开启时会把 `app-control.json.enabled` 置 false；若 12s 内插件未确认暂停，取消本次修改并恢复 enabled，避免超时后继续硬写。
 
 ## 7. 当前遗留 / 后续可做
 
 - 把「应用内更新插件」做得更友好（版本比较目前仅对 course-notes 判断；coursemap / memory-evolve 已装即跳过）。
-- 首次启动自动安装失败时的 UI 提示可更显眼（目前依赖设置页状态与 app.log）。
+- 导入失败集重试目前只覆盖当前解析结果中的集（快照只保留最近 20 条导入结果）；失败结果更多时需要重新解析链接。
+- 首次启动向导还可以补充更详细的环境诊断（如网络连通性、profile 权限）与安装进度条。
 - 安装包（NSIS/portable）尚未在干净机器上做完整回归；开发机 Electron 启动曾受完整性标签限制。
 - `docs/学科词典.md` 保留为参考；旧 NestJS API 文档、Python 脚本、旧脚本已删除。

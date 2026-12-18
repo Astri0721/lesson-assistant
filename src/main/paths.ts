@@ -50,7 +50,7 @@ export function defaultSettings(documentsDir: string): AppSettings {
     workspaceDir: join(documentsDir, '课程助手'),
     dshExe: '',
     dshCli: '',
-    dshGui: 'http://127.0.0.1:3080',
+    dshGui: process.env.DSH_GUI || 'http://127.0.0.1:3080',
     dshProfile: 'web',
   }
 }

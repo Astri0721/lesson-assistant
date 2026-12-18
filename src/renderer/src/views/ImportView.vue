@@ -56,6 +56,7 @@ async function resolve() {
   resolving.value = true
   try {
     const result = await store.resolveImport(input.value.trim())
+    maxEpisodes.value = Math.min(result.limits.defaultMax, result.limits.hardMax)
     message.success('解析成功：共 ' + result.collection.count + ' 集')
   } catch (error) {
     message.error(error instanceof Error ? error.message : String(error))
@@ -77,10 +78,24 @@ function selectNew() {
 }
 
 const selectedCount = computed(() => store.importSelected.length)
+const overLimit = computed(() => selectedCount.value > maxEpisodes.value)
+const failedIndices = computed(() => {
+  const rows = progress.value?.results ?? []
+  return [...new Set(rows.filter((row) => !row.ok && !row.skipped).map((row) => row.index))]
+})
+const retryableFailed = computed(() => {
+  if (!store.resolved) return []
+  const failed = new Set(failedIndices.value)
+  return store.resolved.episodes.filter((ep) => failed.has(ep.index)).map((ep) => ep.index)
+})
 
 async function start() {
   if (!store.resolved || selectedCount.value === 0) {
     message.warning('没有勾选任何一集')
+    return
+  }
+  if (overLimit.value) {
+    message.warning('已勾选 ' + selectedCount.value + ' 集，超过本次上限 ' + maxEpisodes.value + ' 集')
     return
   }
   try {
@@ -91,6 +106,20 @@ async function start() {
   } catch (error) {
     message.error(error instanceof Error ? error.message : String(error))
   }
+}
+
+async function retryFailed() {
+  if (!store.resolved) {
+    message.warning('请先重新解析同一个链接，再重试失败集')
+    return
+  }
+  if (retryableFailed.value.length === 0) {
+    message.warning('当前解析结果里没有可重试的失败集')
+    return
+  }
+  store.importSelected = [...retryableFailed.value]
+  if (maxEpisodes.value < store.importSelected.length) maxEpisodes.value = store.importSelected.length
+  await start()
 }
 
 async function cancel() {
@@ -174,8 +203,13 @@ async function cancel() {
         <n-input-number v-model:value="maxEpisodes" :min="1" :max="store.resolved.limits.hardMax" size="small" style="width: 90px" />
         <n-text depth="2" style="font-size: 13px">集</n-text>
         <n-checkbox v-model:checked="autoDeliver">导入后自动投递到新会话（默认只写笔记）</n-checkbox>
-        <n-button type="primary" :loading="store.importing" @click="start">开始导入 {{ Math.min(selectedCount, maxEpisodes) }} 集</n-button>
+        <n-button type="primary" :loading="store.importing" :disabled="overLimit || selectedCount === 0" @click="start">
+          开始导入 {{ selectedCount }} 集
+        </n-button>
       </n-space>
+      <n-alert v-if="overLimit" type="warning" :bordered="false" style="margin-top: 10px">
+        已勾选 {{ selectedCount }} 集，超过本次上限 {{ maxEpisodes }} 集。请减少勾选，或调高上限后再导入（不会自动截断）。
+      </n-alert>
       <n-text depth="3" style="font-size: 12px; display: block; margin-top: 6px">
         每集约 20–60 秒（抓弹幕/评论 + 两次 LLM 调用），串行执行；导入期间后台自动检测临时挂起，避免手册并发写。
       </n-text>
@@ -189,6 +223,15 @@ async function cancel() {
         </n-space>
         <n-space :size="10" align="center">
           <n-text depth="3" style="font-size: 12px">{{ progress?.done ?? 0 }}/{{ progress?.total ?? 0 }}（{{ percent }}%）</n-text>
+          <n-button
+            v-if="failedIndices.length > 0 && progress && ['done', 'error', 'cancelled'].includes(progress.state ?? '')"
+            size="small"
+            type="warning"
+            ghost
+            @click="retryFailed"
+          >
+            重新导入失败集（{{ failedIndices.length }}）
+          </n-button>
           <n-button
             size="small"
             type="error"

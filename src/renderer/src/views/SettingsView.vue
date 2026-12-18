@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { createDiscreteApi } from 'naive-ui'
 import * as api from '@/api'
 import { useAppStore } from '@/stores/app'
-import type { AppSettings, DshEnvStatus } from '@/types'
+import type { AppSettings, ConfigSyncResult, DshEnvStatus } from '@/types'
 
 const store = useAppStore()
-const { message } = createDiscreteApi(['message'])
+const { message, dialog } = createDiscreteApi(['message', 'dialog'])
 
 const envRows = computed(() => {
   const env = store.snapshot?.env
@@ -38,12 +38,31 @@ const settings = ref<AppSettings>({
   dshProfile: 'web',
 })
 const savingSettings = ref(false)
+const configResult = ref<ConfigSyncResult | null>(null)
+let logTimer: number | null = null
 
-async function loadDsh() {
+watch(
+  () => store.snapshot?.dsh,
+  (status) => {
+    if (status) dsh.value = status
+  },
+  { immediate: true },
+)
+
+function handleConfigResult(config?: ConfigSyncResult | null) {
+  if (!config) return
+  configResult.value = config
+  if (!config.ok) message.error(config.message)
+  else if (config.changed) message.success(config.message)
+  else message.info(config.message)
+}
+
+async function loadDsh(recheck = false) {
   dshLoading.value = true
   try {
-    const result = await api.getDshStatus()
+    const result = recheck ? await api.refreshDsh() : await api.getDshStatus()
     dsh.value = result.status
+    if (recheck) await store.refresh()
   } catch (error) {
     message.error(error instanceof Error ? error.message : String(error))
   } finally {
@@ -66,7 +85,8 @@ async function saveSettings() {
     const result = await api.saveSettings({ ...settings.value })
     settings.value = { ...settings.value, ...(result.settings as unknown as AppSettings) }
     message.success('设置已保存')
-    await loadDsh()
+    handleConfigResult(result.config)
+    await loadDsh(true)
     await store.refresh()
   } catch (error) {
     message.error(error instanceof Error ? error.message : String(error))
@@ -81,6 +101,8 @@ async function pickWorkspace() {
     if (!result.ok) return
     if (result.workspaceDir) settings.value.workspaceDir = result.workspaceDir
     message.success('工作区已切换')
+    handleConfigResult(result.config)
+    await loadDsh(true)
     await store.refresh()
   } catch (error) {
     message.error(error instanceof Error ? error.message : String(error))
@@ -95,7 +117,8 @@ async function installAll() {
     installLogs.value = result.logs.join('\n\n')
     if (result.ok) message.success(result.message)
     else message.error(result.message)
-    await loadDsh()
+    await loadDsh(true)
+    await store.refresh()
   } catch (error) {
     message.error(error instanceof Error ? error.message : String(error))
   } finally {
@@ -111,7 +134,8 @@ async function installOne(key: string) {
     installLogs.value = result.logs.join('\n\n')
     if (result.ok) message.success(result.message)
     else message.error(result.message)
-    await loadDsh()
+    await loadDsh(true)
+    await store.refresh()
   } catch (error) {
     message.error(error instanceof Error ? error.message : String(error))
   } finally {
@@ -123,9 +147,8 @@ async function applyConfig() {
   installing.value = 'config'
   try {
     const result = await api.applyDshConfig()
-    if (result.ok) message.success(result.message)
-    else message.error(result.message)
-    await loadDsh()
+    handleConfigResult(result)
+    await loadDsh(true)
   } catch (error) {
     message.error(error instanceof Error ? error.message : String(error))
   } finally {
@@ -142,14 +165,68 @@ async function openWorkspace() {
   }
 }
 
+async function openDshGui() {
+  try {
+    const result = await api.openDshGui()
+    if (!result.ok) message.error(result.message ?? '无法打开 DSH 界面')
+  } catch (error) {
+    message.error(error instanceof Error ? error.message : String(error))
+  }
+}
+
+function restartDsh() {
+  dialog.warning({
+    title: '重启 DSH？',
+    content: '会关闭当前 DSH Desktop 并重新启动，正在进行的会话可能中断。',
+    positiveText: '重启',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      installing.value = 'restart'
+      try {
+        const result = await api.restartDsh()
+        if (result.ok) message.success(result.message)
+        else message.error(result.message)
+        setTimeout(() => void loadDsh(true), 3000)
+      } catch (error) {
+        message.error(error instanceof Error ? error.message : String(error))
+      } finally {
+        installing.value = ''
+      }
+    },
+  })
+}
+
+async function toggleControl(key: 'deliverEnabled' | 'serialization', value: boolean) {
+  try {
+    await store.setControl({ [key]: value })
+    if (key === 'deliverEnabled') {
+      message.success(value ? '已开启：新笔记会自动投递到新会话' : '已关闭：新笔记只写入手册，不自动投递')
+    } else {
+      message.success(value ? '已开启串行保护：保存/导入前会先暂停引擎' : '已关闭串行保护：引擎未暂停时也允许保存/导入')
+    }
+  } catch (error) {
+    message.error(error instanceof Error ? error.message : String(error))
+  }
+}
+
 const allReady = computed(() =>
-  Boolean(dsh.value && dsh.value.plugins.every((p) => p.installed && p.configured)),
+  Boolean(dsh.value && dsh.value.plugins.length > 0 && dsh.value.plugins.every((p) => p.installed && p.configured)),
 )
+const setupInfo = computed(() => store.snapshot?.setup)
 
 onMounted(() => {
   void store.loadLogs('poll')
   void loadSettings()
   void loadDsh()
+  logTimer = window.setInterval(() => {
+    if (store.activeTab === 'settings') void store.loadLogs(store.logKind)
+  }, 3000)
+})
+onBeforeUnmount(() => {
+  if (logTimer !== null) {
+    window.clearInterval(logTimer)
+    logTimer = null
+  }
 })
 watch(
   () => store.logKind,
@@ -177,21 +254,31 @@ watch(
 
     <n-card title="DSH 环境与插件" size="small">
       <template #header-extra>
-        <n-space :size="8">
-          <n-button size="small" :loading="dshLoading" @click="loadDsh">刷新</n-button>
+        <n-space :size="8" :wrap="true">
+          <n-button size="small" :loading="dshLoading" @click="loadDsh(true)">重新检查</n-button>
+          <n-button size="small" :disabled="!dsh?.cli" @click="openDshGui">打开 DSH 界面</n-button>
+          <n-button size="small" :disabled="!dsh?.dshExeExists || installing !== ''" @click="restartDsh">重启 DSH</n-button>
           <n-button size="small" @click="applyConfig" :loading="installing === 'config'">仅写入插件配置</n-button>
           <n-button
             size="small"
             type="primary"
             :loading="installing === 'all'"
-            :disabled="allReady || !dsh?.cli"
+            :disabled="!dsh?.cli || !dsh?.profileExists || installing !== ''"
             @click="installAll"
           >
-            {{ allReady ? '插件与配置已就绪' : '一键安装并配置插件' }}
+            {{ allReady ? '重新检查并修复' : '一键安装并配置插件' }}
           </n-button>
         </n-space>
       </template>
       <n-space vertical :size="12">
+        <n-alert v-if="setupInfo && setupInfo.phase !== 'idle'" :type="setupInfo.phase === 'failed' ? 'error' : setupInfo.phase === 'running' ? 'info' : 'success'" :show-icon="false">
+          {{ setupInfo.message }}
+          <span v-if="setupInfo.auto" style="opacity: 0.7">（自动检查）</span>
+        </n-alert>
+        <n-alert v-if="configResult" :type="configResult.ok ? 'success' : 'error'" :show-icon="false">
+          {{ configResult.message }}
+          <span v-if="configResult.backup"> · 原配置已备份到 {{ configResult.backup }}</span>
+        </n-alert>
         <n-alert v-if="dsh" :type="dsh.cli && dsh.profileExists ? 'success' : 'warning'" :show-icon="true">
           <template v-if="dsh.cli && dsh.profileExists">
             DSH 已找到，配置目录：{{ dsh.profileDir }}。安装或更新插件后，请重启 DSH 使其生效。
@@ -242,6 +329,33 @@ watch(
           word-wrap
           style="max-height: 260px; background: #101014; padding: 10px; border-radius: 6px"
         />
+      </n-space>
+    </n-card>
+
+    <n-card title="引擎行为" size="small">
+      <n-space vertical :size="14">
+        <n-space align="center" justify="space-between" :wrap="true">
+          <div>
+            <n-text>自动投递到新会话</n-text>
+            <br />
+            <n-text depth="3" style="font-size: 12px">关闭后笔记只写入手册和笔记中心，不会自动在 DSH 里新建会话。</n-text>
+          </div>
+          <n-switch
+            :value="store.control?.deliverEnabled ?? true"
+            @update:value="(value: boolean) => toggleControl('deliverEnabled', value)"
+          />
+        </n-space>
+        <n-space align="center" justify="space-between" :wrap="true">
+          <div>
+            <n-text>串行保护</n-text>
+            <br />
+            <n-text depth="3" style="font-size: 12px">保存笔记、改学科或导入前先让引擎暂停，避免和插件同时写入手册。</n-text>
+          </div>
+          <n-switch
+            :value="store.control?.serialization ?? true"
+            @update:value="(value: boolean) => toggleControl('serialization', value)"
+          />
+        </n-space>
       </n-space>
     </n-card>
 

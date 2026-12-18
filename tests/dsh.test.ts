@@ -93,4 +93,61 @@ describe('DshManager.ensureProfileConfig', () => {
     expect(result.ok).toBe(false)
     expect(result.message).toContain('cordis.patch.yml')
   })
+
+  it('preserves YAML comments and creates a backup before rewriting', () => {
+    const root = mkdtempSync(join(tmpdir(), 'dsh-test-'))
+    tempDirs.push(root)
+    const profileDir = join(root, 'profile')
+    mkdirSync(profileDir)
+    process.env.DSH_PROFILE_DIR = profileDir
+    const patch = [
+      '# 顶部注释：DSH 插件配置',
+      '# 另一行注释',
+      '- id: dsh-memory-evolve',
+      '  name: dsh-memory-evolve',
+      '  # 会话编排配置',
+      '  config:',
+      '    sessionEnabled: false # 默认关闭，需要打开',
+      '    keepMe: 42',
+      '',
+    ].join('\n')
+    const file = join(profileDir, 'cordis.patch.yml')
+    writeFileSync(file, patch, 'utf8')
+    const settings = defaultSettings(root)
+    const paths = buildPaths(join(root, 'userData'), settings, {
+      foregroundScript: join(root, 'poll-fg.ps1'),
+      pluginSourceDir: join(root, 'plugin'),
+    })
+    const manager = new DshManager(settings, paths)
+    const result = manager.ensureProfileConfig()
+    expect(result.ok).toBe(true)
+    expect(result.changed).toBe(true)
+    expect(result.backup).toBeTruthy()
+    expect(readFileSync(result.backup!, 'utf8')).toBe(patch)
+    const text = readFileSync(file, 'utf8')
+    expect(text).toContain('# 顶部注释：DSH 插件配置')
+    expect(text).toContain('# 另一行注释')
+    expect(text).toContain('# 会话编排配置')
+    expect(text).toContain('sessionEnabled: true')
+    expect(text).toContain('keepMe: 42')
+    const parsed = parse(text) as any[]
+    expect(parsed.find((row) => row.id === 'dsh-memory-evolve').config.keepMe).toBe(42)
+  })
+
+  it('refuses to rewrite a non-list cordis.patch.yml', () => {
+    const root = mkdtempSync(join(tmpdir(), 'dsh-test-'))
+    tempDirs.push(root)
+    const profileDir = join(root, 'profile')
+    mkdirSync(profileDir)
+    process.env.DSH_PROFILE_DIR = profileDir
+    writeFileSync(join(profileDir, 'cordis.patch.yml'), 'plugins:\n  dsh-memory-evolve: {}\n', 'utf8')
+    const settings = defaultSettings(root)
+    const paths = buildPaths(join(root, 'userData'), settings, {
+      foregroundScript: join(root, 'poll-fg.ps1'),
+      pluginSourceDir: join(root, 'plugin'),
+    })
+    const result = new DshManager(settings, paths).ensureProfileConfig()
+    expect(result.ok).toBe(false)
+    expect(result.message).toContain('顶层不是 YAML 列表')
+  })
 })

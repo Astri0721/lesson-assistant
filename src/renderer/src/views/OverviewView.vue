@@ -4,6 +4,7 @@ import { NTag } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
 import { useAppStore } from '@/stores/app'
 import type { SubjectInfo } from '@/types'
+import SetupGuide from '@/components/SetupGuide.vue'
 
 const store = useAppStore()
 
@@ -58,12 +59,7 @@ function fmtTime(ts?: number) {
 
 <template>
   <n-space vertical :size="16" style="padding: 18px 0">
-    <n-alert v-if="!dshReady" type="warning" title="还差一步：检查 DSH 环境">
-      <n-space align="center" :size="10">
-        <n-text>还没有找到完整的 DSH 环境或课程插件。</n-text>
-        <n-button size="small" type="primary" @click="store.activeTab = 'settings'">去设置</n-button>
-      </n-space>
-    </n-alert>
+    <SetupGuide v-if="!dshReady" />
     <n-grid :cols="6" :x-gap="12" responsive="screen">
       <n-gi span="2 s:3 m:1">
         <n-card size="small">

@@ -1,7 +1,8 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
-import { mkdirSync, appendFileSync } from 'node:fs'
+import { existsSync, mkdirSync, appendFileSync } from 'node:fs'
+import { spawn } from 'node:child_process'
 import { dirname, join } from 'node:path'
-import { DshManager, type PluginKey } from './dsh'
+import { DshManager, type ConfigSyncResult, type PluginKey } from './dsh'
 import { buildPaths, defaultSettings, ensureLoopPaths, loadSettings, normalizeGui, saveSettings, type AppPaths, type AppSettings } from './paths'
 import { LessonService } from './service'
 
@@ -11,7 +12,17 @@ let paths: AppPaths
 const service = new LessonService({} as AppPaths)
 const dsh = new DshManager({} as AppSettings, {} as AppPaths)
 let pollTimer: NodeJS.Timeout | null = null
+let recheckTimer: NodeJS.Timeout | null = null
 let polling = false
+let setupPromise: Promise<{ ok: boolean; message: string; logs: string[] }> | null = null
+let missingPrereq = true
+let setupState: {
+  phase: 'idle' | 'running' | 'done' | 'failed'
+  message: string
+  logs: string[]
+  at: number
+  auto: boolean
+} = { phase: 'idle', message: '尚未检查 DSH 环境', logs: [], at: 0, auto: false }
 
 function logApp(message: string): void {
   try {
@@ -53,7 +64,7 @@ function applyPaths(next: AppSettings): void {
 async function currentSnapshot() {
   try {
     const snapshot = await service.snapshot()
-    return { ...snapshot, dsh: dsh.status() }
+    return { ...snapshot, dsh: dsh.status(), setup: setupState }
   } catch (error) {
     logApp('snapshot 失败：' + (error instanceof Error ? error.stack || error.message : String(error)))
     throw error
@@ -80,19 +91,96 @@ function startPoller(): void {
   pollTimer = setInterval(() => void tick(), 3000)
 }
 
-async function autoSetupDsh(): Promise<void> {
-  try {
-    const status = dsh.status()
-    if (!status.cli || !status.profileExists) {
-      logApp('启动环境检查：未找到可用的 DSH 命令或配置目录，跳过自动安装。')
-      return
+async function runSetup(auto: boolean): Promise<{ ok: boolean; message: string; logs: string[] }> {
+  if (setupPromise) return setupPromise
+  setupState = { phase: 'running', message: auto ? '正在自动检查和安装 DSH 插件…' : '正在检查和安装 DSH 插件…', logs: [], at: Date.now(), auto }
+  setupPromise = (async (): Promise<{ ok: boolean; message: string; logs: string[] }> => {
+    try {
+      const status = dsh.status()
+      if (!status.cli || !status.profileExists) {
+        const message = !status.cli
+          ? '没找到 dsh 命令。请先安装 DSH，或稍后在设置里填写 dsh 路径。'
+          : '找不到 DSH 配置目录：' + status.profileDir + '（请先启动一次 DSH Web / Desktop）'
+        setupState = { phase: 'failed', message, logs: [], at: Date.now(), auto }
+        logApp('环境检查：' + message)
+        return { ok: false, message, logs: [] }
+      }
+      const result = await dsh.installMissing()
+      setupState = { phase: result.ok ? 'done' : 'failed', message: result.message, logs: result.logs.slice(-40), at: Date.now(), auto }
+      logApp('环境检查：' + result.message)
+      if (result.logs.length > 0) logApp(result.logs.join('\n'))
+      return result
+    } catch (error) {
+      const message = '环境检查失败：' + (error instanceof Error ? error.message : String(error))
+      setupState = { phase: 'failed', message, logs: [], at: Date.now(), auto }
+      logApp(message)
+      return { ok: false, message, logs: [] }
     }
-    const result = await dsh.installMissing()
-    logApp('启动环境检查：' + result.message)
-    if (result.logs.length > 0) logApp(result.logs.join('\n'))
-  } catch (error) {
-    logApp('启动环境检查失败：' + (error instanceof Error ? error.stack || error.message : String(error)))
+  })()
+  try {
+    return await setupPromise
+  } finally {
+    setupPromise = null
   }
+}
+
+function syncProfileConfig(): ConfigSyncResult | null {
+  try {
+    if (!dsh.status().profileExists) return null
+    return dsh.ensureProfileConfig()
+  } catch (error) {
+    return { ok: false, message: '同步 DSH 配置失败：' + (error instanceof Error ? error.message : String(error)) }
+  }
+}
+
+async function restartDsh(): Promise<{ ok: boolean; message: string }> {
+  const exe = dsh.exe() ?? paths.dshExe
+  if (!exe || !existsSync(exe)) {
+    return { ok: false, message: '未找到 DSH Desktop 程序，无法自动重启，请手动重启 DSH。' }
+  }
+  const escaped = exe.replace(/'/g, "''")
+  const script = `Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -eq '${escaped}' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`
+  await new Promise<void>((resolve) => {
+    const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script], {
+      windowsHide: true,
+      stdio: 'ignore',
+    })
+    child.on('close', () => resolve())
+    child.on('error', () => resolve())
+  })
+  await new Promise((resolve) => setTimeout(resolve, 900))
+  const child = spawn(exe, [], { detached: true, stdio: 'ignore', cwd: dirname(exe) })
+  child.unref()
+  return { ok: true, message: '已请求重启 DSH Desktop，等待心跳…' }
+}
+
+function startRecheck(): void {
+  if (recheckTimer) return
+  recheckTimer = setInterval(() => {
+    void (async () => {
+      if (setupPromise) return
+      try {
+        let status = dsh.status()
+        if (!status.cli || !status.profileExists) {
+          dsh.refreshDetection()
+          status = dsh.status()
+        }
+        const missing = !status.cli || !status.profileExists
+        if (!missing && missingPrereq) {
+          missingPrereq = false
+          void runSetup(true)
+          return
+        }
+        if (!missing && setupState.phase === 'idle') {
+          const ready = status.plugins.every((plugin) => plugin.installed && plugin.configured)
+          if (!ready) void runSetup(true)
+        }
+        missingPrereq = missing
+      } catch {
+        /* 忽略检测错误 */
+      }
+    })()
+  }, 20000)
 }
 
 function createWindow(): void {
@@ -148,12 +236,27 @@ function registerIpc(): void {
   ipcMain.handle('import:cancel', () => service.cancelImport())
 
   ipcMain.handle('dsh:status', () => ({ ok: true, status: dsh.status() }))
+  ipcMain.handle('dsh:refresh', () => {
+    dsh.refreshDetection()
+    return { ok: true, status: dsh.status() }
+  })
   ipcMain.handle('dsh:install-all', async () => {
-    const result = await dsh.installMissing()
-    return result
+    return runSetup(false)
   })
   ipcMain.handle('dsh:install-one', (_event, key: PluginKey) => dsh.installOne(key))
-  ipcMain.handle('dsh:apply-config', () => dsh.applyConfigOnly())
+  ipcMain.handle('dsh:apply-config', () => {
+    const result = syncProfileConfig()
+    return result ?? { ok: false, message: '找不到 DSH 配置目录' }
+  })
+  ipcMain.handle('dsh:open-gui', async () => {
+    try {
+      await shell.openExternal(paths.dshGui)
+      return { ok: true }
+    } catch (error) {
+      return { ok: false, message: error instanceof Error ? error.message : String(error) }
+    }
+  })
+  ipcMain.handle('dsh:restart', () => restartDsh())
 
   ipcMain.handle('settings:get', () => ({ ok: true, settings, paths: pathsForRenderer() }))
   ipcMain.handle('settings:save', (_event, patch: Partial<AppSettings>) => {
@@ -168,7 +271,8 @@ function registerIpc(): void {
     }
     saveSettings(app.getPath('userData'), next)
     applyPaths(next)
-    return { ok: true, settings, paths: pathsForRenderer() }
+    const config = syncProfileConfig()
+    return { ok: true, settings, paths: pathsForRenderer(), config }
   })
 
   ipcMain.handle('workspace:pick', async () => {
@@ -182,7 +286,8 @@ function registerIpc(): void {
     const next = { ...settings, workspaceDir: dir }
     saveSettings(app.getPath('userData'), next)
     applyPaths(next)
-    return { ok: true, workspaceDir: dir, paths: pathsForRenderer() }
+    const config = syncProfileConfig()
+    return { ok: true, workspaceDir: dir, paths: pathsForRenderer(), config }
   })
 
   ipcMain.handle('workspace:open', async () => {
@@ -220,8 +325,9 @@ if (!gotLock) {
     applyPaths(settings)
     registerIpc()
     startPoller()
+    startRecheck()
     createWindow()
-    void autoSetupDsh()
+    void runSetup(true)
   })
 
   app.on('activate', () => {
@@ -232,6 +338,10 @@ if (!gotLock) {
     if (pollTimer) {
       clearInterval(pollTimer)
       pollTimer = null
+    }
+    if (recheckTimer) {
+      clearInterval(recheckTimer)
+      recheckTimer = null
     }
     app.quit()
   })

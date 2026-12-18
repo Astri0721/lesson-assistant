@@ -1,4 +1,4 @@
-import type { DshEnvStatus, NoteDetail, ResolvedImport, Snapshot } from './types'
+import type { ConfigSyncResult, DshEnvStatus, NoteDetail, ResolvedImport, Snapshot } from './types'
 
 interface LessonApi {
   getState: () => Promise<Snapshot>
@@ -12,12 +12,15 @@ interface LessonApi {
   startImport: (payload: Record<string, unknown>) => Promise<{ ok: boolean; job: { id: string; total: number }; queued: number; engineFresh: boolean }>
   cancelImport: () => Promise<{ ok: boolean; message?: string }>
   getDshStatus: () => Promise<{ ok: boolean; status: DshEnvStatus }>
+  refreshDsh: () => Promise<{ ok: boolean; status: DshEnvStatus }>
   installDshPlugins: () => Promise<{ ok: boolean; message: string; logs: string[] }>
   installDshPlugin: (key: string) => Promise<{ ok: boolean; message: string; logs: string[] }>
-  applyDshConfig: () => Promise<{ ok: boolean; message: string }>
+  applyDshConfig: () => Promise<ConfigSyncResult>
+  openDshGui: () => Promise<{ ok: boolean; message?: string }>
+  restartDsh: () => Promise<{ ok: boolean; message: string }>
   getSettings: () => Promise<{ ok: boolean; settings: Record<string, unknown>; paths: Record<string, string> }>
-  saveSettings: (patch: Record<string, unknown>) => Promise<{ ok: boolean; settings: Record<string, unknown>; paths: Record<string, string> }>
-  pickWorkspace: () => Promise<{ ok: boolean; canceled?: boolean; workspaceDir?: string; paths?: Record<string, string> }>
+  saveSettings: (patch: Record<string, unknown>) => Promise<{ ok: boolean; settings: Record<string, unknown>; paths: Record<string, string>; config?: ConfigSyncResult | null }>
+  pickWorkspace: () => Promise<{ ok: boolean; canceled?: boolean; workspaceDir?: string; paths?: Record<string, string>; config?: ConfigSyncResult | null }>
   openWorkspace: () => Promise<{ ok: boolean; error?: string }>
 }
 
@@ -64,9 +67,12 @@ export const startImport = (payload: {
 export const cancelImport = () => call(() => window.lessonApi.cancelImport())
 
 export const getDshStatus = () => call(() => window.lessonApi.getDshStatus())
+export const refreshDsh = () => call(() => window.lessonApi.refreshDsh())
 export const installDshPlugins = () => call(() => window.lessonApi.installDshPlugins())
 export const installDshPlugin = (key: string) => call(() => window.lessonApi.installDshPlugin(key))
 export const applyDshConfig = () => call(() => window.lessonApi.applyDshConfig())
+export const openDshGui = () => call(() => window.lessonApi.openDshGui())
+export const restartDsh = () => call(() => window.lessonApi.restartDsh())
 export const getSettings = () => call(() => window.lessonApi.getSettings())
 export const saveSettings = (patch: Record<string, unknown>) => call(() => window.lessonApi.saveSettings(patch))
 export const pickWorkspace = () => call(() => window.lessonApi.pickWorkspace())

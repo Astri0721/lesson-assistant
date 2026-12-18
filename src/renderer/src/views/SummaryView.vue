@@ -8,7 +8,12 @@ const props = defineProps<{ onOpenNotes?: () => void }>()
 const store = useAppStore()
 
 const latest = computed(() => {
-  const list = [...store.notes].sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
+  const list = [...store.notes].sort(
+    (a, b) =>
+      (b.updatedAt ?? 0) - (a.updatedAt ?? 0) ||
+      (b.order ?? 0) - (a.order ?? 0) ||
+      a.title.localeCompare(b.title),
+  )
   return list[0] ?? null
 })
 

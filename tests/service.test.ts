@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mkdtempSync, mkdirSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { buildPaths, defaultSettings } from '../src/main/paths'
@@ -95,6 +95,87 @@ describe('service helpers', () => {
       expect(written.stablePolls).toBe(5)
       expect(written.deliverEnabled).toBe(false)
       expect(service.readControl().pollIntervalMs).toBe(5000)
+    } finally {
+      cleanup()
+    }
+  })
+
+  it('rejects over-limit imports instead of silently truncating', () => {
+    const { paths, cleanup } = tempPaths()
+    try {
+      const service = new LessonService(paths)
+      const episodes = [
+        { index: 1, title: '一', bvid: 'BV1' },
+        { index: 2, title: '二', bvid: 'BV2' },
+        { index: 3, title: '三', bvid: 'BV3' },
+      ]
+      expect(() => service.startImport({ episodes, maxEpisodes: 2 })).toThrow('本次最多导入 2 集，你勾选了 3 集')
+      expect(() => service.startImport({ episodes, maxEpisodes: 2, autoDeliver: true })).toThrow('本次最多导入')
+    } finally {
+      cleanup()
+    }
+  })
+
+  it('rejects a second import while the current job is active', () => {
+    const { paths, cleanup } = tempPaths()
+    try {
+      const service = new LessonService(paths)
+      const episodes = [{ index: 1, title: '一', bvid: 'BV1' }]
+      const first = service.startImport({ episodes, maxEpisodes: 5 })
+      expect(first.queued).toBe(1)
+      expect(() => service.startImport({ episodes, maxEpisodes: 5 })).toThrow('已有导入任务')
+      const job = JSON.parse(readFileSync(paths.importJobPath, 'utf8'))
+      expect(job.episodes).toHaveLength(1)
+      // 任务完成后允许再次导入
+      writeFileSync(
+        paths.importStatusPath,
+        JSON.stringify({ jobId: job.id, state: 'done', done: 1, total: 1, results: [], updatedAt: Date.now() }),
+        'utf8',
+      )
+      expect(service.startImport({ episodes, maxEpisodes: 5 }).queued).toBe(1)
+    } finally {
+      cleanup()
+    }
+  })
+
+  it('counts failed import results across the whole job', () => {
+    const { paths, cleanup } = tempPaths()
+    try {
+      const service = new LessonService(paths)
+      const episodes = Array.from({ length: 25 }, (_, i) => ({ index: i + 1, title: '第' + (i + 1) + '集', bvid: 'BV' + i }))
+      const job = { id: 'imp-errors', createdAt: Date.now(), cancel: false, episodes, options: {}, collection: { title: 't', kind: 'multipart' } }
+      const results = Array.from({ length: 25 }, (_, i) => {
+        if (i < 4) return { index: i + 1, title: '第' + (i + 1) + '集', ok: false, message: '失败', ms: 1 }
+        if (i < 6) return { index: i + 1, title: '第' + (i + 1) + '集', ok: false, skipped: true, message: '跳过', ms: 1 }
+        return { index: i + 1, title: '第' + (i + 1) + '集', ok: true, subject: '学科', ms: 1 }
+      })
+      writeFileSync(paths.importJobPath, JSON.stringify(job), 'utf8')
+      writeFileSync(
+        paths.importStatusPath,
+        JSON.stringify({ jobId: job.id, state: 'done', done: 25, total: 25, results, updatedAt: Date.now() }),
+        'utf8',
+      )
+      const summary = service.importSummary()
+      expect(summary.errors).toBe(4)
+      expect(summary.results).toHaveLength(20)
+    } finally {
+      cleanup()
+    }
+  })
+
+  it('does not queue the same redeliver request twice', async () => {
+    const { paths, cleanup } = tempPaths()
+    try {
+      const service = new LessonService(paths)
+      mkdirSync(paths.manualsDir, { recursive: true })
+      writeFileSync(join(paths.manualsDir, '测试学科.md'), '# 测试学科 学习手册\n\n---\n\n## 测试笔记\n正文\n', 'utf8')
+      const id = '测试学科#测试笔记'
+      const first = await service.noteAction(id, { action: 'redeliver' })
+      expect(first.queued).toBe(true)
+      expect(first.duplicate).toBeUndefined()
+      const second = await service.noteAction(id, { action: 'redeliver' })
+      expect(second.duplicate).toBe(true)
+      expect(service.readControl().requests).toHaveLength(1)
     } finally {
       cleanup()
     }
