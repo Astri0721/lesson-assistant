@@ -30,17 +30,20 @@ export function createDesktopNotifier(options: DesktopNotifierOptions): (title: 
   }
 }
 
+export type SnapshotWatcher = ((snapshot: Snapshot) => void) & { reset: () => void }
+
 export function createSnapshotWatcher(
   push: (title: string, body: string, target?: NavigateTarget) => void,
-): (snapshot: Snapshot) => void {
+): SnapshotWatcher {
   const state = {
     seeded: false,
     notes: new Map<string, string>(),
     importState: 'none',
     study: new Map<string, string>(),
+    quiz: new Map<string, string>(),
   }
 
-  return (snapshot) => {
+  const watcher = ((snapshot: Snapshot): void => {
     const notes = snapshot.notes.notes
     const currentIds = new Set(notes.map((note) => note.id))
     const importState = snapshot.import.hasJob ? snapshot.import.state : 'none'
@@ -48,7 +51,10 @@ export function createSnapshotWatcher(
     if (!state.seeded) {
       for (const note of notes) state.notes.set(note.id, note.status)
       state.importState = importState
-    for (const item of snapshot.study?.items ?? []) state.study.set(item.id, item.status)
+      for (const item of snapshot.study?.items ?? []) {
+        state.study.set(item.id, item.status)
+        state.quiz.set(item.id, item.quizStatus ?? '')
+      }
       state.seeded = true
       return
     }
@@ -99,6 +105,7 @@ export function createSnapshotWatcher(
     const studyIds = new Set((snapshot.study?.items ?? []).map((item) => item.id))
     for (const item of snapshot.study?.items ?? []) {
       const previous = state.study.get(item.id)
+      const previousQuiz = state.quiz.get(item.id)
       if (previous !== undefined && previous !== item.status) {
         if (item.status === 'done') {
           push('复习资料整理好了', `${item.subject} · ${item.title}`, { tab: 'study', studyId: item.id })
@@ -106,10 +113,31 @@ export function createSnapshotWatcher(
           push('复习资料整理失败', `${item.subject} · ${item.title}${item.error ? '\n' + item.error : ''}`, { tab: 'study', studyId: item.id })
         }
       }
+      if (previousQuiz !== undefined && previousQuiz !== (item.quizStatus ?? '')) {
+        if (item.quizStatus === 'done') {
+          push('复习题已生成', `${item.subject} · ${item.title} · ${item.quizCount ?? 0} 道题`, { tab: 'study', studyId: item.id })
+        } else if (item.quizStatus === 'error') {
+          push('复习题生成失败', `${item.subject} · ${item.title}${item.quizError ? '\n' + item.quizError : ''}`, { tab: 'study', studyId: item.id })
+        }
+      }
       state.study.set(item.id, item.status)
+      state.quiz.set(item.id, item.quizStatus ?? '')
     }
     for (const id of [...state.study.keys()]) {
-      if (!studyIds.has(id)) state.study.delete(id)
+      if (!studyIds.has(id)) {
+        state.study.delete(id)
+        state.quiz.delete(id)
+      }
     }
+  }) as SnapshotWatcher
+
+  watcher.reset = () => {
+    state.seeded = false
+    state.notes.clear()
+    state.importState = 'none'
+    state.study.clear()
+    state.quiz.clear()
   }
+
+  return watcher
 }

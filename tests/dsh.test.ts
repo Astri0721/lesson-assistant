@@ -4,7 +4,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parse } from 'yaml'
 import { buildPaths, defaultSettings } from '../src/main/paths'
-import { DshManager, patchHasConfig, patchHasInsert } from '../src/main/dsh'
+import {
+  DshManager,
+  comparePluginVersions,
+  patchHasConfig,
+  patchHasInsert,
+  shouldUpdatePlugin,
+} from '../src/main/dsh'
 
 const tempDirs: string[] = []
 const previousProfileDir = process.env.DSH_PROFILE_DIR
@@ -149,5 +155,66 @@ describe('DshManager.ensureProfileConfig', () => {
     const result = new DshManager(settings, paths).ensureProfileConfig()
     expect(result.ok).toBe(false)
     expect(result.message).toContain('顶层不是 YAML 列表')
+  })
+})
+
+describe('plugin version update policy', () => {
+  it('only updates when the available version is newer', () => {
+    expect(comparePluginVersions('0.4.4', '0.4.3')).toBe(1)
+    expect(comparePluginVersions('v1.2.0', '1.2.0')).toBe(0)
+    expect(comparePluginVersions('1.0.0-beta', '1.0.0')).toBe(-1)
+    expect(comparePluginVersions('not-a-version', '1.0.0')).toBeNull()
+    expect(shouldUpdatePlugin('0.4.4', '0.4.3')).toBe(true)
+    expect(shouldUpdatePlugin('0.4.3', '0.4.3')).toBe(false)
+    expect(shouldUpdatePlugin('0.4.2', '0.4.3')).toBe(false)
+    expect(shouldUpdatePlugin('custom-build', '0.4.3')).toBe(true)
+    expect(shouldUpdatePlugin('', '0.4.3')).toBe(false)
+  })
+})
+
+describe('DshManager plugin backups', () => {
+  it('backs up the installed plugin before an update and rolls back to the previous version', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'dsh-test-'))
+    tempDirs.push(root)
+    const profileDir = join(root, 'profile')
+    const installedDir = join(profileDir, 'node_modules', 'dsh-course-notes')
+    mkdirSync(installedDir, { recursive: true })
+    writeFileSync(join(installedDir, 'package.json'), JSON.stringify({ name: 'dsh-course-notes', version: '0.4.3' }))
+    writeFileSync(join(installedDir, 'old.txt'), 'old')
+    writeFileSync(join(profileDir, 'cordis.patch.yml'), '[]\n')
+    writeFileSync(join(profileDir, 'package.json'), JSON.stringify({ dsh: { profile: { bundles: [] } } }))
+    const sourceDir = join(root, 'plugin')
+    mkdirSync(join(sourceDir, 'shared'), { recursive: true })
+    writeFileSync(join(sourceDir, 'package.json'), JSON.stringify({ name: 'dsh-course-notes', version: '0.4.4' }))
+    writeFileSync(join(sourceDir, 'shared', 'notes-core.mjs'), 'export {}\n')
+    const fakeCli = join(root, 'fake-dsh.cmd')
+    writeFileSync(fakeCli, '@echo off\r\necho fake dsh %*\r\nexit /b 0\r\n')
+    process.env.DSH_PROFILE_DIR = profileDir
+    const settings = { ...defaultSettings(root), dshCli: fakeCli }
+    const paths = buildPaths(join(root, 'userData'), settings, {
+      foregroundScript: join(root, 'poll-fg.ps1'),
+      pluginSourceDir: sourceDir,
+    })
+    const manager = new DshManager(settings, paths)
+    const status = manager.status()
+    const bridge = status.plugins.find((plugin) => plugin.key === 'course-notes')!
+    expect(bridge.version).toBe('0.4.3')
+    expect(bridge.availableVersion).toBe('0.4.4')
+    expect(bridge.updateAvailable).toBe(true)
+
+    const backup = manager.backupInstalledPlugin('course-notes')
+    expect(backup.ok).toBe(true)
+    if (!backup.ok) return
+    expect(backup.backup?.version).toBe('0.4.3')
+    expect(manager.listPluginBackups('course-notes')).toHaveLength(1)
+
+    // 模拟更新后当前版本变为 0.4.4；回滚应选回 0.4.3 的备份，同时把 0.4.4 也备份下来。
+    writeFileSync(join(installedDir, 'package.json'), JSON.stringify({ name: 'dsh-course-notes', version: '0.4.4' }))
+    const result = await manager.rollbackPlugin('course-notes')
+    expect(result.ok, `${result.message}\n${result.logs.join('\n')}`).toBe(true)
+    expect(result.logs.join('\n')).toContain('回滚 dsh-course-notes 到 0.4.3')
+    expect(result.logs.join('\n')).toContain('link:')
+    const backups = manager.listPluginBackups('course-notes')
+    expect(backups.map((item) => item.version)).toEqual(expect.arrayContaining(['0.4.3', '0.4.4']))
   })
 })

@@ -25,6 +25,7 @@ const api: LessonIpcApi = {
   refreshDsh: () => ipcRenderer.invoke(IpcChannels.dshRefresh),
   installDshPlugins: () => ipcRenderer.invoke(IpcChannels.dshInstallAll),
   installDshPlugin: (key) => ipcRenderer.invoke(IpcChannels.dshInstallOne, key),
+  rollbackDshPlugin: (key) => ipcRenderer.invoke(IpcChannels.dshRollback, key),
   applyDshConfig: () => ipcRenderer.invoke(IpcChannels.dshApplyConfig),
   openDshGui: () => ipcRenderer.invoke(IpcChannels.dshOpenGui),
   restartDsh: () => ipcRenderer.invoke(IpcChannels.dshRestart),
@@ -38,6 +39,11 @@ const api: LessonIpcApi = {
   importStudyImage: (payload) => ipcRenderer.invoke(IpcChannels.studyImportImage, payload),
   getStudyDetail: (id) => ipcRenderer.invoke(IpcChannels.studyDetail, id),
   retryStudy: (id) => ipcRenderer.invoke(IpcChannels.studyRetry, id),
+  generateStudyQuiz: (id) => ipcRenderer.invoke(IpcChannels.studyGenerateQuiz, id),
+  answerStudyQuiz: (id, questionId, choice) => ipcRenderer.invoke(IpcChannels.studyAnswerQuiz, id, questionId, choice),
+  resetStudyQuiz: (id) => ipcRenderer.invoke(IpcChannels.studyResetQuiz, id),
+  createBackup: () => ipcRenderer.invoke(IpcChannels.backupCreate),
+  restoreBackup: () => ipcRenderer.invoke(IpcChannels.backupRestore),
   getPathForFile: (file) => webUtils.getPathForFile(file as Parameters<typeof webUtils.getPathForFile>[0]),
 }
 

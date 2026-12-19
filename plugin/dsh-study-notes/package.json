@@ -1,6 +1,6 @@
 {
   "name": "dsh-study-notes",
-  "version": "0.4.3",
+  "version": "0.6.0",
   "private": true,
   "description": "复习资料整理桥：监听课程助手导入的资料任务，调用当前 DSH 模型整理摘要、老师重点、公式、术语和易错点。",
   "type": "module",

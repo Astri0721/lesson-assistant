@@ -66,6 +66,8 @@ export const refreshDsh = () => call(() => window.lessonApi.refreshDsh())
 export const installDshPlugins = () => call(() => window.lessonApi.installDshPlugins())
 export const installDshPlugin = (key: Parameters<LessonApi['installDshPlugin']>[0]) =>
   call(() => window.lessonApi.installDshPlugin(key))
+export const rollbackDshPlugin = (key: Parameters<LessonApi['rollbackDshPlugin']>[0]) =>
+  call(() => window.lessonApi.rollbackDshPlugin(key))
 export const applyDshConfig = () => call(() => window.lessonApi.applyDshConfig())
 export const openDshGui = () => call(() => window.lessonApi.openDshGui())
 export const restartDsh = () => call(() => window.lessonApi.restartDsh())
@@ -81,6 +83,12 @@ export const importStudyImage = (dataUrl: string, subject: string) =>
   call(() => window.lessonApi.importStudyImage({ dataUrl, subject }))
 export const getStudyDetail = (id: string) => call(() => window.lessonApi.getStudyDetail(id))
 export const retryStudy = (id: string) => call(() => window.lessonApi.retryStudy(id))
+export const generateStudyQuiz = (id: string) => call(() => window.lessonApi.generateStudyQuiz(id))
+export const answerStudyQuiz = (id: string, questionId: string, choice: number) =>
+  call(() => window.lessonApi.answerStudyQuiz(id, questionId, choice))
+export const resetStudyQuiz = (id: string) => call(() => window.lessonApi.resetStudyQuiz(id))
+export const createBackup = () => call(() => window.lessonApi.createBackup())
+export const restoreBackup = () => call(() => window.lessonApi.restoreBackup())
 export const getPathForFile = (file: File) => window.lessonApi.getPathForFile(file)
 
 export type { AppSettingsPatch, ConfigSyncResult, DshEnvStatus, NoteDetail, ResolvedImport, StudyDetail, StudyImportResult }

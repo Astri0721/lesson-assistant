@@ -1,6 +1,13 @@
-import { dialog, ipcMain, Notification, shell } from 'electron'
+import { app, dialog, ipcMain, Notification, shell } from 'electron'
+import { join } from 'node:path'
 import type { ConfigSyncResult, Snapshot } from '../shared/api-types'
-import { IpcChannels, type NavigateTarget, type PathsPayload } from '../shared/ipc'
+import {
+  IpcChannels,
+  type BackupCreateResult,
+  type BackupRestoreResult,
+  type NavigateTarget,
+  type PathsPayload,
+} from '../shared/ipc'
 import {
   parseControlPatch,
   parseId,
@@ -12,8 +19,10 @@ import {
   parseSettingsPatch,
   parseStudyImportFiles,
   parseStudyImportImage,
+  parseStudyQuizAnswer,
 } from '../shared/ipc-validation'
 import { applySettingsPatch, type AppPaths, type AppSettings } from './paths'
+import { createWorkspaceBackup, describeBackupManifest, inspectWorkspaceBackup, restoreWorkspaceBackup } from './backup'
 import type { DshManager, PluginKey } from './dsh'
 import type { LessonService } from './service'
 import type { SetupController } from './setup'
@@ -33,6 +42,7 @@ export interface IpcDependencies {
   applySettingsAndPersist: (next: AppSettings) => void
   syncProfileConfig: () => ConfigSyncResult | null
   pathsForRenderer: () => PathsPayload
+  afterRestore: () => void
 }
 
 export function registerIpcHandlers(deps: IpcDependencies): void {
@@ -90,6 +100,16 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
     return detail ? { ok: true, detail } : { ok: false, message: '找不到这份资料。' }
   })
   ipcMain.handle(IpcChannels.studyRetry, (_event, id: unknown) => studyService.retry(parseId(id, '资料 id')))
+  ipcMain.handle(IpcChannels.studyGenerateQuiz, (_event, id: unknown) =>
+    studyService.generateQuiz(parseId(id, '资料 id')),
+  )
+  ipcMain.handle(IpcChannels.studyAnswerQuiz, (_event, id: unknown, questionId: unknown, choice: unknown) => {
+    const parsed = parseStudyQuizAnswer(id, questionId, choice)
+    return studyService.answerQuiz(parsed.id, parsed.questionId, parsed.choice)
+  })
+  ipcMain.handle(IpcChannels.studyResetQuiz, (_event, id: unknown) =>
+    studyService.resetQuiz(parseId(id, '资料 id')),
+  )
 
   ipcMain.handle(IpcChannels.dshStatus, () => ({ ok: true, status: dsh.status() }))
   ipcMain.handle(IpcChannels.dshRefresh, () => {
@@ -98,6 +118,7 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
   })
   ipcMain.handle(IpcChannels.dshInstallAll, async () => setup.run(false))
   ipcMain.handle(IpcChannels.dshInstallOne, (_event, key: unknown) => dsh.installOne(parsePluginKey(key) as PluginKey))
+  ipcMain.handle(IpcChannels.dshRollback, (_event, key: unknown) => dsh.rollbackPlugin(parsePluginKey(key) as PluginKey))
   ipcMain.handle(IpcChannels.dshApplyConfig, () => deps.syncProfileConfig() ?? { ok: false, message: '找不到 DSH 配置目录' })
   ipcMain.handle(IpcChannels.dshOpenGui, async () => {
     try {
@@ -146,10 +167,82 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
     if (!deps.getSettings().notificationsEnabled) return { ok: false, message: '桌面通知已在设置中关闭' }
     deps.pushNotification(
       '课程助手',
-      '通知已开启。新笔记、投递结果、批量导入和复习资料整理完成时都会在这里提醒你。',
+      '通知已开启。新笔记、投递结果、批量导入、复习资料整理和复习题生成完成时都会在这里提醒你。',
       { tab: 'overview' },
     )
     return { ok: true, message: '已发送一条测试通知' }
+  })
+
+  ipcMain.handle(IpcChannels.backupCreate, async (): Promise<BackupCreateResult> => {
+    const parent = windows.current
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+    const options: Electron.SaveDialogOptions = {
+      title: '备份课程助手工作区',
+      defaultPath: join(app.getPath('documents'), `课程助手备份-${stamp}.zip`),
+      filters: [{ name: '课程助手备份', extensions: ['zip'] }],
+    }
+    const result = parent ? await dialog.showSaveDialog(parent, options) : await dialog.showSaveDialog(options)
+    if (result.canceled || !result.filePath) return { ok: false, canceled: true }
+    const target = result.filePath.toLowerCase().endsWith('.zip') ? result.filePath : result.filePath + '.zip'
+    try {
+      const manifest = createWorkspaceBackup(deps.getPaths(), target, app.getVersion())
+      return {
+        ok: true,
+        path: target,
+        files: manifest.totalFiles,
+        bytes: manifest.totalBytes,
+        message: `已备份 ${manifest.totalFiles} 个文件到 ${target}`,
+      }
+    } catch (error) {
+      return { ok: false, message: error instanceof Error ? error.message : String(error) }
+    }
+  })
+
+  ipcMain.handle(IpcChannels.backupRestore, async (): Promise<BackupRestoreResult> => {
+    const parent = windows.current
+    const options: Electron.OpenDialogOptions = {
+      title: '选择课程助手备份文件',
+      properties: ['openFile'],
+      filters: [{ name: '课程助手备份', extensions: ['zip'] }],
+    }
+    const result = parent ? await dialog.showOpenDialog(parent, options) : await dialog.showOpenDialog(options)
+    const file = result.canceled ? '' : result.filePaths[0] ?? ''
+    if (!file) return { ok: false, canceled: true }
+    let manifest
+    try {
+      manifest = inspectWorkspaceBackup(file).manifest
+    } catch (error) {
+      return { ok: false, message: error instanceof Error ? error.message : String(error) }
+    }
+    const messageOptions: Electron.MessageBoxOptions = {
+      type: 'warning',
+      title: '从备份恢复',
+      message: '确定要用这个备份覆盖当前数据吗？',
+      detail:
+        `备份时间：${new Date(manifest.createdAt).toLocaleString('zh-CN')}\n` +
+        `备份内容：${describeBackupManifest(manifest)}\n\n` +
+        '会覆盖当前的知识地图、笔记中心、复习资料；恢复前会自动把当前数据另外备份一份。',
+      buttons: ['取消', '恢复并覆盖'],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+    }
+    const confirm = parent
+      ? await dialog.showMessageBox(parent, messageOptions)
+      : await dialog.showMessageBox(messageOptions)
+    if (confirm.response !== 1) return { ok: false, canceled: true }
+    try {
+      const outcome = restoreWorkspaceBackup(deps.getPaths(), file, app.getVersion())
+      deps.afterRestore()
+      return {
+        ok: true,
+        files: outcome.manifest.totalFiles,
+        safetyBackup: outcome.safetyBackup,
+        message: `已恢复 ${outcome.manifest.totalFiles} 个文件${outcome.safetyBackup ? '；恢复前的数据已自动另存' : ''}`,
+      }
+    } catch (error) {
+      return { ok: false, message: error instanceof Error ? error.message : String(error) }
+    }
   })
 
 }

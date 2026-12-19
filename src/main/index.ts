@@ -1,12 +1,12 @@
 import { app, type Tray } from 'electron'
 import { appendFileSync, mkdirSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { dirname, join } from 'node:path'
 import { IpcChannels, type NavigateTarget, type PathsPayload } from '../shared/ipc'
 import type { SetupState, Snapshot } from '../shared/api-types'
 import type { AppSettings, WindowBounds } from '../shared/settings'
 import { DshManager } from './dsh'
 import { registerIpcHandlers } from './ipc'
-import { createDesktopNotifier, createSnapshotWatcher } from './notifications'
+import { createDesktopNotifier, createSnapshotWatcher, type SnapshotWatcher } from './notifications'
 import {
   applySettingsPatch,
   buildPaths,
@@ -33,7 +33,7 @@ let windows: WindowManager | null = null
 let tray: Tray | null = null
 let setupController: SetupController | null = null
 let notify: ((title: string, body: string, target?: NavigateTarget) => void) | null = null
-let handleSnapshot: ((snapshot: Snapshot) => void) | null = null
+let handleSnapshot: SnapshotWatcher | null = null
 let pollTimer: NodeJS.Timeout | null = null
 let polling = false
 
@@ -112,11 +112,22 @@ function pathsForRenderer(): PathsPayload {
   }
 }
 
+// 开发版使用独立 userData，避免和已安装的正式版抢单实例锁、设置和缓存。
+const hasUserDataOverride =
+  process.argv.some((arg) => arg.startsWith('--user-data-dir')) || Boolean(process.env.LESSON_ASSISTANT_USER_DATA)
+if (!app.isPackaged && !hasUserDataOverride) {
+  const devUserData = join(app.getPath('appData'), 'lesson-assistant-dev')
+  mkdirSync(devUserData, { recursive: true })
+  app.setPath('userData', devUserData)
+}
+
 const gotLock = app.requestSingleInstanceLock()
 if (!gotLock) {
   app.quit()
 } else {
-  if (process.platform === 'win32') app.setAppUserModelId('com.lessonassistant.desktop')
+  if (process.platform === 'win32') {
+    app.setAppUserModelId(app.isPackaged ? 'com.lessonassistant.desktop' : 'com.lessonassistant.desktop.dev')
+  }
 
   app.on('second-instance', () => {
     windows?.show()
@@ -193,6 +204,10 @@ if (!gotLock) {
       },
       syncProfileConfig: () => setupController?.syncProfileConfig() ?? null,
       pathsForRenderer,
+      afterRestore: () => {
+        applyPaths(settings)
+        handleSnapshot?.reset()
+      },
     })
     startPoller()
     setupController.startRecheck()

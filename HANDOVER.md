@@ -1,6 +1,6 @@
 # 课程助手 · 开发交接（Handover）
 
-> 更新时间：2026-12-19。主分支基线已迁移为 Electron 桌面版；分支 `feature` 上完成桌面化改造、第一批体验修复、托盘/图标、第二批体验完善，以及第一版「复习资料」。本地分支 `refactor/v0.5-terminal-ui` 上完成 v0.5 界面改版与工程加固。
+> 更新时间：2026-12-19。主分支基线已迁移为 Electron 桌面版；分支 `feature` 上完成桌面化改造、第一批体验修复、托盘/图标、第二批体验完善，以及第一版「复习资料」。本地分支 `refactor/v0.5-terminal-ui` 上完成 v0.5 界面改版与工程加固；分支 `feat/v0.6-practice` 上完成第二阶段出题闭环、备份/恢复、插件更新与回滚，以及开发/安装用户数据目录隔离。
 
 ## 1. 这一版做了什么
 
@@ -16,7 +16,7 @@
 - 后续修复：DSH 插件随应用打包（coursemap / memory-evolve 内置副本，优先本地 link 安装，避免 GitHub 慢下载；course-notes 与新增的 study-notes 直接 link 本地源码）；DSH 安装子进程关闭 stdin 并加超时/进程树清理，逐步上报安装进度；启动完成后的自动重查不再重复执行成功过的检查。
 - 托盘与图标：新增 `build/icon.ico`（16–256 多尺寸，绿色圆角底 + 白色展开书本 + 橙色播放三角）和 `build/icon.png`；Electron 主进程创建系统托盘（打开/隐藏/退出，左键显示窗口），关闭窗口时隐藏到托盘继续运行，只有真正退出才关闭；单实例二次启动会显示已隐藏的窗口；打包通过 `extraResources` 带上托盘图标，窗口与 exe 使用同一图标。
 - 第二批体验完善：界面改为左侧导航 + 顶栏的页面布局（首页 / 实时轮询 / 实时总结 / 笔记管理 / 批量导入 / 设置 / 日志，后来新增复习资料），设置页的日志拆成独立 `LogsView`；首页重做为“当前屏幕状态 + 五阶段流水线 + 最新笔记 + 小账本 + 学科书架”，增加浅色/深色主题并统一 CSS 变量；笔记管理增加搜索、学科/状态筛选和编辑/预览双栏；批量导入增加粘贴、分集筛选、进度条、结果筛选与失败集重试；新增桌面通知（新笔记生成、投递结果、批量导入完成）并支持设置页开关与测试通知；日志页支持搜索、3 秒自动刷新、跟随末尾与复制。
-- 第一版「复习资料」：侧边栏「资料」组新增复习资料页（第八个页面）；主进程 `study.ts`/`study-parse.ts` 负责导入（PDF/PPTX/DOCX/图片/TXT/MD）、本地解析、任务队列、快照与重试；新增 DSH 插件 `plugin/dsh-study-notes` 调当前模型整理摘要、老师标注/AI 判断重点、公式、术语和易错点；图片识别用 Windows 内置 OCR 兜底，模型支持看图时附上原图；整理结果只在 App 内查看，失败可重试，出题按钮显示“锐意开发中”。新增依赖 `fast-xml-parser`、`fflate`（已有 `pdfjs-dist`、`docx`、`yaml`）。
+- 第一版「复习资料」：侧边栏「资料」组新增复习资料页（第八个页面）；主进程 `study.ts`/`study-parse.ts` 负责导入（PDF/PPTX/DOCX/图片/TXT/MD）、本地解析、任务队列、快照与重试；新增 DSH 插件 `plugin/dsh-study-notes` 调当前模型整理摘要、老师标注/AI 判断重点、公式、术语和易错点；图片识别用 Windows 内置 OCR 兜底，模型支持看图时附上原图；整理结果只在 App 内查看，失败可重试（出题功能在 v0.6 补齐）。新增依赖 `fast-xml-parser`、`fflate`（已有 `pdfjs-dist`、`docx`、`yaml`）。
 - **v0.5（重构 + UI 改版）**：
   - 设置/窗口迁移：`src/shared/settings.ts` 定义 schema v2，新增外观（深/浅主题、紧凑/舒适用距、侧栏折叠、终端效果）；旧设置自动迁移并备份 `settings.json.v1.bak`；旧 `localStorage['lesson-assistant-theme']` 首次加载迁移进新设置；窗口默认 960×600、最小 800×520，记住上次大小/位置并校验屏幕可见区域。
   - 主进程拆分：`index.ts` 保留启动编排/快照广播/通知对比，窗口交给 `window.ts`，IPC 注册交给 `ipc.ts`，通知交给 `notifications.ts`，首次安装编排交给 `setup.ts`，托盘交给 `tray.ts`，资源路径交给 `resources.ts`。
@@ -24,6 +24,12 @@
   - 渲染层结构：新增 `navigation.ts`（导航分组/元数据）和 `CommandPalette.vue`（Ctrl+K 命令面板 + 本地终端彩蛋）；AppShell 负责深色侧栏/顶栏、可折叠导航、隐藏标题栏拖动区、启动自检和 Logo 十连击警戒配色；八个页面改为异步组件按页懒加载，确认页面拆分为独立 chunk；所有页面统一到终端面板样式并补 800–1280 宽度响应式规则。
   - 测试：新增 `tests/settings.test.ts` 与 `tests/ipc-validation.test.ts`；`pnpm type-check` 同时跑 `vue-tsc` 与 node 侧 `tsc --noEmit`；四个测试文件共 25 个用例通过。
   - 体积顺手清理：`plugin/dsh-course-notes/shared/`、`plugin/dsh-study-notes/shared/`、`plugin/dsh-study-notes/build/` 为 `pnpm build:plugin` 生成物，改由 `.gitignore` 忽略、不再入库。
+- **v0.6（学习闭环 + 兜底）**：
+  - 出题闭环：复习资料整理完成后可发起 `quiz` 任务，由 `dsh-study-notes` 根据重点清单生成 5–8 道单选题（写入 `quiz.json`）；`StudyView.vue` 支持全部题目/只练错题、作答解析、上一题/下一题和清空记录；`studyService.generateQuiz/answerQuiz/resetQuiz` 负责排队、校验与写 `quiz-state.json`；`StudyQuiz`/`StudyQuizState` 和 `normalizeStudyQuiz` 统一规范化及兼容旧数据。作答/出题完成、失败会发系统通知。
+  - 备份/恢复：新增 `src/main/backup.ts`，把知识地图（仅 `.state/manuals` 及产出，不含运行态日志/状态）、笔记中心、复习资料（不含 `jobs/` 与插件运行文件）打为带 `manifest.json` 的 zip；恢复前校验清单与路径、解压到暂存目录、生成 `pre-restore` 安全备份后整目录替换，支持失败回退。IPC 新增 `backup:create`/`backup:restore`，设置页有「备份到文件 / 从备份恢复」。
+  - 插件更新/回滚：`DshManager` 对四个内置插件比较源码版本（`coursemap`/`memory-evolve` 也已覆盖），更新或重装前把已安装包复制到 `plugin-backups/<key>/<时间>-<随机>/package`（保留最近 3 份）；设置页显示 `availableVersion`/`updateAvailable`/`rollbackVersion`，可单个更新或回滚，回滚前也会先备份当前版本；`dsh plugin` 的 `.cmd` 调用改用 `windowsVerbatimArguments` 避免参数被二次拆包。
+  - 开发数据隔离：`main/index.ts` 在非打包且未显式传 `--user-data-dir`/`LESSON_ASSISTANT_USER_DATA` 时，把 `userData` 指向 `%APPDATA%\lesson-assistant-dev`，并给 `setAppUserModelId` 加 `--dev` 后缀，避免 `pnpm dev` 和已安装版抢单实例锁。
+  - 测试：新增 `tests/backup.test.ts`、`tests/study-quiz.test.ts`；目前 6 个测试文件共 31 个用例通过。
 
 ## 2. 目录与模块
 
@@ -38,8 +44,9 @@ src/
 │  ├─ tray.ts         系统托盘
 │  ├─ resources.ts    安装包内资源路径（dsh-plugins / 脚本 / PDF worker / 图标）
 │  ├─ service.ts      原后端业务：控制文件、心跳、前台窗口、日志解析、快照、笔记、导入、withEnginePaused
-│  ├─ dsh.ts          DshManager：resolveDshCli / profileDir / status / ensureProfileConfig / installMissing / installOne
-│  ├─ study.ts        StudyService：导入、队列、任务文件、快照、详情、重试
+│  ├─ backup.ts       工作区 zip 备份/恢复（manifest、路径校验、恢复前安全备份、目录切换回退）
+│  ├─ dsh.ts          DshManager：resolveDshCli / profileDir / status / ensureProfileConfig / installMissing / installOne / rollbackPlugin / backupInstalledPlugin
+│  ├─ study.ts        StudyService：导入、队列、任务文件、快照、详情、重试、出题任务、作答记录
 │  ├─ study-parse.ts  DOCX/PPTX/PDF/图片/文本解析、OCR 与原文重点线索提取
 │  ├─ patches.ts      coursemap 运行时补丁（提示词、高亮归一化、提示词高亮示例、convertToDocx 置空）
 │  ├─ paths.ts        load/saveSettings（schema v2 迁移/备份/原子写/窗口 bounds 校验）、buildPaths、DEFAULTS_CONTROL
@@ -71,7 +78,7 @@ plugin/dsh-memory-evolve/    memory-evolve 内置运行文件（lib / skills / s
 plugin/dsh-study-notes/      复习资料插件（lib/index.js；shared/、build/pdf.worker.mjs 为构建生成物，已 gitignore）
 build/icon.ico, icon.png   应用图标（多尺寸 ICO + 512px PNG）
 scripts/build-plugin.mjs  用 esbuild 把 src/shared 打成自包含 ESM 放进插件 shared/
-tests/                     vitest：settings / ipc-validation / dsh / service
+tests/                     vitest：settings / ipc-validation / backup / dsh / service / study-quiz（31 个用例）
 ```
 
 ## 3. 文件契约（未变）
@@ -127,17 +134,21 @@ tests/                     vitest：settings / ipc-validation / dsh / service
 - `ensureProfileConfig()`：读 `cordis.patch.yml`（YAML 列表）→ 写入/合入四个插件配置项（coursemap `outputDir`；memory-evolve `sessionEnabled:true`；course-notes 全部路径与开关；study-notes `studyDir`）→ 内容相同则不写文件并返回「已是最新」。
 - 配置安全：使用 `yaml` 的 `parseDocument` 保留注释与现有项；有变化时先复制为 `cordis.patch.yml.bak-<ISO 时间>`；顶层不是列表时拒绝改写；返回 `ConfigSyncResult { ok, message, changed?, backup?, skipped? }`。
 - `refreshDetection()` 清空 cli/exe 缓存；启动后每 20s 重查，DSH 从缺失变为就绪时只在 setup 处于 idle/failed 时补跑一次 `runSetup(true)`，启动时已成功的检查不会被重复触发。设置保存与工作区选择后调用 `syncProfileConfig()`。
-- `installMissing(progress?)`：安装/更新缺失插件，coursemap 已安装则始终重放补丁，最后写配置；返回 `{ok,message,logs}`。安装子进程用 `spawn` + `stdio:['ignore','pipe','pipe']`、带超时与 `taskkill /T` 清理，进度通过回调实时写入 `setupState` / app.log。
-- `installOne(key)`：单个插件安装/配置入口。
+- `installMissing(progress?)`：检查四个内置插件版本，缺失或源码版本更新时安装；更新前自动把已安装插件备份到 `plugin-backups/<key>/`，coursemap 安装后始终重放补丁，最后写配置；返回 `{ok,message,logs}`。安装子进程用 `spawn` + `stdio:['ignore','pipe','pipe']`、带超时与 `taskkill /T` 清理，进度通过回调实时写入 `setupState` / app.log。
+- `installOne(key)`：单个插件安装/更新/配置入口，安装前同样备份旧版本。
+- `rollbackPlugin(key)`：从最近且版本不同的备份恢复；回滚前先备份当前版本；coursemap 回滚时把备份包复制到 `userData/plugins/dsh-video-coursemap` 再 link，避免直接改安装包资源；回滚后重放补丁、写配置，并提示重启 DSH。
+- `status().plugins[]` 提供 `version`（当前安装）、`availableVersion`（内置源码）、`updateAvailable`、`rollbackVersion`、`bundleListed`、`inserted`、`configured`，设置页据此显示更新/回滚按钮。
+- 开发模式用户数据目录：`main/index.ts` 在 `!app.isPackaged` 且没有 `--user-data-dir` / `LESSON_ASSISTANT_USER_DATA` 时指向 `%APPDATA%\lesson-assistant-dev`；`app.setAppUserModelId` 加 `--dev` 后缀。
 - `applyCoursemapPatches(profileDir)` 在 `src/main/patches.ts`：4 个补丁，按锚点幂等应用；任一补丁失败会让安装返回失败（可重试）。
 
 ### 复习资料链路（src/main/study.ts、study-parse.ts、plugin/dsh-study-notes）
 
 - 导入：`StudyService.importPaths` 把原文件复制到 `复习资料/items/<id>/source.<ext>`，写 `meta.json` 并入队；粘贴/拖入图片走 `importImageData`/`importImageBuffer`；限制单文件 100MB。
 - 解析：`parseStudySource` 按扩展名分派；DOCX/PPTX 用 `fflate` 解压 + `fast-xml-parser` 读 XML；PDF 用 `pdfjs-dist` 文本层 + 注释/字体线索；图片用 Electron `nativeImage` 规范化为 PNG/JPEG，再调用 `src/main/resources/ocr.ps1`（Windows 内置 OCR）兜底；文本支持 TXT/MD；`document.json` 写完才写 job 文件。
-- 插件：`plugin/dsh-study-notes` 以 `inject = ['llm']` 运行，每 3s 调 `tick`，一次处理一个任务；模型取当前 `agentDefaultModel`（回退 `ctx.llm.listProviders()`）；通过 `ctx.get('attachments').saveImage()` 给支持 `inputModalities` 含 `image` 的模型附原图；结果经 `src/shared/study-core.mjs` 的 `normalizeStudyResult` 标准化，写 `result.json` 并更新 `meta.json`；出错写 `meta.error` 并删除 job。源共享模块由 `pnpm build:plugin` 复制到 `plugin/dsh-study-notes/shared/study-core.mjs`。
-- 状态轮询：App 3s 快照会读取 `plugin-state.json` 判断 `pluginOnline`；`main/index.ts` 对比 `meta.status` 变化发系统通知（完成/失败，点击跳转并选中对应资料）；`studyService.recover()` 在启动/切换工作区时给停留在 `processing` 的资料补写 job 或重新解析。
-- 渲染：`StudyView.vue` 左列表右详情；支持学科筛选/状态筛选/搜索、文件选择、拖拽、Ctrl+V 截图、“给重点出题”按钮（`dialog.info('锐意开发中')`）；API 走 preload 的 `study:*` 和 `renderer/api.ts`。
+- 插件：`plugin/dsh-study-notes` 以 `inject = ['llm']` 运行，每 3s 调 `tick`，一次处理一个任务；job 的 `type` 为 `analyze`（整理资料）或 `quiz`（根据重点出题）。模型取当前 `agentDefaultModel`（回退 `ctx.llm.listProviders()`）；通过 `ctx.get('attachments').saveImage()` 给支持 `inputModalities` 含 `image` 的模型附原图；整理结果经 `src/shared/study-core.mjs` 的 `normalizeStudyResult` 标准化写 `result.json`，出题结果经 `normalizeStudyQuiz` 标准化写 `quiz.json` 并把 `quizStatus/quizCount/quizWrongCount/quizAnsweredCount/quizUpdatedAt/quizModel` 写回 `meta.json`；出错写 `meta.error` 或 `meta.quizError` 并删除 job。源共享模块由 `pnpm build:plugin` 复制到 `plugin/dsh-study-notes/shared/study-core.mjs`。
+- 状态轮询：App 3s 快照会读取 `plugin-state.json` 判断 `pluginOnline`；`main/index.ts`（现由 `notifications.ts` 承担对比）在资料 `processing` 结束或出题 `quizStatus` 变为 done/error 时发系统通知，点击跳转并选中对应资料；`studyService.recover()` 在启动/切换工作区时给停留在 `processing` 的资料补写 `analyze` job、给出题补写 `quiz` job 或重新解析。
+- 出题/作答：`StudyService.generateQuiz(id)` 写 `quiz` job 并重置 quiz 相关 meta；`answerQuiz(id, questionId, choice)` 校验资料 id（6–64 位）和题目 id（1–64 位字母数字/下划线/短横线），写 `quiz-state.json` 并返回解析；`resetQuiz` 清空记录。`test` 里覆盖了 `q1` 这类短题目 id 的回归。
+- 渲染：`StudyView.vue` 左列表右详情；支持学科筛选/状态筛选/搜索、文件选择、拖拽、Ctrl+V 截图；整理完成后显示「练习题」区域，含「给重点出题/重新出题」、全部题目/只练错题、上一题/下一题、选项按钮、回答正确/错误与正确答案解析、清空记录；API 走 preload 的 `study:*` 和 `renderer/api.ts`。
 
 ## 5. 开发/测试命令
 
@@ -152,7 +163,7 @@ pnpm dist          # electron-builder（NSIS + portable）
 ```
 
 - 插件共享模块：改 `src/shared/*.mjs` 后必须 `pnpm build:plugin`，再重装插件并重启 DSH（DSH host 插件模块按版本缓存）。
-- 测试文件：`tests/settings.test.ts`、`tests/ipc-validation.test.ts`、`tests/dsh.test.ts`、`tests/service.test.ts`，共 25 个用例；改动设置/迁移/IPC 契约时同步补测试。
+- 测试文件：`tests/settings.test.ts`、`tests/ipc-validation.test.ts`、`tests/backup.test.ts`、`tests/study-quiz.test.ts`、`tests/dsh.test.ts`、`tests/service.test.ts`，共 31 个用例；改动设置/迁移/IPC 契约/备份路径/出题规范化时同步补测试。
 - 开发提示：本工作区在 Windows 上曾受完整性标签/杀软影响导致 Electron 从 `node_modules` 启动失败；如果遇到类似 `0x80000003`/沙箱错误，可把 Electron 可执行文件临时复制到普通目录运行，或调整文件权限/白名单。
 
 ## 6. 用户约定与踩坑
@@ -171,16 +182,16 @@ pnpm dist          # electron-builder（NSIS + portable）
 - **Word 生成**：由 `src/shared/md2docx.mjs` 实现（标题/列表/引用/代码块/粗斜体/高亮/等宽公式/管道表格/mermaid mindmap）；coursemap 侧的 Python 路径已禁用。
 - **首次启动自动安装**：`main/index.ts` 的 `runSetup(true)` 在 DSH CLI 和 profile 存在时后台执行；结果写入 `setupState` 并在概览向导/设置页显示，安装过程逐步显示进度，失败日志可展开；每 20s 自动重查，DSH 稍后就绪时只在 setup 未成功（idle/failed）时自动继续。设置页可手动重试。
 - **引擎暂停保护**：`withEnginePaused` 在串行保护开启时会把 `app-control.json.enabled` 置 false；若 12s 内插件未确认暂停，取消本次修改并恢复 enabled，避免超时后继续硬写。
-- **桌面通知**：主进程在 `snapshot` 之后对比上次状态，只对新笔记（baseline 不通知）、通知状态变化为 delivered/failed/gaveup 的笔记、批量导入从 running/pending 变为 done/error、以及复习资料从 processing 变为 done/error 的情况发送系统通知；首次快照只做种子化不通知。点击通知发 `app:navigate`，由 AppShell 跳到对应页面/笔记/资料。开关为 `settings.notificationsEnabled`（默认 true），并可通过 `notifications:test` 测试。
+- **桌面通知**：主进程在 `snapshot` 之后对比上次状态，只对新笔记（baseline 不通知）、通知状态变化为 delivered/failed/gaveup 的笔记、批量导入从 running/pending 变为 done/error、复习资料从 processing 变为 done/error、以及出题 `quizStatus` 变为 done/error 的情况发送系统通知；首次快照只做种子化不通知。点击通知发 `app:navigate`，由 AppShell 跳到对应页面/笔记/资料。开关为 `settings.notificationsEnabled`（默认 true），并可通过 `notifications:test` 测试。
 - **主题与外观**：设置里的 `appearance`（theme/density/sidebarCollapsed/terminalEffects）是唯一数据源；`useTheme` 负责把外观同步到 `documentElement` 的 `data-theme`/`data-density`/`data-effects` 并持久化，首次加载会把旧 `localStorage['lesson-assistant-theme']` 迁入新设置后删除；`theme.ts` 的 `buildThemeOverrides(dark)` 给 naive-ui 组件提供亮/暗 token，`styles.css` 的 CSS 变量（亮/暗）是自定义组件配色依据，新增 UI 必须走变量，避免写死颜色。深/浅主题切换热键为 `T`，命令面板 `Ctrl+K`，侧栏折叠 `Ctrl+B`。
 - **界面彩蛋**：侧栏 Logo 连续点击 10 次切换警戒配色（红/橙强调色）；命令面板输入 `>` 进入本地终端模式，支持 `help`、`theme`、`density`、`effects`、`sidebar`、`page` 等本地命令，纯本地不联网；终端效果开关关闭后只做静态显示。新增彩蛋不要影响真实业务路径。
 
 ## 7. 当前遗留 / 后续可做
 
-- 把「应用内更新插件」做得更友好（版本比较目前对 course-notes 与 study-notes 生效；coursemap / memory-evolve 已装即跳过）。
-- v0.5 已完成：主进程拆分、shared IPC 类型/校验、设置 schema v2 迁移、界面大改、命令面板/彩蛋、窗口 bounds 记忆、懒加载拆分与体积生成物入库清理；尚未 push/合并/打安装包。
+- 插件应用内更新/回滚已覆盖四个内置插件（比较内置源码版本，更新/重装前备份，保留最近 3 份）。
+- v0.5 已完成：主进程拆分、shared IPC 类型/校验、设置 schema v2 迁移、界面大改、命令面板/彩蛋、窗口 bounds 记忆、懒加载拆分与体积生成物入库清理；已 push 并创建 PR #5。
 - 导入失败集重试目前只覆盖当前解析结果中的集（快照只保留最近 20 条导入结果）；失败结果更多时需要重新解析链接。
 - 安装包（NSIS/portable）尚未在干净机器上做完整回归；开发机 Electron 启动曾受完整性标签限制。
-- 第三批待做：插件升级与回滚、数据备份与迁移、安装包完善、新功能（如主动粘贴链接生成笔记）。
-- 复习资料后续可做：真实“给重点出题”、题库/错题本、往年卷拆题（当前明确不做）；支持旧版 `.doc`/`.ppt` 需额外的转换方案或引导另存；OCR 只覆盖 Windows 自带语言包。
+- 插件升级与回滚、数据备份与恢复已完成；安装包完善（NSIS/portable 干净机回归、卸载残留）仍待做。
+- 复习资料后续可做：题库/错题本持久化、多选题/主观题、往年卷拆题（当前明确不做）；支持旧版 `.doc`/`.ppt` 需额外的转换方案或引导另存；OCR 只覆盖 Windows 自带语言包。
 - `docs/学科词典.md` 保留为参考；旧 NestJS API 文档、Python 脚本、旧脚本已删除。
