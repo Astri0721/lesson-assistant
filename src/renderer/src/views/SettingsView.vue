@@ -39,6 +39,9 @@ const settings = ref<AppSettings>(defaultSettings(''))
 const savingSettings = ref(false)
 const testingNotification = ref(false)
 const configResult = ref<ConfigSyncResult | null>(null)
+const backingUp = ref(false)
+const restoring = ref(false)
+const backupNote = ref('')
 
 watch(
   () => store.snapshot?.dsh,
@@ -145,6 +148,79 @@ async function installOne(key: PluginKey) {
     message.error(error instanceof Error ? error.message : String(error))
   } finally {
     installing.value = ''
+  }
+}
+
+async function rollbackOne(key: PluginKey, label: string, version: string | null) {
+  if (!version) return
+  dialog.warning({
+    title: '回滚插件版本？',
+    content: `${label} 将回滚到 ${version}。回滚后会写入插件配置，需要重启 DSH 才会生效。`,
+    positiveText: '回滚',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      installing.value = `rollback:${key}`
+      installLogs.value = ''
+      try {
+        const result = await api.rollbackDshPlugin(key)
+        installLogs.value = result.logs.join('\n\n')
+        if (result.ok) message.success(result.message)
+        else message.error(result.message)
+        await loadDsh(true)
+        await store.refresh()
+      } catch (error) {
+        message.error(error instanceof Error ? error.message : String(error))
+      } finally {
+        installing.value = ''
+      }
+    },
+  })
+}
+
+function formatBytes(bytes: number | undefined): string {
+  if (!bytes || bytes <= 0) return '0 B'
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+}
+
+async function backupNow() {
+  backingUp.value = true
+  try {
+    const result = await api.createBackup()
+    if (result.canceled) return
+    if (result.ok) {
+      backupNote.value = `备份已保存：${result.path ?? ''}（${result.files ?? 0} 个文件，${formatBytes(result.bytes)}）`
+      message.success('备份完成')
+    } else {
+      message.error(result.message ?? '备份失败')
+    }
+  } catch (error) {
+    message.error(error instanceof Error ? error.message : String(error))
+  } finally {
+    backingUp.value = false
+  }
+}
+
+async function restoreNow() {
+  restoring.value = true
+  try {
+    const result = await api.restoreBackup()
+    if (result.canceled) return
+    if (result.ok) {
+      backupNote.value =
+        `已恢复 ${result.files ?? 0} 个文件` +
+        (result.safetyBackup ? `；恢复前的数据已另存到：${result.safetyBackup}` : '')
+      message.success(result.message ?? '恢复完成')
+      await loadSettings()
+      await loadDsh(true)
+      await store.refresh()
+    } else {
+      message.error(result.message ?? '恢复失败')
+    }
+  } catch (error) {
+    message.error(error instanceof Error ? error.message : String(error))
+  } finally {
+    restoring.value = false
   }
 }
 
@@ -281,6 +357,30 @@ onMounted(() => {
         </dl>
       </section>
 
+      <section class="panel backup-panel">
+        <div class="panel-head">
+          <div>
+            <h3>备份与恢复</h3>
+            <p>把知识地图、笔记中心、复习资料打包成一个 zip；恢复前会自动把当前数据另存一份。</p>
+          </div>
+          <div class="panel-actions">
+            <n-button size="small" :loading="backingUp" :disabled="restoring" @click="backupNow">
+              <template #icon><AppIcon name="import" :size="14" /></template>
+              备份到文件
+            </n-button>
+            <n-button size="small" :loading="restoring" :disabled="backingUp" @click="restoreNow">
+              <template #icon><AppIcon name="upload" :size="14" /></template>
+              从备份恢复
+            </n-button>
+          </div>
+        </div>
+        <div v-if="backupNote" class="notice info backup-note">
+          <AppIcon name="check" :size="15" />
+          <span class="mono">{{ backupNote }}</span>
+        </div>
+        <p class="backup-hint">备份不包含正在处理中的临时任务和原始文件本身，恢复后会重新扫描三个数据目录。</p>
+      </section>
+
       <section class="panel">
         <div class="panel-head">
           <div>
@@ -347,17 +447,29 @@ onMounted(() => {
             </div>
             <div class="plugin-tags">
               <span class="plugin-badge" :class="plugin.installed ? 'ok' : 'warn'">{{ plugin.installed ? '已安装 ' + plugin.version : '未安装' }}</span>
+              <span v-if="plugin.updateAvailable" class="plugin-badge info">可更新 {{ plugin.availableVersion }}</span>
               <span class="plugin-badge" :class="plugin.configured ? 'info' : 'warn'">{{ plugin.configured ? '配置已写入' : '配置待写入' }}</span>
               <span v-if="plugin.bundleListed" class="plugin-badge info">bundle 已启用</span>
             </div>
-            <n-button
-              size="tiny"
-              :loading="installing === plugin.key"
-              :disabled="installing !== '' || !dsh.cli"
-              @click="installOne(plugin.key as PluginKey)"
-            >
-              {{ plugin.installed ? '重装 / 更新' : '安装' }}
-            </n-button>
+            <div class="plugin-actions">
+              <n-button
+                v-if="plugin.rollbackVersion"
+                size="tiny"
+                :loading="installing === `rollback:${plugin.key}`"
+                :disabled="installing !== '' || !dsh.cli"
+                @click="rollbackOne(plugin.key as PluginKey, plugin.name, plugin.rollbackVersion)"
+              >
+                回滚 {{ plugin.rollbackVersion }}
+              </n-button>
+              <n-button
+                size="tiny"
+                :loading="installing === plugin.key"
+                :disabled="installing !== '' || !dsh.cli"
+                @click="installOne(plugin.key as PluginKey)"
+              >
+                {{ plugin.installed ? (plugin.updateAvailable ? '更新' : '重装') : '安装' }}
+              </n-button>
+            </div>
           </div>
         </div>
 
@@ -642,6 +754,26 @@ onMounted(() => {
   flex-wrap: wrap;
   gap: 5px;
   justify-content: flex-end;
+}
+
+.plugin-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.backup-note {
+  margin-top: 12px;
+  align-items: flex-start;
+  word-break: break-all;
+}
+
+.backup-hint {
+  margin: 10px 0 0;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--muted);
 }
 
 .plugin-badge {

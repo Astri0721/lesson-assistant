@@ -11,7 +11,13 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { basename, dirname, extname, join } from 'node:path'
-import { countStudyResult, normalizeStudyResult } from '../shared/study-core.mjs'
+import {
+  countStudyResult,
+  emptyStudyQuizState,
+  normalizeStudyQuiz,
+  normalizeStudyQuizState,
+  normalizeStudyResult,
+} from '../shared/study-core.mjs'
 import type {
   StudyDetail,
   StudyDocument,
@@ -19,6 +25,8 @@ import type {
   StudyImportResult,
   StudyKind,
   StudyMeta,
+  StudyQuiz,
+  StudyQuizState,
   StudyResult,
   StudySnapshot,
   StudyStatus,
@@ -29,6 +37,7 @@ import { classifyStudyFile, parseStudySource } from './study-parse'
 const MAX_SOURCE_BYTES = 100 * 1024 * 1024
 const PLUGIN_HEARTBEAT_TTL = 20000
 const ID_PATTERN = /^[a-zA-Z0-9_-]{6,64}$/
+const QUESTION_ID_PATTERN = /^[a-zA-Z0-9_-]{1,64}$/
 
 interface StudyTask {
   id: string
@@ -98,8 +107,54 @@ export class StudyService {
     return join(this.itemDir(id), 'document.json')
   }
 
+  private quizFile(id: string): string {
+    return join(this.itemDir(id), 'quiz.json')
+  }
+
+  private quizStateFile(id: string): string {
+    return join(this.itemDir(id), 'quiz-state.json')
+  }
+
   private jobFile(id: string): string {
     return join(this.jobsDir(), `${id}.json`)
+  }
+
+  private clearQuizFiles(id: string): void {
+    rmSync(this.quizFile(id), { force: true })
+    rmSync(this.quizStateFile(id), { force: true })
+  }
+
+  private quizMetaReset(): Partial<StudyMeta> {
+    return {
+      quizStatus: undefined,
+      quizError: undefined,
+      quizCount: undefined,
+      quizWrongCount: undefined,
+      quizAnsweredCount: undefined,
+      quizUpdatedAt: undefined,
+      quizModel: undefined,
+    }
+  }
+
+  private readQuiz(id: string): StudyQuiz | null {
+    try {
+      if (!existsSync(this.quizFile(id))) return null
+      const quiz = normalizeStudyQuiz(JSON.parse(readFileSync(this.quizFile(id), 'utf8'))) as StudyQuiz
+      return quiz.questions.length > 0 ? quiz : null
+    } catch {
+      return null
+    }
+  }
+
+  private readQuizState(id: string, quiz: StudyQuiz | null = this.readQuiz(id)): StudyQuizState {
+    try {
+      if (existsSync(this.quizStateFile(id))) {
+        return normalizeStudyQuizState(JSON.parse(readFileSync(this.quizStateFile(id), 'utf8')), quiz) as StudyQuizState
+      }
+    } catch {
+      /* 忽略损坏的练习记录 */
+    }
+    return emptyStudyQuizState() as StudyQuizState
   }
 
   private atomicWrite(file: string, content: string): void {
@@ -257,7 +312,14 @@ export class StudyService {
     const meta = this.readMeta(task.id)
     if (!meta) return
     try {
-      this.updateMeta(task.id, { status: 'processing', progress: 6, stage: '正在读取并整理资料内容…', error: '' })
+      this.clearQuizFiles(task.id)
+      this.updateMeta(task.id, {
+        ...this.quizMetaReset(),
+        status: 'processing',
+        progress: 6,
+        stage: '正在读取并整理资料内容…',
+        error: '',
+      })
       const document = await parseStudySource({
         id: task.id,
         title: meta.title,
@@ -278,7 +340,7 @@ export class StudyService {
         warnings,
         error: '',
       })
-      this.writeJob(task.id)
+      this.writeJob(task.id, 'analyze')
     } catch (error) {
       this.updateMeta(task.id, {
         status: 'error',
@@ -289,9 +351,9 @@ export class StudyService {
     }
   }
 
-  private writeJob(id: string): void {
+  private writeJob(id: string, type: 'analyze' | 'quiz' = 'analyze'): void {
     this.ensureDirs()
-    this.atomicWrite(this.jobFile(id), JSON.stringify({ id, createdAt: Date.now() }, null, 2) + '\n')
+    this.atomicWrite(this.jobFile(id), JSON.stringify({ id, type, itemId: id, createdAt: Date.now() }, null, 2) + '\n')
   }
 
   /** 应用启动/切换工作区时，把上次停在半路的资料重新接上。 */
@@ -301,11 +363,18 @@ export class StudyService {
       for (const entry of readdirSync(this.itemsDir(), { withFileTypes: true })) {
         if (!entry.isDirectory() || !ID_PATTERN.test(entry.name)) continue
         const meta = this.readMeta(entry.name)
-        if (!meta || meta.status !== 'processing') continue
+        if (!meta) continue
+        if (meta.status === 'done' && meta.quizStatus === 'processing') {
+          if (!existsSync(this.jobFile(entry.name)) && !existsSync(this.quizFile(entry.name))) {
+            this.writeJob(entry.name, 'quiz')
+          }
+          continue
+        }
+        if (meta.status !== 'processing') continue
         const hasDocument = existsSync(this.documentFile(entry.name))
         const hasJob = existsSync(this.jobFile(entry.name))
         if (hasDocument && !hasJob) {
-          this.writeJob(entry.name)
+          this.writeJob(entry.name, 'analyze')
           continue
         }
         if (!hasDocument) {
@@ -328,9 +397,11 @@ export class StudyService {
     try {
       const hasDocument = existsSync(this.documentFile(id))
       if (hasDocument) {
+        this.clearQuizFiles(id)
         const before = meta.warnings?.length ? meta.warnings : []
         this.writeMeta({
           ...meta,
+          ...this.quizMetaReset(),
           status: 'processing',
           progress: 30,
           stage: '已重新排队，等待 AI 整理重点…',
@@ -338,7 +409,7 @@ export class StudyService {
           warnings: before,
           updatedAt: Date.now(),
         })
-        this.writeJob(id)
+        this.writeJob(id, 'analyze')
       } else {
         const ext = extname(meta.fileName).toLowerCase()
         if (!existsSync(join(this.itemDir(id), `source${ext}`))) {
@@ -356,7 +427,85 @@ export class StudyService {
         this.queue.push({ id, fileName: meta.fileName, subject: meta.subject, kind: meta.kind })
         void this.drain()
       }
-      return { ok: true }
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, message: errorText(error) }
+  }
+}
+
+  generateQuiz(id: string): { ok: boolean; message?: string } {
+    if (!ID_PATTERN.test(id)) return { ok: false, message: '资料编号不合法' }
+    const meta = this.readMeta(id)
+    if (!meta) return { ok: false, message: '找不到这份资料' }
+    if (meta.status !== 'done') return { ok: false, message: '资料整理完成后才能出题。' }
+    if (!existsSync(this.resultFile(id))) return { ok: false, message: '还没有整理结果，无法出题。' }
+    if (meta.quizStatus === 'processing' && existsSync(this.jobFile(id))) {
+      return { ok: true, message: '题目正在生成中…' }
+    }
+    try {
+      this.clearQuizFiles(id)
+      this.updateMeta(id, {
+        ...this.quizMetaReset(),
+        quizStatus: 'processing',
+        quizError: '',
+        quizUpdatedAt: Date.now(),
+      })
+      this.writeJob(id, 'quiz')
+      return { ok: true, message: '已提交出题任务，AI 正在根据重点出题…' }
+    } catch (error) {
+      return { ok: false, message: errorText(error) }
+    }
+  }
+
+  answerQuiz(
+    id: string,
+    questionId: string,
+    choice: number,
+  ): { ok: boolean; message?: string; correct?: boolean; answer?: number; explanation?: string; state?: StudyQuizState; meta?: StudyMeta } {
+    if (!ID_PATTERN.test(id)) return { ok: false, message: '资料编号不合法' }
+    if (!QUESTION_ID_PATTERN.test(questionId)) return { ok: false, message: '题目编号不合法' }
+    const meta = this.readMeta(id)
+    if (!meta) return { ok: false, message: '找不到这份资料' }
+    const quiz = this.readQuiz(id)
+    if (!quiz) return { ok: false, message: '还没有题目，请先出题。' }
+    const question = quiz.questions.find((row) => row.id === questionId)
+    if (!question) return { ok: false, message: '这道题已经不存在，请重新出题。' }
+    if (!Number.isInteger(choice) || choice < 0 || choice >= question.options.length) {
+      return { ok: false, message: '选项不合法' }
+    }
+    try {
+      const state = this.readQuizState(id, quiz)
+      const correct = choice === question.answer
+      state.answers[question.id] = { choice, correct, answeredAt: Date.now() }
+      state.updatedAt = Date.now()
+      this.atomicWrite(this.quizStateFile(id), JSON.stringify(state, null, 2) + '\n')
+      const answers = quiz.questions.map((row) => state.answers[row.id]).filter(Boolean)
+      const wrongCount = answers.filter((row) => row.correct === false).length
+      const updatedMeta = this.updateMeta(id, {
+        quizWrongCount: wrongCount,
+        quizAnsweredCount: answers.length,
+      })
+      return {
+        ok: true,
+        correct,
+        answer: question.answer,
+        explanation: question.explanation,
+        state,
+        meta: updatedMeta ?? undefined,
+      }
+    } catch (error) {
+      return { ok: false, message: errorText(error) }
+    }
+  }
+
+  resetQuiz(id: string): { ok: boolean; message?: string } {
+    if (!ID_PATTERN.test(id)) return { ok: false, message: '资料编号不合法' }
+    const meta = this.readMeta(id)
+    if (!meta) return { ok: false, message: '找不到这份资料' }
+    try {
+      rmSync(this.quizStateFile(id), { force: true })
+      this.updateMeta(id, { quizWrongCount: 0, quizAnsweredCount: 0 })
+      return { ok: true, message: '练习记录已清空' }
     } catch (error) {
       return { ok: false, message: errorText(error) }
     }
@@ -387,7 +536,7 @@ export class StudyService {
     } catch {
       document = null
     }
-    return { meta, result, document }
+    return { meta, result, document, quiz: this.readQuiz(id), quizState: this.readQuizState(id) }
   }
 
   statusCounts(meta: StudyMeta): StudyMeta {

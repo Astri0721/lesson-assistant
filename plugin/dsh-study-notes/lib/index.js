@@ -19,7 +19,7 @@ import {
 import { homedir } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { countStudyResult, normalizeStudyResult, parseJsonLoose } from '../shared/study-core.mjs'
+import { countStudyResult, normalizeStudyQuiz, normalizeStudyResult, parseJsonLoose } from '../shared/study-core.mjs'
 
 const PLUGIN_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const ID_PATTERN = /^[a-zA-Z0-9_-]{6,64}$/
@@ -98,6 +98,31 @@ const SYSTEM_PROMPT = [
   'formulas、terms、pitfalls 没有内容就给空数组。',
 ].join('\n')
 
+const QUIZ_SYSTEM_PROMPT = [
+  '你是一位严谨的课程测验出题助手。',
+  '你的任务是根据学生复习资料里已经整理出的重点，出 5 到 8 道单项选择题，用来检验学生是否掌握这些重点。',
+  '硬性规则：',
+  '1. 只能根据提供的复习重点和易错点出题，严禁引入资料中没有的知识，也不要出偏题怪题。',
+  '2. 每道题必须有 4 个选项，且只有 1 个正确答案；answer 必须是正确选项的下标（从 0 开始，例如 A 对应 0，D 对应 3）。',
+  '3. 优先覆盖 origin 为 teacher 的老师标注重点，其次是易错点和公式。',
+  '4. 每道题的 explanation 要说明为什么正确、其他选项错在哪；point 写这道题考的是哪条重点（可带来源位置）。',
+  '5. 不要重复出同一个知识点；题目数量不足时宁可少出。',
+  '6. 输出必须是一个合法 JSON 对象，不要 markdown 代码块，不要 JSON 之外的任何解释文字。',
+  '',
+  'JSON 结构：',
+  '{',
+  '  "questions": [',
+  '    {',
+  '      "stem": "题干",',
+  '      "options": ["选项 A", "选项 B", "选项 C", "选项 D"],',
+  '      "answer": 0,',
+  '      "explanation": "解析",',
+  '      "point": "对应重点与来源"',
+  '    }',
+  '  ]',
+  '}',
+].join('\n')
+
 function buildDocumentText(document) {
   const blocks = Array.isArray(document.blocks) ? document.blocks : []
   const images = Array.isArray(document.images) ? document.images : []
@@ -128,6 +153,44 @@ function buildDocumentText(document) {
   if (!chunks.length) return ''
   const joined = chunks.join('\n\n')
   return joined.length > MAX_PROMPT_CHARS ? joined.slice(0, MAX_PROMPT_CHARS) : joined
+}
+
+function buildQuizPrompt(meta, result) {
+  const keyPoints = (Array.isArray(result.keyPoints) ? result.keyPoints : []).slice(0, 40).map((point) => ({
+    text: clip(point?.text, 600),
+    origin: point?.origin === 'teacher' ? 'teacher' : 'ai',
+    source: clip(point?.source, 120),
+    note: clip(point?.note, 200),
+  }))
+  const pitfalls = (Array.isArray(result.pitfalls) ? result.pitfalls : []).slice(0, 25).map((pitfall) => ({
+    text: clip(pitfall?.text, 500),
+    source: clip(pitfall?.source, 120),
+  }))
+  const formulas = (Array.isArray(result.formulas) ? result.formulas : []).slice(0, 20).map((formula) => ({
+    name: clip(formula?.name, 160),
+    expression: clip(formula?.expression, 500),
+    source: clip(formula?.source, 120),
+  }))
+  const terms = (Array.isArray(result.terms) ? result.terms : []).slice(0, 30).map((term) => ({
+    term: clip(term?.term, 160),
+    definition: clip(term?.definition, 400),
+    source: clip(term?.source, 120),
+  }))
+  return [
+    `学科：${clip(meta.subject, 60)}`,
+    `资料标题：${clip(meta.title, 200)}`,
+    '',
+    '请根据下面的复习重点出题，输出规定的 JSON。',
+    'summary: ' + clip(result.summary, 3000),
+    'keyPoints:',
+    JSON.stringify(keyPoints),
+    'pitfalls:',
+    JSON.stringify(pitfalls),
+    'formulas:',
+    JSON.stringify(formulas),
+    'terms:',
+    JSON.stringify(terms),
+  ].join('\n')
 }
 
 export function apply(ctx, rawConfig = {}) {
@@ -200,7 +263,7 @@ export function apply(ctx, rawConfig = {}) {
     return { role: 'user', id: randomUUID(), content }
   }
 
-  async function callLlm({ target, text, imageRefs, extra }) {
+  async function callLlm({ target, text, imageRefs, extra, system = SYSTEM_PROMPT }) {
     const content = [{ type: 'text', text: extra ? `${text}\n\n${extra}` : text }]
     for (const ref of imageRefs) content.push({ type: 'image', attachment: ref })
     const ac = new AbortController()
@@ -209,7 +272,7 @@ export function apply(ctx, rawConfig = {}) {
       const stream = ctx.llm.stream({
         provider: target.provider,
         model: target.model,
-        system: SYSTEM_PROMPT,
+        system,
         messages: [userMessage(content)],
         maxTokens: Number(config.maxTokens) || DEFAULTS.maxTokens,
         signal: ac.signal,
@@ -263,7 +326,89 @@ export function apply(ctx, rawConfig = {}) {
     return refs
   }
 
+  async function processQuizJob(jobId, itemId, target) {
+    const itemDir = join(itemsDir, itemId)
+    const metaFile = join(itemDir, 'meta.json')
+    const resultFile = join(itemDir, 'result.json')
+    const meta = readJson(metaFile)
+    if (!meta || typeof meta !== 'object') {
+      removeJob(jobId)
+      return
+    }
+    const result = readJson(resultFile)
+    const hasContent =
+      result &&
+      typeof result === 'object' &&
+      (Boolean(clip(result.summary, 10)) ||
+        (Array.isArray(result.keyPoints) && result.keyPoints.length > 0) ||
+        (Array.isArray(result.pitfalls) && result.pitfalls.length > 0) ||
+        (Array.isArray(result.terms) && result.terms.length > 0) ||
+        (Array.isArray(result.formulas) && result.formulas.length > 0))
+    if (!hasContent) {
+      updateMeta(itemId, {
+        quizStatus: 'error',
+        quizError: '还没有可用的整理结果，请先等资料整理完成再出题。',
+        quizUpdatedAt: Date.now(),
+      })
+      removeJob(jobId)
+      return
+    }
+
+    updateMeta(itemId, { quizStatus: 'processing', quizError: '' })
+    const prompt = buildQuizPrompt(meta, result)
+    try {
+      let text = await callLlm({ target, text: prompt, imageRefs: [], system: QUIZ_SYSTEM_PROMPT })
+      let parsed = parseJsonLoose(text)
+      if (!parsed || typeof parsed !== 'object') {
+        logLine(`资料 ${itemId} 出题返回无法解析，重试。片段：${clip(text, 200)}`)
+        text = await callLlm({
+          target,
+          text: prompt,
+          imageRefs: [],
+          system: QUIZ_SYSTEM_PROMPT,
+          extra: '上一次输出无法解析成 JSON。请务必只输出一个合法的 JSON 对象，不要 markdown 代码块或解释。',
+        })
+        parsed = parseJsonLoose(text)
+      }
+      if (!parsed || typeof parsed !== 'object') {
+        throw new Error('AI 返回的题目不是合法 JSON，可以重试一次。')
+      }
+      const quiz = normalizeStudyQuiz(parsed, { generatedAt: Date.now(), model: target.model })
+      if (!quiz.questions.length) {
+        throw new Error('AI 没有返回可用题目，可以重试一次。')
+      }
+      atomicWrite(join(itemDir, 'quiz.json'), JSON.stringify(quiz, null, 2) + '\n')
+      updateMeta(itemId, {
+        quizStatus: 'done',
+        quizError: '',
+        quizCount: quiz.questions.length,
+        quizWrongCount: 0,
+        quizAnsweredCount: 0,
+        quizUpdatedAt: Date.now(),
+        quizModel: target.model,
+      })
+      removeJob(jobId)
+      logLine(`资料 ${itemId} 出题完成，共 ${quiz.questions.length} 题，模型 ${target.model}`)
+    } catch (error) {
+      const message = clip(errorText(error), 600) || 'AI 出题失败'
+      updateMeta(itemId, { quizStatus: 'error', quizError: message, quizUpdatedAt: Date.now() })
+      removeJob(jobId)
+      logLine(`资料 ${itemId} 出题失败：${message}`)
+    }
+  }
+
   async function processJob(id, target) {
+    const job = readJson(join(jobsDir, `${id}.json`)) || { id }
+    if (job && typeof job === 'object' && job.type === 'quiz') {
+      const itemId =
+        typeof job.itemId === 'string' && ID_PATTERN.test(job.itemId)
+          ? job.itemId
+          : typeof job.id === 'string' && ID_PATTERN.test(job.id)
+            ? job.id
+            : id
+      await processQuizJob(id, itemId, target)
+      return
+    }
     const itemDir = join(itemsDir, id)
     const metaFile = join(itemDir, 'meta.json')
     const documentFile = join(itemDir, 'document.json')
@@ -405,14 +550,29 @@ export function apply(ctx, rawConfig = {}) {
       if (!ids.length) return
       const target = llmTarget()
       if (!target) {
-        for (const id of ids.slice(0, 1)) {
-          updateMeta(id, {
-            status: 'error',
-            progress: 0,
-            stage: '',
-            error: '没有可用模型：请先在 DSH 里选择一个模型，然后点重试。',
-          })
-          removeJob(id)
+        for (const jobId of ids.slice(0, 1)) {
+          const job = readJson(join(jobsDir, `${jobId}.json`)) || { id: jobId }
+          const itemId =
+            typeof job.itemId === 'string' && ID_PATTERN.test(job.itemId)
+              ? job.itemId
+              : typeof job.id === 'string' && ID_PATTERN.test(job.id)
+                ? job.id
+                : jobId
+          if (job.type === 'quiz') {
+            updateMeta(itemId, {
+              quizStatus: 'error',
+              quizError: '没有可用模型：请先在 DSH 里选择一个模型，然后点重试。',
+              quizUpdatedAt: Date.now(),
+            })
+          } else {
+            updateMeta(itemId, {
+              status: 'error',
+              progress: 0,
+              stage: '',
+              error: '没有可用模型：请先在 DSH 里选择一个模型，然后点重试。',
+            })
+          }
+          removeJob(jobId)
         }
         return
       }

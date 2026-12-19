@@ -6,7 +6,7 @@ import type {
   Snapshot,
 } from './api-types'
 import type { AppSettings, AppSettingsPatch } from './settings'
-import type { StudyDetail, StudyImportResult } from './study-types'
+import type { StudyDetail, StudyImportResult, StudyMeta, StudyQuizState } from './study-types'
 
 /** 主进程与渲染层之间唯一的通道清单。 */
 export const IpcChannels = {
@@ -25,6 +25,7 @@ export const IpcChannels = {
   dshRefresh: 'dsh:refresh',
   dshInstallAll: 'dsh:install-all',
   dshInstallOne: 'dsh:install-one',
+  dshRollback: 'dsh:rollback',
   dshApplyConfig: 'dsh:apply-config',
   dshOpenGui: 'dsh:open-gui',
   dshRestart: 'dsh:restart',
@@ -38,6 +39,11 @@ export const IpcChannels = {
   studyImportImage: 'study:import-image',
   studyDetail: 'study:detail',
   studyRetry: 'study:retry',
+  studyGenerateQuiz: 'study:generate-quiz',
+  studyAnswerQuiz: 'study:answer-quiz',
+  studyResetQuiz: 'study:reset-quiz',
+  backupCreate: 'backup:create',
+  backupRestore: 'backup:restore',
 } as const
 
 export type LogKind = 'poll' | 'delivery' | 'engine' | 'app'
@@ -162,6 +168,23 @@ export interface DshInstallResult {
   logs: string[]
 }
 
+export interface BackupCreateResult {
+  ok: boolean
+  canceled?: boolean
+  path?: string
+  files?: number
+  bytes?: number
+  message?: string
+}
+
+export interface BackupRestoreResult {
+  ok: boolean
+  canceled?: boolean
+  files?: number
+  safetyBackup?: string | null
+  message?: string
+}
+
 export interface SimpleResult {
   ok: boolean
   message?: string
@@ -197,6 +220,16 @@ export interface StudyDetailResult {
   message?: string
 }
 
+export interface StudyQuizAnswerResult {
+  ok: boolean
+  message?: string
+  correct?: boolean
+  answer?: number
+  explanation?: string
+  state?: StudyQuizState
+  meta?: StudyMeta
+}
+
 export interface LessonIpcApi {
   getState: () => Promise<Snapshot>
   onState: (callback: (snapshot: Snapshot) => void) => () => void
@@ -213,6 +246,7 @@ export interface LessonIpcApi {
   refreshDsh: () => Promise<DshStatusResult>
   installDshPlugins: () => Promise<DshInstallResult>
   installDshPlugin: (key: PluginKey) => Promise<DshInstallResult>
+  rollbackDshPlugin: (key: PluginKey) => Promise<DshInstallResult>
   applyDshConfig: () => Promise<ConfigSyncResult>
   openDshGui: () => Promise<SimpleResult>
   restartDsh: () => Promise<DshInstallResult>
@@ -226,5 +260,10 @@ export interface LessonIpcApi {
   importStudyImage: (payload: StudyImportImagePayload) => Promise<StudyImportResult>
   getStudyDetail: (id: string) => Promise<StudyDetailResult>
   retryStudy: (id: string) => Promise<SimpleResult>
+  generateStudyQuiz: (id: string) => Promise<SimpleResult>
+  answerStudyQuiz: (id: string, questionId: string, choice: number) => Promise<StudyQuizAnswerResult>
+  resetStudyQuiz: (id: string) => Promise<SimpleResult>
+  createBackup: () => Promise<BackupCreateResult>
+  restoreBackup: () => Promise<BackupRestoreResult>
   getPathForFile: (file: unknown) => string
 }

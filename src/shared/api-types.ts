@@ -102,6 +102,9 @@ export interface DshPluginState {
   name: string
   installed: boolean
   version: string
+  availableVersion: string
+  updateAvailable: boolean
+  rollbackVersion: string | null
   bundleListed: boolean
   inserted: boolean
   configured: boolean
@@ -194,6 +197,10 @@ export type {
   StudyMeta,
   StudyOrigin,
   StudyPitfall,
+  StudyQuiz,
+  StudyQuizAnswer,
+  StudyQuizQuestion,
+  StudyQuizState,
   StudyResult,
   StudyResultCounts,
   StudySnapshot,

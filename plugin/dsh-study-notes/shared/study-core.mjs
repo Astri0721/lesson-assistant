@@ -1,6 +1,7 @@
 // src/shared/study-core.mjs
 var STUDY_SCHEMA_VERSION = 1;
 var STUDY_ORIGINS = ["teacher", "ai"];
+var QUIZ_SCHEMA_VERSION = 1;
 function text(value, max = 2e3) {
   if (value === null || value === void 0) return "";
   return String(value).replace(/\r\n/g, "\n").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim().slice(0, max);
@@ -146,7 +147,15 @@ function parseJsonLoose(textValue) {
     }
   }
   const m = raw.match(/\{[\s\S]*\}/);
-  if (!m) return null;
+  if (!m) {
+    const arr = raw.match(/\[[\s\S]*\]/);
+    if (!arr) return null;
+    try {
+      return JSON.parse(arr[0]);
+    } catch {
+      return null;
+    }
+  }
   try {
     return JSON.parse(m[0]);
   } catch {
@@ -159,12 +168,91 @@ function parseJsonLoose(textValue) {
     return null;
   }
 }
+function normalizeQuizQuestion(row) {
+  if (!row || typeof row !== "object") return null;
+  const stem = text(row.stem ?? row.question ?? row.title, 2e3);
+  const rawOptions = Array.isArray(row.options) ? row.options : [];
+  const options = rawOptions.map((option) => text(option, 600)).filter(Boolean).slice(0, 6);
+  if (!stem || options.length < 2) return null;
+  const rawAnswer = row.answer ?? row.correct ?? row.answerIndex;
+  let answer = -1;
+  if (typeof rawAnswer === "number" && Number.isFinite(rawAnswer)) {
+    answer = Math.trunc(rawAnswer);
+  } else if (typeof rawAnswer === "string") {
+    const value = rawAnswer.trim().toUpperCase();
+    if (/^[A-F]$/.test(value)) answer = value.charCodeAt(0) - 65;
+    else if (/^\d+$/.test(value)) answer = Number(value);
+    else {
+      answer = options.findIndex((option) => option.toUpperCase() === value);
+    }
+  }
+  if (!Number.isInteger(answer) || answer < 0 || answer >= options.length) return null;
+  const question = {
+    stem,
+    options,
+    answer,
+    explanation: text(row.explanation ?? row.analysis, 3e3)
+  };
+  const point = text(row.point ?? row.source ?? row.keyPoint, 300);
+  if (point) question.point = point;
+  return question;
+}
+function normalizeStudyQuiz(raw, extra = {}) {
+  const obj = Array.isArray(raw) ? { questions: raw } : raw && typeof raw === "object" ? raw : {};
+  const seen = /* @__PURE__ */ new Set();
+  const questions = [];
+  for (const row of list(obj.questions)) {
+    const question = normalizeQuizQuestion(row);
+    if (!question) continue;
+    const key = question.stem.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    questions.push({ id: `q${questions.length + 1}`, ...question });
+    if (questions.length >= 20) break;
+  }
+  const generatedAt = Number(obj.generatedAt ?? extra.generatedAt);
+  const quiz = {
+    version: QUIZ_SCHEMA_VERSION,
+    generatedAt: Number.isFinite(generatedAt) && generatedAt > 0 ? generatedAt : Date.now(),
+    questions
+  };
+  const model = text(obj.model ?? extra.model, 200);
+  if (model) quiz.model = model;
+  return quiz;
+}
+function emptyStudyQuizState() {
+  return { version: QUIZ_SCHEMA_VERSION, answers: {}, updatedAt: Date.now() };
+}
+function normalizeStudyQuizState(raw, quiz) {
+  const obj = raw && typeof raw === "object" ? raw : {};
+  const validIds = new Set(list(quiz?.questions).map((question) => question?.id).filter(Boolean));
+  const answers = {};
+  if (obj.answers && typeof obj.answers === "object" && !Array.isArray(obj.answers)) {
+    for (const [id, row] of Object.entries(obj.answers)) {
+      if (!row || typeof row !== "object" || !Number.isInteger(Number(row.choice))) continue;
+      if (validIds.size > 0 && !validIds.has(id)) continue;
+      const choice = Number(row.choice);
+      if (choice < 0) continue;
+      answers[id] = {
+        choice,
+        correct: row.correct === true,
+        answeredAt: Number.isFinite(Number(row.answeredAt)) ? Number(row.answeredAt) : Date.now()
+      };
+    }
+  }
+  const updatedAt = Number.isFinite(Number(obj.updatedAt)) ? Number(obj.updatedAt) : 0;
+  return { version: QUIZ_SCHEMA_VERSION, answers, updatedAt };
+}
 export {
+  QUIZ_SCHEMA_VERSION,
   STUDY_ORIGINS,
   STUDY_SCHEMA_VERSION,
   countStudyResult,
+  emptyStudyQuizState,
   emptyStudyResult,
   mergeStudyResults,
+  normalizeStudyQuiz,
+  normalizeStudyQuizState,
   normalizeStudyResult,
   parseJsonLoose
 };

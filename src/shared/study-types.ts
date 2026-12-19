@@ -48,6 +48,13 @@ export interface StudyMeta {
   resultUpdatedAt?: number
   model?: string
   counts?: StudyResultCounts
+  quizStatus?: 'processing' | 'done' | 'error'
+  quizError?: string
+  quizCount?: number
+  quizWrongCount?: number
+  quizAnsweredCount?: number
+  quizUpdatedAt?: number
+  quizModel?: string
 }
 
 export interface StudyResultCounts {
@@ -107,6 +114,38 @@ export interface StudyDetail {
   meta: StudyMeta
   result: StudyResult | null
   document: StudyDocumentInfo | null
+  quiz: StudyQuiz | null
+  quizState: StudyQuizState
+}
+
+export interface StudyQuizQuestion {
+  id: string
+  stem: string
+  options: string[]
+  /** 正确选项的下标（从 0 开始）。 */
+  answer: number
+  explanation: string
+  /** 对应资料重点/来源位置。 */
+  point?: string
+}
+
+export interface StudyQuiz {
+  version: 1
+  generatedAt: number
+  questions: StudyQuizQuestion[]
+  model?: string
+}
+
+export interface StudyQuizAnswer {
+  choice: number
+  correct: boolean
+  answeredAt: number
+}
+
+export interface StudyQuizState {
+  version: 1
+  answers: Record<string, StudyQuizAnswer>
+  updatedAt: number
 }
 
 export interface StudySnapshot {

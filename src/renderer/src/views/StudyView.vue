@@ -3,7 +3,15 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useDialog, useMessage } from 'naive-ui'
 import * as api from '@/api'
 import { useAppStore } from '@/stores/app'
-import type { StudyDetail, StudyImportResult, StudyMeta, StudyResult, StudyStatus } from '@/types'
+import type {
+  StudyDetail,
+  StudyImportResult,
+  StudyMeta,
+  StudyQuiz,
+  StudyQuizState,
+  StudyResult,
+  StudyStatus,
+} from '@/types'
 import { formatDateTime, formatRelative } from '@/utils/format'
 import AppIcon from '@/components/AppIcon.vue'
 
@@ -23,6 +31,10 @@ const search = ref('')
 const detail = ref<StudyDetail | null>(null)
 const loadingDetail = ref(false)
 const retrying = ref('')
+const quizBusy = ref(false)
+const quizIndex = ref(0)
+const quizMode = ref<'all' | 'wrong'>('all')
+const wrongQueue = ref<string[]>([])
 
 const items = computed<StudyMeta[]>(() => store.studyItems)
 const selectedId = computed({
@@ -80,6 +92,41 @@ const pluginOnline = computed(() => Boolean(store.study?.pluginOnline))
 const pluginMissing = computed(() => {
   const plugin = store.snapshot?.dsh?.plugins?.find((row) => row.key === 'study-notes')
   return Boolean(plugin && !plugin.installed)
+})
+
+const quiz = computed<StudyQuiz | null>(() => activeDetail.value?.quiz ?? null)
+const quizState = computed<StudyQuizState | null>(() => activeDetail.value?.quizState ?? null)
+const quizQuestions = computed(() => quiz.value?.questions ?? [])
+const quizAnswers = computed(() => quizState.value?.answers ?? {})
+const quizAnsweredCount = computed(() => quizQuestions.value.filter((question) => quizAnswers.value[question.id]).length)
+const quizCorrectCount = computed(
+  () => quizQuestions.value.filter((question) => quizAnswers.value[question.id]?.correct).length,
+)
+const quizWrongCount = computed(
+  () => quizQuestions.value.filter((question) => quizAnswers.value[question.id] && !quizAnswers.value[question.id]?.correct).length,
+)
+const quizWrongIds = computed(() =>
+  quizQuestions.value
+    .filter((question) => {
+      const answer = quizAnswers.value[question.id]
+      return answer && !answer.correct
+    })
+    .map((question) => question.id),
+)
+const quizGenerating = computed(() => selectedMeta.value?.quizStatus === 'processing')
+const practiceQuestions = computed(() => {
+  if (!quiz.value) return []
+  if (quizMode.value === 'wrong') return quiz.value.questions.filter((question) => wrongQueue.value.includes(question.id))
+  return quiz.value.questions
+})
+const currentQuestion = computed(() => {
+  const list = practiceQuestions.value
+  if (!list.length) return null
+  return list[Math.min(quizIndex.value, list.length - 1)] ?? null
+})
+const currentAnswer = computed(() => {
+  const question = currentQuestion.value
+  return question ? quizAnswers.value[question.id] ?? null : null
 })
 
 function kindLabel(kind: string): string {
@@ -141,12 +188,28 @@ watch(
   { immediate: true },
 )
 
-watch(selectedId, (id) => void loadDetail(id), { immediate: true })
+function resetQuizView() {
+  quizMode.value = 'all'
+  wrongQueue.value = []
+  quizIndex.value = 0
+  quizBusy.value = false
+}
+
+watch(
+  selectedId,
+  (id) => {
+    resetQuizView()
+    void loadDetail(id)
+  },
+  { immediate: true },
+)
 
 watch(
   () => {
     const meta = selectedMeta.value
-    return meta ? `${meta.updatedAt}:${meta.resultUpdatedAt ?? ''}:${meta.status}` : ''
+    return meta
+      ? `${meta.updatedAt}:${meta.resultUpdatedAt ?? ''}:${meta.status}:${meta.quizStatus ?? ''}:${meta.quizUpdatedAt ?? ''}:${meta.quizCount ?? ''}`
+      : ''
   },
   () => {
     if (selectedId.value) void loadDetail(selectedId.value)
@@ -294,11 +357,119 @@ function openSettings() {
   store.activeTab = 'settings'
 }
 
-function showDeveloping() {
-  dialog.info({
-    title: '锐意开发中',
-    content: '给重点出题的功能还在开发中，这一版先把老师重点整理扎实。',
-    positiveText: '知道了',
+async function generateQuiz() {
+  const id = selectedId.value
+  if (!id || quizBusy.value) return
+  quizBusy.value = true
+  try {
+    const result = await api.generateStudyQuiz(id)
+    if (!result.ok) {
+      message.error(result.message ?? '出题失败')
+      return
+    }
+    resetQuizView()
+    message.success(result.message ?? '已提交出题任务')
+    await store.refresh()
+    await loadDetail(id)
+  } catch (error) {
+    message.error(error instanceof Error ? error.message : String(error))
+  } finally {
+    quizBusy.value = false
+  }
+}
+
+function requestGenerateQuiz() {
+  if (quiz.value || quizAnsweredCount.value > 0) {
+    dialog.warning({
+      title: '重新出题',
+      content: '会清空当前题目和练习记录，让 AI 重新根据重点出题。',
+      positiveText: '重新出题',
+      negativeText: '取消',
+      onPositiveClick: () => void generateQuiz(),
+    })
+  } else {
+    void generateQuiz()
+  }
+}
+
+async function answerCurrent(choice: number) {
+  const question = currentQuestion.value
+  const id = selectedId.value
+  if (!question || !id || currentAnswer.value || quizBusy.value) return
+  quizBusy.value = true
+  try {
+    const result = await api.answerStudyQuiz(id, question.id, choice)
+    if (!result.ok) {
+      message.error(result.message ?? '提交答案失败')
+      return
+    }
+    if (detail.value && detail.value.meta.id === id) {
+      detail.value = {
+        ...detail.value,
+        quizState: result.state ?? detail.value.quizState,
+        meta: result.meta ?? detail.value.meta,
+      }
+    }
+  } catch (error) {
+    message.error(error instanceof Error ? error.message : String(error))
+  } finally {
+    quizBusy.value = false
+  }
+}
+
+function optionClass(index: number): Record<string, boolean> {
+  const question = currentQuestion.value
+  const answer = currentAnswer.value
+  if (!question || !answer) return {}
+  return {
+    selected: answer.choice === index,
+    correct: question.answer === index,
+    wrong: answer.choice === index && !answer.correct,
+    dim: answer.choice !== index && question.answer !== index,
+  }
+}
+
+function startWrongPractice() {
+  if (!quizWrongIds.value.length) return
+  quizMode.value = 'wrong'
+  wrongQueue.value = quizWrongIds.value.slice()
+  quizIndex.value = 0
+}
+
+function startAllPractice() {
+  quizMode.value = 'all'
+  wrongQueue.value = []
+  quizIndex.value = 0
+}
+
+async function doResetQuiz() {
+  const id = selectedId.value
+  if (!id || quizBusy.value) return
+  quizBusy.value = true
+  try {
+    const result = await api.resetStudyQuiz(id)
+    if (!result.ok) {
+      message.error(result.message ?? '清空失败')
+      return
+    }
+    resetQuizView()
+    message.success('练习记录已清空')
+    await store.refresh()
+    await loadDetail(id)
+  } catch (error) {
+    message.error(error instanceof Error ? error.message : String(error))
+  } finally {
+    quizBusy.value = false
+  }
+}
+
+function confirmResetQuiz() {
+  dialog.warning({
+    title: '清空练习记录',
+    content: '会清空已作答和错题记录，题目本身保留。',
+    positiveText: '清空',
+    negativeText: '取消',
+    onPositiveClick: () => void doResetQuiz(),
   })
 }
 
@@ -451,10 +622,11 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
                 size="small"
                 type="primary"
                 ghost
-                @click="showDeveloping"
+                :loading="quizBusy || quizGenerating"
+                @click="requestGenerateQuiz"
               >
                 <template #icon><AppIcon name="target" :size="14" /></template>
-                给重点出题
+                {{ quiz ? '重新出题' : '给重点出题' }}
               </n-button>
             </div>
           </div>
@@ -513,6 +685,91 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
               <p>正在读取整理结果…</p>
             </div>
             <div v-else-if="activeDetail?.result" class="result">
+              <section v-if="quiz" class="result-section quiz-section">
+                <div class="section-head">
+                  <h4>练习题</h4>
+                  <span class="section-count">
+                    共 {{ quizQuestions.length }} 题 · 已答 {{ quizAnsweredCount }} · 答对 {{ quizCorrectCount }} · 错题 {{ quizWrongCount }}
+                  </span>
+                </div>
+                <div class="quiz-toolbar">
+                  <div class="quiz-modes">
+                    <button class="text-button" :class="{ active: quizMode === 'all' }" @click="startAllPractice">全部题目</button>
+                    <button
+                      v-if="quizWrongIds.length"
+                      class="text-button"
+                      :class="{ active: quizMode === 'wrong' }"
+                      @click="startWrongPractice"
+                    >
+                      只练错题 · {{ quizWrongIds.length }}
+                    </button>
+                  </div>
+                  <button v-if="quizAnsweredCount > 0" class="text-button" @click="confirmResetQuiz">清空记录</button>
+                </div>
+                <article v-if="currentQuestion" class="quiz-card">
+                  <div class="quiz-card-head">
+                    <span class="origin-badge ai">
+                      第 {{ Math.min(quizIndex + 1, practiceQuestions.length) }} / {{ practiceQuestions.length }} 题
+                    </span>
+                    <span v-if="currentQuestion.point" class="quiz-point">对应重点：{{ currentQuestion.point }}</span>
+                  </div>
+                  <p class="quiz-stem">{{ currentQuestion.stem }}</p>
+                  <div class="quiz-options">
+                    <button
+                      v-for="(option, idx) in currentQuestion.options"
+                      :key="idx"
+                      class="quiz-option"
+                      :class="optionClass(idx)"
+                      :disabled="Boolean(currentAnswer) || quizBusy"
+                      @click="answerCurrent(idx)"
+                    >
+                      <span class="quiz-letter">{{ String.fromCharCode(65 + idx) }}</span>
+                      <span class="quiz-option-text">{{ option }}</span>
+                    </button>
+                  </div>
+                  <div v-if="currentAnswer" class="quiz-feedback" :class="{ wrong: !currentAnswer.correct }">
+                    <div class="quiz-feedback-head">
+                      <strong>{{ currentAnswer.correct ? '回答正确' : '回答错误' }}</strong>
+                      <span>正确答案：{{ String.fromCharCode(65 + currentQuestion.answer) }}</span>
+                    </div>
+                    <p v-if="currentQuestion.explanation">{{ currentQuestion.explanation }}</p>
+                  </div>
+                  <div class="quiz-nav">
+                    <button class="text-button" :disabled="quizIndex <= 0" @click="quizIndex -= 1">← 上一题</button>
+                    <button
+                      class="text-button"
+                      :disabled="quizIndex >= practiceQuestions.length - 1"
+                      @click="quizIndex += 1"
+                    >
+                      下一题 →
+                    </button>
+                  </div>
+                </article>
+                <div v-else class="quiet quiz-finished">
+                  <template v-if="quizMode === 'wrong'">这些错题已经练完了，切回“全部题目”可以继续练整套题。</template>
+                  <template v-else>这份资料还没有题目。</template>
+                </div>
+              </section>
+              <section v-else-if="quizGenerating" class="result-section quiz-section">
+                <div class="notice quiz-notice">
+                  <AppIcon name="sparkles" :size="16" />
+                  <div>
+                    <strong>AI 正在根据重点出题…</strong>
+                    <p>通常需要几秒到半分钟，完成后会自动出现在这里，也可以先去做别的事。</p>
+                  </div>
+                </div>
+              </section>
+              <section v-else-if="selectedMeta.quizStatus === 'error'" class="result-section quiz-section">
+                <div class="notice error quiz-notice">
+                  <AppIcon name="alert" :size="16" />
+                  <div>
+                    <strong>出题没有完成</strong>
+                    <p>{{ selectedMeta.quizError || 'AI 出题失败，请重试。' }}</p>
+                    <button class="text-button" @click="requestGenerateQuiz">重新出题</button>
+                  </div>
+                </div>
+              </section>
+
               <section v-if="activeDetail.result.summary" class="result-section">
                 <div class="section-head">
                   <h4>资料摘要</h4>
@@ -1037,6 +1294,206 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+.quiz-section {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--surface-2);
+}
+
+.quiz-notice {
+  align-items: flex-start;
+}
+
+.quiz-notice strong {
+  display: block;
+  color: var(--ink);
+}
+
+.quiz-notice p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.quiz-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.quiz-modes {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.quiz-toolbar .text-button.active {
+  color: var(--brand-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.quiz-card {
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--surface);
+}
+
+.quiz-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.quiz-point {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.quiz-stem {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.quiz-options {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.quiz-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--surface);
+  color: var(--ink-2);
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.5;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.quiz-option:hover:not(:disabled) {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.quiz-option:disabled {
+  cursor: default;
+}
+
+.quiz-option.selected {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.quiz-option.correct {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+  color: var(--ink);
+}
+
+.quiz-option.wrong {
+  border-color: var(--err);
+  background: var(--err-soft);
+  color: var(--ink);
+}
+
+.quiz-option.dim {
+  opacity: 0.55;
+}
+
+.quiz-letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.quiz-option-text {
+  min-width: 0;
+  word-break: break-word;
+}
+
+.quiz-feedback {
+  margin-top: 11px;
+  padding: 9px 10px;
+  border-left: 2px solid var(--ok);
+  border-radius: 2px;
+  background: var(--ok-soft);
+}
+
+.quiz-feedback.wrong {
+  border-left-color: var(--err);
+  background: var(--err-soft);
+}
+
+.quiz-feedback-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.quiz-feedback p {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--ink-2);
+  white-space: pre-wrap;
+}
+
+.quiz-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+
+.quiz-nav .text-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.quiz-finished {
+  margin: 4px 0 0;
+  padding: 14px;
+  text-align: center;
+  border: 1px dashed var(--line);
+  border-radius: 2px;
 }
 
 .result-foot {

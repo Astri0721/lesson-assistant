@@ -143,6 +143,18 @@ export function parseStudyImportImage(value: unknown): StudyImportImagePayload {
   return { dataUrl, subject: parseSubject(value.subject) }
 }
 
+export function parseStudyQuizAnswer(
+  id: unknown,
+  questionId: unknown,
+  choice: unknown,
+): { id: string; questionId: string; choice: number } {
+  return {
+    id: parseId(id, '资料 id'),
+    questionId: parseId(questionId, '题目 id'),
+    choice: requireInteger(choice, '选项', 0, 9),
+  }
+}
+
 export function parseSettingsPatch(value: unknown): AppSettingsPatch {
   if (!isRecord(value)) fail('设置参数格式不正确')
   const patch: AppSettingsPatch = {}
