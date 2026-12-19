@@ -13,7 +13,7 @@
     "build:plugin": "node scripts/build-plugin.mjs",
     "preview": "electron-vite preview",
     "start": "electron-vite preview",
-    "type-check": "vue-tsc --noEmit -p tsconfig.web.json",
+    "type-check": "vue-tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.node.json",
     "test": "vitest run",
     "pack": "pnpm build && electron-builder --dir",
     "dist": "pnpm build && electron-builder"

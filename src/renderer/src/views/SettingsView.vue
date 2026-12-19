@@ -4,6 +4,8 @@ import { useDialog, useMessage } from 'naive-ui'
 import * as api from '@/api'
 import { useAppStore } from '@/stores/app'
 import type { AppSettings, ConfigSyncResult, DshEnvStatus } from '@/types'
+import { defaultSettings } from '@/types'
+import type { PluginKey } from '@shared/ipc'
 import AppIcon from '@/components/AppIcon.vue'
 
 const store = useAppStore()
@@ -30,14 +32,7 @@ const dsh = ref<DshEnvStatus | null>(null)
 const dshLoading = ref(false)
 const installing = ref('')
 const installLogs = ref('')
-const settings = ref<AppSettings>({
-  workspaceDir: '',
-  dshExe: '',
-  dshCli: '',
-  dshGui: '',
-  dshProfile: 'web',
-  notificationsEnabled: true,
-})
+const settings = ref<AppSettings>(defaultSettings(''))
 const savingSettings = ref(false)
 const testingNotification = ref(false)
 const configResult = ref<ConfigSyncResult | null>(null)
@@ -127,7 +122,7 @@ async function installAll() {
   }
 }
 
-async function installOne(key: string) {
+async function installOne(key: PluginKey) {
   installing.value = key
   installLogs.value = ''
   try {
@@ -225,8 +220,7 @@ async function testNotification() {
   testingNotification.value = true
   try {
     const result = await api.testNotification()
-    if (result.ok) message.success(result.message)
-    else message.error(result.message)
+    message[result.ok ? 'success' : 'error'](result.message ?? result.error ?? '操作完成')
   } catch (error) {
     message.error(error instanceof Error ? error.message : String(error))
   } finally {
@@ -343,7 +337,7 @@ onMounted(() => {
               size="tiny"
               :loading="installing === plugin.key"
               :disabled="installing !== '' || !dsh.cli"
-              @click="installOne(plugin.key)"
+              @click="installOne(plugin.key as PluginKey)"
             >
               {{ plugin.installed ? '重装 / 更新' : '安装' }}
             </n-button>
