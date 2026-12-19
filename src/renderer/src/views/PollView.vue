@@ -279,25 +279,25 @@ const filterOptions = computed(() => [
 .poll-page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--stack-gap);
 }
 
 .poll-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.85fr);
-  gap: 18px;
+  grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.85fr);
+  gap: var(--stack-gap);
   align-items: stretch;
 }
 
 .fg-panel {
   display: flex;
   flex-direction: column;
-  padding: 22px 24px;
+  padding: var(--panel-pad);
 }
 
 .fg-title {
   margin-top: 7px !important;
-  font-size: 20px !important;
+  font-size: 18px !important;
   line-height: 1.45 !important;
   overflow-wrap: anywhere;
   display: -webkit-box;
@@ -310,8 +310,8 @@ const filterOptions = computed(() => [
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 18px;
-  margin-top: 10px;
+  gap: 6px 16px;
+  margin-top: 8px;
   color: var(--muted);
   font-size: 12px;
 }
@@ -324,8 +324,8 @@ const filterOptions = computed(() => [
 
 .fg-note {
   margin: auto 0 0;
-  padding-top: 18px;
-  font-size: 12px;
+  padding-top: 14px;
+  font-size: 11.5px;
   line-height: 1.6;
   color: var(--muted);
 }
@@ -335,13 +335,13 @@ const filterOptions = computed(() => [
 }
 
 .cadence-panel {
-  padding: 22px 24px;
+  padding: var(--panel-pad);
 }
 
 .slider-stack {
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 12px;
 }
 
 .slider-row {
@@ -359,14 +359,16 @@ const filterOptions = computed(() => [
 }
 
 .slider-head strong {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
 .cadence-hint {
-  margin: 16px 0 0;
-  padding-top: 12px;
+  margin: 14px 0 0;
+  padding-top: 10px;
   border-top: 1px solid var(--line);
   font-size: 11.5px;
   line-height: 1.6;
@@ -374,17 +376,17 @@ const filterOptions = computed(() => [
 }
 
 .events-panel {
-  padding: 22px 24px 18px;
+  padding: var(--panel-pad);
 }
 
 .search-field {
   display: flex;
   align-items: center;
-  gap: 7px;
-  width: 230px;
+  gap: 6px;
+  width: 210px;
   max-width: 100%;
-  padding: 6px 10px;
-  border-radius: 9px;
+  padding: 5px 8px;
+  border-radius: 2px;
   border: 1px solid var(--line);
   background: var(--surface-2);
   color: var(--muted);
@@ -401,7 +403,8 @@ const filterOptions = computed(() => [
   border: none;
   outline: none;
   background: transparent;
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
   color: var(--ink);
 }
 
@@ -413,9 +416,9 @@ const filterOptions = computed(() => [
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
   flex-wrap: wrap;
-  padding-bottom: 12px;
+  padding-bottom: 10px;
   border-bottom: 1px solid var(--line);
 }
 
@@ -427,7 +430,8 @@ const filterOptions = computed(() => [
 }
 
 .events-count {
-  font-size: 11.5px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
   color: var(--muted);
 }
 
@@ -438,11 +442,16 @@ const filterOptions = computed(() => [
 
 .event-row {
   display: grid;
-  grid-template-columns: 62px 8px minmax(0, 1fr);
-  gap: 12px;
+  grid-template-columns: 56px 8px minmax(0, 1fr);
+  gap: 10px;
   align-items: start;
-  padding: 12px 2px;
+  padding: 9px 2px;
   border-bottom: 1px solid var(--line);
+  transition: background 140ms ease;
+}
+
+.event-row:hover {
+  background: var(--surface-2);
 }
 
 .event-row:last-child {
@@ -459,10 +468,10 @@ const filterOptions = computed(() => [
 }
 
 .event-dot {
-  width: 7px;
-  height: 7px;
-  margin-top: 5px;
-  border-radius: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 1px;
   background: var(--faint);
 }
 
@@ -516,7 +525,7 @@ const filterOptions = computed(() => [
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 900px) {
   .poll-grid {
     grid-template-columns: minmax(0, 1fr);
   }

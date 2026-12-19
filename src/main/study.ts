@@ -368,7 +368,7 @@ export class StudyService {
     let result: StudyResult | null = null
     try {
       if (existsSync(this.resultFile(id))) {
-        result = normalizeStudyResult(JSON.parse(readFileSync(this.resultFile(id), 'utf8')))
+        result = normalizeStudyResult(JSON.parse(readFileSync(this.resultFile(id), 'utf8'))) as unknown as StudyResult
       }
     } catch {
       result = null

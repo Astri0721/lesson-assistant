@@ -1,6 +1,6 @@
 # 课程助手 · 开发交接（Handover）
 
-> 更新时间：2026-12-18。主分支基线已迁移为 Electron 桌面版；分支 `feature` 上完成桌面化改造、第一批体验修复、托盘/图标、第二批体验完善，以及第一版「复习资料」。
+> 更新时间：2026-12-19。主分支基线已迁移为 Electron 桌面版；分支 `feature` 上完成桌面化改造、第一批体验修复、托盘/图标、第二批体验完善，以及第一版「复习资料」。本地分支 `refactor/v0.5-terminal-ui` 上完成 v0.5 界面改版与工程加固。
 
 ## 1. 这一版做了什么
 
@@ -17,42 +17,61 @@
 - 托盘与图标：新增 `build/icon.ico`（16–256 多尺寸，绿色圆角底 + 白色展开书本 + 橙色播放三角）和 `build/icon.png`；Electron 主进程创建系统托盘（打开/隐藏/退出，左键显示窗口），关闭窗口时隐藏到托盘继续运行，只有真正退出才关闭；单实例二次启动会显示已隐藏的窗口；打包通过 `extraResources` 带上托盘图标，窗口与 exe 使用同一图标。
 - 第二批体验完善：界面改为左侧导航 + 顶栏的页面布局（首页 / 实时轮询 / 实时总结 / 笔记管理 / 批量导入 / 设置 / 日志，后来新增复习资料），设置页的日志拆成独立 `LogsView`；首页重做为“当前屏幕状态 + 五阶段流水线 + 最新笔记 + 小账本 + 学科书架”，增加浅色/深色主题并统一 CSS 变量；笔记管理增加搜索、学科/状态筛选和编辑/预览双栏；批量导入增加粘贴、分集筛选、进度条、结果筛选与失败集重试；新增桌面通知（新笔记生成、投递结果、批量导入完成）并支持设置页开关与测试通知；日志页支持搜索、3 秒自动刷新、跟随末尾与复制。
 - 第一版「复习资料」：侧边栏「资料」组新增复习资料页（第八个页面）；主进程 `study.ts`/`study-parse.ts` 负责导入（PDF/PPTX/DOCX/图片/TXT/MD）、本地解析、任务队列、快照与重试；新增 DSH 插件 `plugin/dsh-study-notes` 调当前模型整理摘要、老师标注/AI 判断重点、公式、术语和易错点；图片识别用 Windows 内置 OCR 兜底，模型支持看图时附上原图；整理结果只在 App 内查看，失败可重试，出题按钮显示“锐意开发中”。新增依赖 `fast-xml-parser`、`fflate`（已有 `pdfjs-dist`、`docx`、`yaml`）。
+- **v0.5（重构 + UI 改版）**：
+  - 设置/窗口迁移：`src/shared/settings.ts` 定义 schema v2，新增外观（深/浅主题、紧凑/舒适用距、侧栏折叠、终端效果）；旧设置自动迁移并备份 `settings.json.v1.bak`；旧 `localStorage['lesson-assistant-theme']` 首次加载迁移进新设置；窗口默认 960×600、最小 800×520，记住上次大小/位置并校验屏幕可见区域。
+  - 主进程拆分：`index.ts` 保留启动编排/快照广播/通知对比，窗口交给 `window.ts`，IPC 注册交给 `ipc.ts`，通知交给 `notifications.ts`，首次安装编排交给 `setup.ts`，托盘交给 `tray.ts`，资源路径交给 `resources.ts`。
+  - IPC 契约：通道/类型/校验统一到 `src/shared/ipc.ts`、`api-types.ts`、`ipc-validation.ts`；preload、渲染层 API 与主进程共用类型，运行时校验设置、插件 key、控制参数、ID、导入文件和 data URL。
+  - 渲染层结构：新增 `navigation.ts`（导航分组/元数据）和 `CommandPalette.vue`（Ctrl+K 命令面板 + 本地终端彩蛋）；AppShell 负责深色侧栏/顶栏、可折叠导航、隐藏标题栏拖动区、启动自检和 Logo 十连击警戒配色；八个页面改为异步组件按页懒加载，确认页面拆分为独立 chunk；所有页面统一到终端面板样式并补 800–1280 宽度响应式规则。
+  - 测试：新增 `tests/settings.test.ts` 与 `tests/ipc-validation.test.ts`；`pnpm type-check` 同时跑 `vue-tsc` 与 node 侧 `tsc --noEmit`；四个测试文件共 25 个用例通过。
+  - 体积顺手清理：`plugin/dsh-course-notes/shared/`、`plugin/dsh-study-notes/shared/`、`plugin/dsh-study-notes/build/` 为 `pnpm build:plugin` 生成物，改由 `.gitignore` 忽略、不再入库。
 
 ## 2. 目录与模块
 
 ```text
 src/
 ├─ main/
-│  ├─ index.ts        BrowserWindow 创建；系统托盘/关闭到托盘；IPC handler；3s 快照轮询广播；runSetup/自动重查/打开与重启 DSH/配置同步
+│  ├─ index.ts        应用启动编排；3s 快照轮询广播；通知对比与导航事件；打开/重启 DSH/配置同步
+│  ├─ window.ts       BrowserWindow 创建、隐藏标题栏、安全加固、窗口大小/位置记忆、关闭到托盘
+│  ├─ ipc.ts          IPC handler 注册（调用 shared 校验器与各模块）
+│  ├─ notifications.ts 系统通知（新笔记/投递/导入/复习资料）与点击导航
+│  ├─ setup.ts        runSetup/自动重查/插件安装流程状态
+│  ├─ tray.ts         系统托盘
+│  ├─ resources.ts    安装包内资源路径（dsh-plugins / 脚本 / PDF worker / 图标）
 │  ├─ service.ts      原后端业务：控制文件、心跳、前台窗口、日志解析、快照、笔记、导入、withEnginePaused
 │  ├─ dsh.ts          DshManager：resolveDshCli / profileDir / status / ensureProfileConfig / installMissing / installOne
 │  ├─ study.ts        StudyService：导入、队列、任务文件、快照、详情、重试
 │  ├─ study-parse.ts  DOCX/PPTX/PDF/图片/文本解析、OCR 与原文重点线索提取
 │  ├─ patches.ts      coursemap 运行时补丁（提示词、高亮归一化、提示词高亮示例、convertToDocx 置空）
-│  ├─ paths.ts        load/saveSettings、buildPaths、DEFAULTS_CONTROL
+│  ├─ paths.ts        load/saveSettings（schema v2 迁移/备份/原子写/窗口 bounds 校验）、buildPaths、DEFAULTS_CONTROL
 │  └─ resources/      poll-fg.ps1 前台窗口探测（纯 ASCII）与 ocr.ps1 图片文字识别
 ├─ preload/index.ts   contextBridge 暴露 window.lessonApi（IPC invoke）
 ├─ renderer/          Vue3 + naive-ui 按需引入 + Pinia
 │  ├─ src/App.vue     主题/消息/对话框 Provider + AppShell
-│  ├─ src/theme.ts    亮/暗色 naive-ui 主题 token；styles.css 为全局 CSS 变量与组件样式
-│  ├─ src/components/ AppShell / AppIcon / SetupGuide / …
-│  ├─ src/composables/useTheme.ts  主题切换（localStorage + prefers-color-scheme）
-│  ├─ src/stores/app.ts             快照、主题无关的界面状态与笔记/导入动作
+│  ├─ src/theme.ts    亮/暗色 naive-ui 主题 token、字体与色板；styles.css 为全局 CSS 变量/终端面板样式/响应式
+│  ├─ src/navigation.ts              八个页面的导航组、代码与描述
+│  ├─ src/components/ AppShell / CommandPalette / AppIcon / SetupGuide
+│  ├─ src/composables/useTheme.ts   appearance（主题/密度/侧栏/终端效果）DOM 同步与旧 localStorage 迁移
+│  ├─ src/stores/app.ts             快照、外观设置、笔记/导入/资料动作
 │  ├─ src/utils/       format.ts、status.ts（时间/状态文案与颜色）
-│  └─ src/views/       Overview / Poll / Summary / Notes / Import / StudyView / SettingsView / LogsView
+│  └─ src/views/       Overview / Poll / Summary / Notes / Import / StudyView / SettingsView / LogsView（按页懒加载）
 └─ shared/
    ├─ notes-core.mjs  分块、手册读写、台账、笔记文件、regenerateDocx/Index、save/recategorize/delete/append
    ├─ md2docx.mjs     Markdown→Word（docx 9.x，纯 ESM 异步）
    ├─ bili.mjs        B 站链接解析、合集/分P、单集抓取
-   └─ highlight.mjs   ==🟡️高亮== 归一化
+   ├─ highlight.mjs   ==🟡️高亮== 归一化
+   ├─ settings.ts     设置 v2 类型/默认值/归一化/迁移
+   ├─ ipc.ts          通道常量与 IPC 载荷/结果类型
+   ├─ api-types.ts    渲染层与 preload 共享的 LessonApi 类型
+   ├─ ipc-validation.ts IPC 入参校验器
+   ├─ study-core.mjs / study-types.ts  复习资料结果标准化/类型
 
-plugin/dsh-course-notes/  桥接插件（lib/index.js，shared/ 为打包产物）
+plugin/dsh-course-notes/  桥接插件（lib/index.js，shared/ 为构建生成物，已 gitignore）
 plugin/dsh-video-coursemap/  coursemap 内置副本（lib/index.js 等 5 个文件）
 plugin/dsh-memory-evolve/    memory-evolve 内置运行文件（lib / skills / scripts / vendor 等）
-plugin/dsh-study-notes/      复习资料插件（lib/index.js、shared/、build/pdf.worker.mjs；npm 源在 src/shared/study-core.mjs）
+plugin/dsh-study-notes/      复习资料插件（lib/index.js；shared/、build/pdf.worker.mjs 为构建生成物，已 gitignore）
 build/icon.ico, icon.png   应用图标（多尺寸 ICO + 512px PNG）
 scripts/build-plugin.mjs  用 esbuild 把 src/shared 打成自包含 ESM 放进插件 shared/
-tests/                     vitest：paths / dsh / service 等
+tests/                     vitest：settings / ipc-validation / dsh / service
 ```
 
 ## 3. 文件契约（未变）
@@ -72,6 +91,12 @@ tests/                     vitest：paths / dsh / service 等
 - `复习资料/items/<id>/result.json`：`{summary,keyPoints[{text,origin:'teacher'|'ai',source,note}],formulas[{name,expression,source,note}],terms[{term,definition,source,note}],pitfalls[{text,source,note}],generatedAt,model}`。
 - `复习资料/jobs/<id>.json`：App 写的待整理任务；`复习资料/plugin-state.json`：插件心跳（App 20s 内视为在线）；`plugin.log`：插件日志。
 
+### 设置文件（schema v2）
+
+- `%APPDATA%\lesson-assistant\settings.json`：`{schemaVersion:2, workspaceDir, dshExe, dshCli, dshGui, dshProfile, notificationsEnabled, appearance:{theme,density,sidebarCollapsed,terminalEffects}, window:{x?,y?,width,height,maximized}|null}`。
+- 迁移：无 `schemaVersion` 的旧文件按 v1 读取并补齐默认值；写新文件前把原文件复制为 `settings.json.v1.bak`；`window` 仅在宽高不小于 800×520 且与可见屏幕有足够重叠时恢复（并钳制到当前屏幕工作区），否则回到居中显示，尺寸回落到合法默认值。
+- 写入走临时文件 + rename 原子替换；读取失败或字段非法时回退到默认值，不破坏原文件。运行时窗口 bounds 由 `window.ts` 防抖保存。
+
 ## 4. 交叉模块接口
 
 ### shared/notes-core.mjs（主要导出）
@@ -80,6 +105,12 @@ tests/                     vitest：paths / dsh / service 等
 
 - 所有 Word 生成函数为 `async`（`convertMarkdownToDocx` 异步）；调用方必须 `await`。
 - `regenerateAll({ manualsDir, outputDir, statePath, subjects })` 返回 `{ results:[{subject,ok,file,error?}], index:{ok,file,error?} }`。
+
+### IPC 契约与校验（shared/api-types.ts、shared/ipc.ts、shared/ipc-validation.ts）
+
+- 通道常量集中在 `IpcChannels`；载荷/结果类型在 `api-types.ts` 定义并导出 `LessonIpcApi`，preload 的 `window.lessonApi`、渲染层 `api.ts` 和主进程 `ipc.ts` 共用。
+- 渲染层不再能传任意载荷：`parseSettingsPatch`、`parsePluginKey`、`parseControlPatch`、`parseId`、`parseStudyImportFiles`、`parseStudyImportImage` 在主进程 handler 入口执行，非法输入抛出 `IpcValidationError` 并回传错误消息。
+- 新增 IPC 或字段时：先改 `shared/ipc.ts`/`api-types.ts`，再改 `ipc-validation.ts`，然后更新主进程 `ipc.ts`、preload 方法；渲染层类型错误会在 `pnpm type-check` 暴露。
 
 ### 桥接插件（plugin/dsh-course-notes/lib/index.js）
 
@@ -113,7 +144,7 @@ tests/                     vitest：paths / dsh / service 等
 ```powershell
 pnpm install
 pnpm test          # vitest
-pnpm type-check    # vue-tsc
+pnpm type-check    # vue-tsc（渲染层）+ tsc --noEmit（主进程/preload/shared/scripts）
 pnpm build         # pnpm build:plugin + electron-vite build
 pnpm dev           # build:plugin + electron-vite dev
 pnpm pack          # electron-builder --dir
@@ -121,12 +152,12 @@ pnpm dist          # electron-builder（NSIS + portable）
 ```
 
 - 插件共享模块：改 `src/shared/*.mjs` 后必须 `pnpm build:plugin`，再重装插件并重启 DSH（DSH host 插件模块按版本缓存）。
-- 测试文件：`tests/paths.test.ts`、`tests/dsh.test.ts`、`tests/service.test.ts` 等；改动主进程契约时同步补测试。
+- 测试文件：`tests/settings.test.ts`、`tests/ipc-validation.test.ts`、`tests/dsh.test.ts`、`tests/service.test.ts`，共 25 个用例；改动设置/迁移/IPC 契约时同步补测试。
 - 开发提示：本工作区在 Windows 上曾受完整性标签/杀软影响导致 Electron 从 `node_modules` 启动失败；如果遇到类似 `0x80000003`/沙箱错误，可把 Electron 可执行文件临时复制到普通目录运行，或调整文件权限/白名单。
 
 ## 6. 用户约定与踩坑
 
-- **git**：在 `feature` 分支本地 commit，**禁止 push**；每次完工只 commit；`.gitignore` 覆盖依赖、构建产物（`out/`、`release/`）、运行数据（`.state/`、`知识地图/`、`笔记中心/`、`*.log`、`.tmp*`）。
+- **git**：在功能分支本地 commit，**禁止 push**（除非用户明确要求）；`.gitignore` 覆盖依赖、构建产物（`out/`、`release/`）、运行数据（`.state/`、`知识地图/`、`笔记中心/`、`*.log`、`.tmp*`）以及插件构建生成物（`plugin/dsh-course-notes/shared/`、`plugin/dsh-study-notes/shared/`、`plugin/dsh-study-notes/build/`）。
 - **依赖**：包管理器 pnpm；需要新增依赖前先征得用户同意。
 - **DSH 插件**：官方安装入口是 `dsh plugin --profile <profile> add <spec>`；不要手工在 profile 里重复 insert 带 bundle patch 的插件（会重复 id）。
 - **插件模块缓存**：DSH 按 package.json version 缓存 host 插件；改插件代码必须升版本/重装并重启 DSH。
@@ -141,11 +172,13 @@ pnpm dist          # electron-builder（NSIS + portable）
 - **首次启动自动安装**：`main/index.ts` 的 `runSetup(true)` 在 DSH CLI 和 profile 存在时后台执行；结果写入 `setupState` 并在概览向导/设置页显示，安装过程逐步显示进度，失败日志可展开；每 20s 自动重查，DSH 稍后就绪时只在 setup 未成功（idle/failed）时自动继续。设置页可手动重试。
 - **引擎暂停保护**：`withEnginePaused` 在串行保护开启时会把 `app-control.json.enabled` 置 false；若 12s 内插件未确认暂停，取消本次修改并恢复 enabled，避免超时后继续硬写。
 - **桌面通知**：主进程在 `snapshot` 之后对比上次状态，只对新笔记（baseline 不通知）、通知状态变化为 delivered/failed/gaveup 的笔记、批量导入从 running/pending 变为 done/error、以及复习资料从 processing 变为 done/error 的情况发送系统通知；首次快照只做种子化不通知。点击通知发 `app:navigate`，由 AppShell 跳到对应页面/笔记/资料。开关为 `settings.notificationsEnabled`（默认 true），并可通过 `notifications:test` 测试。
-- **主题**：`theme.ts` 中 `buildThemeOverrides(dark)` 给 naive-ui 组件与自定义 CSS 变量（`styles.css` 的亮/暗两套变量）统一配色；`useTheme` 只负责切换 `data-theme` 与持久化，新增 UI 必须走变量，避免写死颜色。
+- **主题与外观**：设置里的 `appearance`（theme/density/sidebarCollapsed/terminalEffects）是唯一数据源；`useTheme` 负责把外观同步到 `documentElement` 的 `data-theme`/`data-density`/`data-effects` 并持久化，首次加载会把旧 `localStorage['lesson-assistant-theme']` 迁入新设置后删除；`theme.ts` 的 `buildThemeOverrides(dark)` 给 naive-ui 组件提供亮/暗 token，`styles.css` 的 CSS 变量（亮/暗）是自定义组件配色依据，新增 UI 必须走变量，避免写死颜色。深/浅主题切换热键为 `T`，命令面板 `Ctrl+K`，侧栏折叠 `Ctrl+B`。
+- **界面彩蛋**：侧栏 Logo 连续点击 10 次切换警戒配色（红/橙强调色）；命令面板输入 `>` 进入本地终端模式，支持 `help`、`theme`、`density`、`effects`、`sidebar`、`page` 等本地命令，纯本地不联网；终端效果开关关闭后只做静态显示。新增彩蛋不要影响真实业务路径。
 
 ## 7. 当前遗留 / 后续可做
 
-- 把「应用内更新插件」做得更友好（版本比较目前仅对 course-notes 判断；coursemap / memory-evolve 已装即跳过）。
+- 把「应用内更新插件」做得更友好（版本比较目前对 course-notes 与 study-notes 生效；coursemap / memory-evolve 已装即跳过）。
+- v0.5 已完成：主进程拆分、shared IPC 类型/校验、设置 schema v2 迁移、界面大改、命令面板/彩蛋、窗口 bounds 记忆、懒加载拆分与体积生成物入库清理；尚未 push/合并/打安装包。
 - 导入失败集重试目前只覆盖当前解析结果中的集（快照只保留最近 20 条导入结果）；失败结果更多时需要重新解析链接。
 - 安装包（NSIS/portable）尚未在干净机器上做完整回归；开发机 Electron 启动曾受完整性标签限制。
 - 第三批待做：插件升级与回滚、数据备份与迁移、安装包完善、新功能（如主动粘贴链接生成笔记）。

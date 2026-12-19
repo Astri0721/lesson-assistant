@@ -1,14 +1,10 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { migrateSettings } from '../shared/settings'
+import { defaultSettings, normalizeGui, type AppSettings } from '../shared/settings'
 
-export interface AppSettings {
-  workspaceDir: string
-  dshExe: string
-  dshCli: string
-  dshGui: string
-  dshProfile: string
-  notificationsEnabled: boolean
-}
+export type { AppSettings } from '../shared/settings'
+export { applySettingsPatch, defaultSettings, normalizeGui, SETTINGS_SCHEMA_VERSION } from '../shared/settings'
 
 export interface AppPaths {
   userDataDir: string
@@ -52,41 +48,34 @@ export const DEFAULTS_CONTROL = {
   requests: [] as unknown[],
 }
 
-export function defaultSettings(documentsDir: string): AppSettings {
-  return {
-    workspaceDir: join(documentsDir, '课程助手'),
-    dshExe: '',
-    dshCli: '',
-    dshGui: process.env.DSH_GUI || 'http://127.0.0.1:3080',
-    dshProfile: 'web',
-    notificationsEnabled: true,
-  }
-}
-
 export function loadSettings(userDataDir: string, defaults: AppSettings): AppSettings {
   const file = join(userDataDir, 'settings.json')
+  let raw: unknown
   try {
-    const raw = JSON.parse(readFileSync(file, 'utf8')) as Partial<AppSettings>
-    return {
-      ...defaults,
-      ...raw,
-      dshGui: normalizeGui(raw.dshGui ?? defaults.dshGui),
-      notificationsEnabled: raw.notificationsEnabled !== false,
-    }
+    raw = JSON.parse(readFileSync(file, 'utf8'))
   } catch {
-    return { ...defaults }
+    return { ...defaults, appearance: { ...defaults.appearance } }
   }
-}
-
-export function normalizeGui(value: string): string {
-  const text = String(value || '').trim() || 'http://127.0.0.1:3080'
-  const withProto = /^https?:\/\//i.test(text) ? text : 'http://' + text
-  return withProto.replace(/\/+$/, '')
+  const { settings, migrated } = migrateSettings(raw, defaults)
+  if (migrated) {
+    try {
+      mkdirSync(userDataDir, { recursive: true })
+      const backup = join(userDataDir, 'settings.json.v1.bak')
+      if (!existsSync(backup)) writeFileSync(backup, JSON.stringify(raw, null, 2) + '\n', 'utf8')
+      saveSettings(userDataDir, settings)
+    } catch {
+      /* 迁移备份失败不阻止启动 */
+    }
+  }
+  return settings
 }
 
 export function saveSettings(userDataDir: string, settings: AppSettings): void {
   mkdirSync(userDataDir, { recursive: true })
-  writeFileSync(join(userDataDir, 'settings.json'), JSON.stringify(settings, null, 2) + '\n', 'utf8')
+  const file = join(userDataDir, 'settings.json')
+  const temp = file + '.tmp'
+  writeFileSync(temp, JSON.stringify(settings, null, 2) + '\n', 'utf8')
+  renameSync(temp, file)
 }
 
 export function ensureLoopPaths(paths: AppPaths): void {

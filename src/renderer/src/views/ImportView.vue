@@ -345,11 +345,11 @@ function cancel() {
 .import-page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--stack-gap);
 }
 
 .link-panel {
-  padding: 22px 24px;
+  padding: var(--panel-pad);
 }
 
 .link-row {
@@ -361,7 +361,7 @@ function cancel() {
 
 .resolved-panel,
 .progress-panel {
-  padding: 22px 24px;
+  padding: var(--panel-pad);
 }
 
 .resolved-panel .notice {
@@ -379,7 +379,8 @@ function cancel() {
 
 .episode-count,
 .result-count {
-  font-size: 11.5px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
   color: var(--muted);
 }
 
@@ -391,13 +392,13 @@ function cancel() {
 }
 
 .episode-list {
-  margin-top: 9px;
-  max-height: 310px;
+  margin-top: 8px;
+  max-height: 290px;
   overflow-y: auto;
   border: 1px solid var(--line);
-  border-radius: 13px;
+  border-radius: 2px;
   background: var(--surface-2);
-  padding: 5px;
+  padding: 4px;
 }
 
 .episode-group {
@@ -410,8 +411,8 @@ function cancel() {
   display: flex !important;
   align-items: flex-start;
   width: 100%;
-  padding: 8px 9px;
-  border-radius: 8px;
+  padding: 7px 8px;
+  border-radius: 2px;
   transition: background 160ms ease;
 }
 
@@ -453,9 +454,9 @@ function cancel() {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px 16px;
-  margin-top: 15px;
-  padding-top: 15px;
+  gap: 8px 14px;
+  margin-top: 12px;
+  padding-top: 12px;
   border-top: 1px solid var(--line);
 }
 
@@ -500,8 +501,8 @@ function cancel() {
 }
 
 .result-toolbar {
-  margin-top: 17px;
-  padding-top: 14px;
+  margin-top: 14px;
+  padding-top: 12px;
   border-top: 1px solid var(--line);
 }
 
@@ -516,7 +517,7 @@ function cancel() {
   grid-template-columns: 22px 38px minmax(100px, 1.2fr) minmax(120px, 1.6fr);
   align-items: start;
   gap: 8px;
-  padding: 9px 2px;
+  padding: 8px 2px;
   border-bottom: 1px solid var(--line);
   font-size: 12px;
 }
@@ -528,7 +529,7 @@ function cancel() {
 .result-icon {
   width: 20px;
   height: 20px;
-  border-radius: 50%;
+  border-radius: 2px;
   display: grid;
   place-items: center;
   background: var(--muted-soft);

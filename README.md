@@ -8,7 +8,7 @@
 
 | 部分 | 位置 | 职责 |
 | --- | --- | --- |
-| 桌面 App | `src/`（Electron + Vite + Vue 3 + naive-ui + Pinia） | 侧边导航的八个页面控制台（首页/实时轮询/实时总结/笔记管理/批量导入/复习资料/设置/日志）；支持浅色/深色主题和桌面通知；读写控制文件/心跳/台账；批量导入；笔记增删改；解析导入的复习资料；自动检测 DSH 并安装/配置插件 |
+| 桌面 App | `src/`（Electron + Vite + Vue 3 + naive-ui + Pinia） | 默认深色的侧边导航控制台（首页/实时轮询/实时总结/笔记管理/批量导入/复习资料/设置/日志）；支持深浅主题、外观选项、命令面板和桌面通知；读写控制文件/心跳/台账；批量导入；笔记增删改；解析导入的复习资料；自动检测 DSH 并安装/配置插件 |
 | 笔记桥接插件 | `plugin/dsh-course-notes` | DSH 里运行。监听学科手册 → 识别新笔记 → 落单篇笔记 → 调 `de_session` 新开 DSH 会话投递笔记；执行批量导入的工作文件；随包自带纯 JavaScript 的 Word 生成器 |
 | 知识地图插件 | `plugin/dsh-video-coursemap`（随包内置的 coursemap 副本） | 每 15s 读前台窗口标题 → 识别 B 站视频 → 抓简介/字幕/弹幕/热评 → LLM 总结 → 写学科手册与 Word；首次安装复制到用户目录后再 link + 打补丁 |
 | 会话编排插件 | `plugin/dsh-memory-evolve`（随包内置的 memory-evolve 运行文件） | 提供 `de_session` / `de_channel_send` 等全局工具，必须开启「会话编排」(`sessionEnabled: true`) |
@@ -18,30 +18,43 @@ App 不再自己实现视频检测、LLM 总结和开新会话——这些仍由
 
 桌面行为：启动后常驻系统托盘，左键单击/双击托盘图标显示主窗口，右键菜单可打开、隐藏或退出；点击窗口关闭按钮只是隐藏到托盘，后台轮询和导入任务会继续运行，只有从托盘菜单或系统退出才会真正关闭。侧边栏可切换浅色/深色主题；新笔记生成、投递结果、批量导入完成和复习资料整理结束会弹系统通知，点击通知跳到对应页面（设置页可关闭通知或发送测试通知）。
 
+v0.5 界面：默认深色「战术终端」面板风格，浅色主题可随时切换；默认窗口 960×600，最小 800×520，会记住上次窗口大小和位置，适配约四分之一屏幕的小窗口；界面支持紧凑/舒适密度、侧栏折叠和终端效果开关（设置页 → 外观）。快捷键：`T` 切换深浅主题、`Ctrl+B` 折叠/展开侧栏、`Ctrl+K` 打开命令面板（输入 `>` 可进入本地终端模式，输入 `help` 查看命令）。侧栏 Logo 连续点击 10 次可切换警戒配色彩蛋；这些彩蛋不影响正常功能，也可在设置页关掉终端效果。
+
 ## 目录结构
 
 ```text
 lesson-assistant/
 ├─ src/
 │  ├─ main/                  Electron 主进程
-│  │  ├─ index.ts            窗口、IPC、轮询、桌面 App 启动逻辑
+│  │  ├─ index.ts            启动编排、3s 快照广播、通知对比与导航事件
+│  │  ├─ window.ts           窗口创建、安全加固、窗口大小/位置记忆与关闭到托盘
+│  │  ├─ ipc.ts              IPC handler 注册与共享校验
+│  │  ├─ notifications.ts    系统通知与点击跳转
+│  │  ├─ setup.ts            首次环境检查/DSH 插件自动安装编排
+│  │  ├─ tray.ts             系统托盘
+│  │  ├─ resources.ts        安装包内资源路径（插件/脚本/图标）
 │  │  ├─ service.ts          控制文件/心跳/前台窗口/日志/快照/导入/笔记 业务
 │  │  ├─ dsh.ts              DSH 环境检测、插件安装、cordis.patch.yml 配置
 │  │  ├─ study.ts            复习资料服务：导入、解析队列、任务文件、快照与重试
 │  │  ├─ study-parse.ts      DOCX/PPTX/PDF/图片/文本解析、OCR 与重点线索提取
 │  │  ├─ patches.ts          coursemap 运行时补丁（提示词/高亮/脱离 Python 的 Word）
-│  │  ├─ paths.ts            设置与各数据文件路径
+│  │  ├─ paths.ts            设置与各数据文件路径；v2 设置加载/备份迁移/原子写入
 │  │  └─ resources/          poll-fg.ps1 前台窗口探测（纯 ASCII）与 ocr.ps1 图片文字识别
 │  ├─ preload/index.ts       安全 IPC 桥
 │  ├─ renderer/              Vue 3 界面（侧边导航：首页/实时轮询/实时总结/笔记管理/批量导入/复习资料/设置/日志）
-│  └─ shared/                共享纯 JS 模块：笔记核心、B 站抓取、高亮归一化、Markdown→Word
+│  │  ├─ src/components/     AppShell（侧栏/顶栏/主题）、CommandPalette、SetupGuide、AppIcon
+│  │  ├─ src/navigation.ts   导航分组与页面元数据
+│  │  ├─ src/composables/    useTheme（深/浅主题、密度、侧栏与终端效果）
+│  │  ├─ src/stores/         Pinia 应用状态与设置/资料动作
+│  │  └─ src/views/          八个页面，按页面懒加载
+│  └─ shared/                共享模块：笔记核心、B 站抓取、高亮归一化、Markdown→Word、v2 设置/研究资料类型、IPC 契约与校验
 ├─ build/icon.ico, icon.png  应用图标（多尺寸 ICO 用于 exe/快捷方式/窗口/托盘，512px PNG 备用）
-├─ plugin/dsh-course-notes/  桥接插件（源码 lib/index.js；打包产物 shared/）
+├─ plugin/dsh-course-notes/  桥接插件（源码 lib/index.js；shared/ 为构建生成物，不入库）
 ├─ plugin/dsh-video-coursemap/  coursemap 内置副本（安装时复制到用户目录再 link）
 ├─ plugin/dsh-memory-evolve/    memory-evolve 内置副本（只含运行文件，link 安装）
-├─ plugin/dsh-study-notes/      复习资料插件（lib/index.js，shared/ 与 PDF worker 为打包产物）
+├─ plugin/dsh-study-notes/      复习资料插件（lib/index.js；shared/ 与 PDF worker 为构建生成物，不入库）
 ├─ scripts/build-plugin.mjs  把 src/shared 打成自包含 ESM 放进插件的 shared/
-├─ tests/                    vitest 单测（路径契约、DSH 配置注入等）
+├─ tests/                    vitest 单测（设置迁移、IPC 校验、DSH 配置注入、服务契约）
 ├─ docs/学科词典.md          学科 ↔ 关键词参考（给 coursemap 提示词参考用）
 ├─ electron.vite.config.ts   Electron 三端构建配置
 ├─ electron-builder.yml      安装包/便携版配置（NSIS + portable）
@@ -76,7 +89,7 @@ lesson-assistant/
    └─ import-status.json     批量导入进度（插件写 → App 读）
 ```
 
-App 自己的设置和日志在 Electron 用户数据目录：`%APPDATA%\lesson-assistant\settings.json` 和 `logs\app.log`。
+App 自己的设置和日志在 Electron 用户数据目录：`%APPDATA%\lesson-assistant\settings.json` 和 `logs\app.log`。设置文件当前为 **schema v2**（工作区/DSH 路径、通知开关、外观、窗口大小位置）；旧版设置首次启动自动迁移，原文件会先备份为 `settings.json.v1.bak`，原有资料目录不动；旧版的 `localStorage` 主题偏好也会在首次加载时迁移到新设置里。
 
 ## 环境要求
 
@@ -92,7 +105,7 @@ App 自己的设置和日志在 Electron 用户数据目录：`%APPDATA%\lesson-
 pnpm install
 pnpm dev          # 先打包插件共享模块，再启动 electron-vite 开发模式
 pnpm test         # vitest 单测
-pnpm type-check   # vue-tsc 类型检查
+pnpm type-check   # vue-tsc + 主进程/node tsc 类型检查
 pnpm build        # 构建插件共享模块 + Electron 三端产物（out/）
 pnpm pack         # 构建后用 electron-builder --dir 输出免安装目录（release/）
 pnpm dist         # 构建安装包/便携版（NSIS + portable）
@@ -132,6 +145,14 @@ pnpm install
 
 自动配置是幂等的：已是最新时不会改动 `cordis.patch.yml`。
 
+## 界面与快捷键（v0.5）
+
+- **默认深色**：日常使用默认深色战术终端配色，浅色主题在设置页或命令面板切换；顶栏/侧栏保持深色，内容区跟随主题。
+- **小窗口优先**：默认 960×600，最小 800×520；各页面在 800–1280 宽度内自适应，窗口大小和位置会保存；从托盘可随时隐藏/显示。
+- **外观设置**：设置页「外观」可调深/浅主题、紧凑/舒适用距、侧栏折叠、启动自检/终端动效；顶部「生成」开关与通知开关仍随引擎/桌面通知设置保存。
+- **命令面板**：`Ctrl+K` 打开，支持页面跳转、切换主题/密度/动效/侧栏、刷新快照、打开 DSH 界面；输入 `>` 后进入本地终端模式（`help` 查看命令），属于纯本地彩蛋，不联网、不影响真实业务。
+- **彩蛋**：连续点侧栏 Logo 10 次切换到警戒配色（红/橙强调色）；终端效果关掉后启动自检只是静态显示。
+
 ## 八个页面干什么
 
 | 页签 | 能看到什么 | 能改什么 |
@@ -142,7 +163,7 @@ pnpm install
 | 笔记管理 | 左侧按标题/内容搜索并按学科、投递状态筛选的笔记列表；右侧 Markdown 编辑与预览；投递状态（含「排队投递中」） | 改正文、改学科（可新建学科）、删除、重新投递到新会话；未保存时切换/改学科会先确认，删除只确认一次，支持 Ctrl+S 保存 |
 | 批量导入 | 粘贴链接解析分P/合集/系列 → 按「全部/未导入」筛选勾选集 → 进度条与全部/失败/跳过结果筛选 | 选择集（可全选未导入/清除）、是否导入后自动投递、最多集数、开始/取消；超过上限直接拦截；失败结果可一键重试 |
 | 复习资料 | 左侧资料列表（按学科、状态筛选和搜索），右侧摘要、重点清单（老师标注 / AI 判断）、公式、术语、易错点；处理进度、失败原因和解析提醒 | 选择学科后导入 PDF/PPT/DOCX/图片/TXT/MD，或拖入文件、Ctrl+V 粘贴截图；失败资料可重试；「给重点出题」按钮目前提示“锐意开发中” |
-| 设置 | DSH 环境、四个插件安装/配置状态、路径设置、引擎快照；DSH 检查与插件安装/同步 | 修改数据目录、DSH 配置路径、一键安装并配置插件、打开/重启 DSH、同步配置；含「自动投递到新会话」「串行保护」「桌面通知」开关和发送测试通知 |
+| 设置 | DSH 环境、四个插件安装/配置状态、路径设置、引擎快照；DSH 检查与插件安装/同步 | 修改数据目录、DSH 配置路径、一键安装并配置插件、打开/重启 DSH、同步配置；「外观」区可调深/浅主题、紧凑/舒适用距、终端效果和侧栏折叠；含「自动投递到新会话」「串行保护」「桌面通知」开关和发送测试通知 |
 | 日志 | 独立的日志页：轮询 / 投递 / 引擎 / 应用日志，关键词搜索、行号控制台（poll / delivery / engine / app，可开启 3 秒自动刷新和跟随末尾） | 切换日志种类、搜索、复制内容 |
 
 开关和参数是热生效的：App 写 `app-control.json`，桥接插件约 2s 读取并热改 coursemap 配置，实际生效值回写到 `engine.json`（App 顶部把「期望值」和「引擎实际生效值」分开显示）。

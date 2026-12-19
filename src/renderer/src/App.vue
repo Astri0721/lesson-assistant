@@ -5,7 +5,8 @@ import AppShell from './components/AppShell.vue'
 import { useTheme } from './composables/useTheme'
 import { buildThemeOverrides } from './theme'
 
-const { isDark } = useTheme()
+const { appearance } = useTheme()
+const isDark = computed(() => appearance.value.theme === 'dark')
 const overrides = computed(() => buildThemeOverrides(isDark.value))
 </script>
 

@@ -16,3 +16,8 @@ debug.log
 .DS_Store
 *.local
 .env
+
+# 构建生成物（pnpm build:plugin 生成）
+plugin/dsh-course-notes/shared/
+plugin/dsh-study-notes/shared/
+plugin/dsh-study-notes/build/

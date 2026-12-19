@@ -169,30 +169,30 @@ async function copyLogs() {
 }
 
 .logs-panel {
-  padding: 22px 24px 16px;
+  padding: var(--panel-pad);
 }
 
 .segmented button {
-  padding: 5px 11px;
+  padding: 4px 10px;
 }
 
 .logs-toolbar {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px 16px;
-  padding-bottom: 13px;
+  gap: 8px 12px;
+  padding-bottom: 10px;
   border-bottom: 1px solid var(--line);
 }
 
 .search-field {
   display: flex;
   align-items: center;
-  gap: 7px;
-  width: 250px;
+  gap: 6px;
+  width: 220px;
   max-width: 100%;
-  padding: 6px 10px;
-  border-radius: 9px;
+  padding: 5px 8px;
+  border-radius: 2px;
   border: 1px solid var(--line);
   background: var(--surface-2);
   color: var(--muted);
@@ -209,7 +209,8 @@ async function copyLogs() {
   border: none;
   outline: none;
   background: transparent;
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
   color: var(--ink);
 }
 
@@ -227,35 +228,44 @@ async function copyLogs() {
 
 .logs-count {
   margin-left: auto;
-  font-size: 11.5px;
+  font-size: 10.5px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
 .log-console {
   margin-top: 14px;
-  height: calc(100vh - 350px);
-  min-height: 320px;
+  height: calc(100vh - 260px);
+  min-height: 220px;
+  max-height: 760px;
   overflow-y: auto;
-  border-radius: 13px;
+  border-radius: 2px;
   border: 1px solid var(--line);
-  background: var(--console-bg);
+  background:
+    linear-gradient(0deg, color-mix(in srgb, var(--console-ink) 4%, transparent) 1px, transparent 1px) 0 0 / 100% 22px,
+    var(--console-bg);
   color: var(--console-ink);
-  padding: 13px 4px 13px 0;
+  padding: 10px 4px 10px 0;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 11px;
   line-height: 1.7;
 }
 
 .log-line {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 10px;
   padding: 1px 14px 1px 0;
+  border-left: 2px solid transparent;
+}
+
+.log-line:hover {
+  border-left-color: var(--brand);
+  background: color-mix(in srgb, var(--brand) 6%, transparent);
 }
 
 .log-no {
-  width: 44px;
+  width: 40px;
   flex: 0 0 auto;
   text-align: right;
   color: var(--console-dim);
@@ -276,14 +286,21 @@ async function copyLogs() {
 }
 
 .logs-foot {
-  margin: 11px 0 0;
-  font-size: 11px;
+  margin: 9px 0 0;
+  font-size: 10.5px;
   color: var(--muted);
+  font-family: var(--font-mono);
 }
 
 @media (max-width: 900px) {
   .logs-count {
     margin-left: 0;
+  }
+  .search-field {
+    width: 190px;
+  }
+  .log-console {
+    height: calc(100vh - 300px);
   }
 }
 </style>

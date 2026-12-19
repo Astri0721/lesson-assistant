@@ -205,23 +205,25 @@ function pipelineDetail(detail: string): string {
 .home {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--stack-gap);
 }
 
 .hero-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.62fr) minmax(300px, 0.88fr);
-  gap: 18px;
+  gap: var(--stack-gap);
   align-items: stretch;
 }
 
 .now-card {
   display: flex;
   flex-direction: column;
-  padding: 24px 26px 20px;
+  padding: var(--panel-pad);
   background:
     radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--brand) 8%, transparent), transparent 55%),
+    linear-gradient(0deg, color-mix(in srgb, var(--grid-line) 70%, transparent) 1px, transparent 1px),
     var(--surface);
+  background-size: auto, 100% 12px, auto;
 }
 
 .now-top {
@@ -234,7 +236,7 @@ function pipelineDetail(detail: string): string {
 .live-mark {
   width: 7px;
   height: 7px;
-  border-radius: 50%;
+  border-radius: 0;
   background: var(--muted);
   display: inline-block;
 }
@@ -256,9 +258,9 @@ function pipelineDetail(detail: string): string {
 }
 
 .now-title {
-  margin: 18px 0 0;
-  font: 600 27px/1.35 var(--font-display);
-  letter-spacing: -0.015em;
+  margin: 14px 0 0;
+  font: 600 25px/1.3 var(--font-display);
+  letter-spacing: 0.005em;
   color: var(--ink);
   overflow-wrap: anywhere;
   display: -webkit-box;
@@ -279,8 +281,8 @@ function pipelineDetail(detail: string): string {
 }
 
 .now-pipeline {
-  margin-top: 24px;
-  padding-top: 18px;
+  margin-top: 18px;
+  padding-top: 14px;
   border-top: 1px solid var(--line);
 }
 
@@ -309,7 +311,7 @@ function pipelineDetail(detail: string): string {
   flex-wrap: wrap;
   gap: 8px 16px;
   margin-top: auto;
-  padding-top: 18px;
+  padding-top: 14px;
   font-size: 11.5px;
   color: var(--muted);
 }
@@ -321,7 +323,7 @@ function pipelineDetail(detail: string): string {
 .side-stack {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--stack-gap);
   min-width: 0;
 }
 
@@ -329,7 +331,7 @@ function pipelineDetail(detail: string): string {
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 20px 21px;
+  padding: var(--panel-pad);
 }
 
 .icon-link {
@@ -339,7 +341,7 @@ function pipelineDetail(detail: string): string {
   height: 28px;
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: 50%;
+  border-radius: 2px;
   background: transparent;
   color: var(--muted);
   transition: color 160ms ease, border-color 160ms ease, background 160ms ease;
@@ -395,7 +397,7 @@ function pipelineDetail(detail: string): string {
   padding: 7px 6px;
   margin: 0 -6px;
   border: none;
-  border-radius: 8px;
+  border-radius: 2px;
   background: transparent;
   text-align: left;
   transition: background 160ms ease;
@@ -408,7 +410,7 @@ function pipelineDetail(detail: string): string {
 .recent-dot {
   width: 5px;
   height: 5px;
-  border-radius: 50%;
+  border-radius: 0;
   background: var(--faint);
   margin-top: 6px;
   flex: 0 0 auto;
@@ -435,7 +437,7 @@ function pipelineDetail(detail: string): string {
 }
 
 .ledger-card {
-  padding: 20px 21px;
+  padding: var(--panel-pad);
 }
 
 .stat-grid {
@@ -474,7 +476,7 @@ function pipelineDetail(detail: string): string {
 }
 
 .shelf-panel {
-  padding: 22px 24px 12px;
+  padding: var(--panel-pad) var(--panel-pad) 8px;
 }
 
 .shelf-count {
@@ -503,27 +505,27 @@ function pipelineDetail(detail: string): string {
 
 .shelf-row:hover {
   background: var(--surface-2);
-  border-radius: 12px;
+  border-radius: 2px;
 }
 
 .spine {
   width: 5px;
   height: 38px;
   flex: 0 0 auto;
-  border-radius: 3px;
-  background: linear-gradient(180deg, #2fa77a, #17674a);
+  border-radius: 1px;
+  background: linear-gradient(180deg, var(--brand), color-mix(in srgb, var(--brand) 55%, #000));
 }
 
 .spine-1 {
-  background: linear-gradient(180deg, #e89a54, #bf5f26);
+  background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #000));
 }
 
 .spine-2 {
-  background: linear-gradient(180deg, #7a9bbd, #3f6489);
+  background: linear-gradient(180deg, var(--info), color-mix(in srgb, var(--info) 55%, #000));
 }
 
 .spine-3 {
-  background: linear-gradient(180deg, #b09a5f, #7c6934);
+  background: linear-gradient(180deg, var(--warn), color-mix(in srgb, var(--warn) 55%, #000));
 }
 
 .shelf-main {
@@ -547,7 +549,8 @@ function pipelineDetail(detail: string): string {
 
 .shelf-docx {
   padding: 3px 8px;
-  border-radius: 999px;
+  border-radius: 2px;
+  border: 1px solid var(--line);
   font-size: 10.5px;
   color: var(--muted);
   background: var(--surface-3);
@@ -557,6 +560,7 @@ function pipelineDetail(detail: string): string {
 .shelf-docx.ready {
   color: var(--ok);
   background: var(--ok-soft);
+  border-color: color-mix(in srgb, var(--ok) 30%, transparent);
 }
 
 .shelf-time {
@@ -588,13 +592,23 @@ function pipelineDetail(detail: string): string {
     grid-template-columns: minmax(0, 1.3fr) minmax(270px, 0.9fr);
   }
   .now-title {
-    font-size: 23px;
+    font-size: 22px;
+  }
+  .now-card {
+    padding: 14px;
+  }
+  .stat-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
   }
 }
 
 @media (max-width: 880px) {
   .hero-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .now-title {
+    font-size: 20px;
   }
   .shelf-time {
     display: none;

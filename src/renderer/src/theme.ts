@@ -1,151 +1,140 @@
 import type { GlobalThemeOverrides } from 'naive-ui'
 
-const fontFamily = '"Noto Sans SC", "Microsoft YaHei UI", "MiSans", "PingFang SC", system-ui, sans-serif'
-const fontFamilyMono = '"Cascadia Code", "JetBrains Mono", Consolas, monospace'
+const FALLBACK = {
+  dark: {
+    brand: '#63e3a6',
+    brandStrong: '#9af4c8',
+    info: '#84b9df',
+    ok: '#63e3a6',
+    warn: '#e9bc64',
+    err: '#f07a7a',
+    bg: '#070b0c',
+    surface: '#0d1314',
+    surface2: '#111a1b',
+    ink: '#e4ede7',
+    ink2: '#b1c0b8',
+    muted: '#7f9088',
+    line: 'rgba(186, 225, 205, 0.12)',
+  },
+  light: {
+    brand: '#0b7a57',
+    brandStrong: '#075f43',
+    info: '#34678f',
+    ok: '#117a55',
+    warn: '#93600b',
+    err: '#a83f3f',
+    bg: '#eef0e8',
+    surface: '#f8f9f4',
+    surface2: '#f0f2ea',
+    ink: '#141b17',
+    ink2: '#3a463f',
+    muted: '#69776f',
+    line: 'rgba(20, 40, 28, 0.13)',
+  },
+} as const
 
+function readVar(name: string, fallback: string): string {
+  if (typeof document === 'undefined') return fallback
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback
+}
+
+function soft(color: string, amount: number): string {
+  return `color-mix(in srgb, ${color} ${amount}%, white)`
+}
+
+/**
+ * Naive UI 与项目共用同一份 CSS 变量，避免主题色在 styles.css 和 theme.ts 里各写一套。
+ * 调用方需在 appearance.theme 变化时重新计算，让函数读取最新的 CSS 变量。
+ */
 export function buildThemeOverrides(dark: boolean): GlobalThemeOverrides {
-  if (dark) {
-    return {
-      common: {
-        primaryColor: '#49c191',
-        primaryColorHover: '#63cfa4',
-        primaryColorPressed: '#35a97d',
-        primaryColorSuppl: '#49c191',
-        infoColor: '#7eb0db',
-        infoColorHover: '#99c3e8',
-        infoColorPressed: '#5f97c6',
-        infoColorSuppl: '#7eb0db',
-        successColor: '#49c191',
-        successColorHover: '#63cfa4',
-        successColorPressed: '#35a97d',
-        successColorSuppl: '#49c191',
-        warningColor: '#e0b35a',
-        warningColorHover: '#ecc277',
-        warningColorPressed: '#c89a43',
-        warningColorSuppl: '#e0b35a',
-        errorColor: '#e67777',
-        errorColorHover: '#ef8f8f',
-        errorColorPressed: '#cf5e5e',
-        errorColorSuppl: '#e67777',
-        bodyColor: '#0c1411',
-        cardColor: '#131e19',
-        modalColor: '#131e19',
-        popoverColor: '#18261f',
-        tableColor: '#131e19',
-        inputColor: '#0f1915',
-        actionColor: '#15221c',
-        hoverColor: 'rgba(255, 255, 255, 0.06)',
-        pressedColor: 'rgba(255, 255, 255, 0.10)',
-        borderColor: 'rgba(220, 240, 230, 0.14)',
-        dividerColor: 'rgba(220, 240, 230, 0.10)',
-        textColorBase: '#e8f1ec',
-        textColor1: '#e8f1ec',
-        textColor2: '#c2d2c9',
-        textColor3: '#93a69b',
-        placeholderColor: '#6f8378',
-        iconColor: '#a8bbb0',
-        borderRadius: '10px',
-        borderRadiusSmall: '8px',
-        fontFamily,
-        fontFamilyMono,
-        boxShadow1: '0 12px 32px rgba(0, 0, 0, 0.35)',
-        boxShadow2: '0 18px 44px rgba(0, 0, 0, 0.45)',
-        boxShadow3: '0 24px 60px rgba(0, 0, 0, 0.55)',
-      },
-      Button: {
-        borderRadiusTiny: '7px',
-        borderRadiusSmall: '8px',
-        borderRadiusMedium: '10px',
-        borderRadiusLarge: '12px',
-        fontWeight: '500',
-        fontWeightStrong: '600',
-      },
-      Input: { borderRadius: '10px', color: '#0f1915', colorFocus: '#0f1915' },
-      Slider: {
-        railColor: 'rgba(220, 240, 230, 0.2)',
-        railColorHover: 'rgba(220, 240, 230, 0.28)',
-        fillColor: '#49c191',
-        fillColorHover: '#63cfa4',
-        railHeight: '6px',
-        handleSize: '20px',
-        handleColor: '#ffffff',
-        handleBoxShadow: '0 0 0 2px #49c191, 0 0 0 5px rgba(73, 193, 145, 0.18), 0 2px 6px rgba(0, 0, 0, 0.35)',
-        handleBoxShadowHover: '0 0 0 2px #63cfa4, 0 0 0 6px rgba(73, 193, 145, 0.26), 0 2px 8px rgba(0, 0, 0, 0.4)',
-        handleBoxShadowActive: '0 0 0 2px #63cfa4, 0 0 0 7px rgba(73, 193, 145, 0.3), 0 2px 8px rgba(0, 0, 0, 0.4)',
-        handleBoxShadowFocus: '0 0 0 2px #63cfa4, 0 0 0 7px rgba(73, 193, 145, 0.3), 0 2px 8px rgba(0, 0, 0, 0.4)',
-      },
-      Progress: { railColor: 'rgba(220, 240, 230, 0.12)', fillColor: '#49c191' },
-    }
-  }
+  const fallback = dark ? FALLBACK.dark : FALLBACK.light
+  const v = (name: string, key: keyof typeof fallback): string => readVar(name, fallback[key])
+
+  const brand = v('--brand', 'brand')
+  const brandStrong = v('--brand-strong', 'brandStrong')
+  const info = v('--info', 'info')
+  const ok = v('--ok', 'ok')
+  const warn = v('--warn', 'warn')
+  const err = v('--err', 'err')
+  const bg = v('--bg', 'bg')
+  const surface = v('--surface', 'surface')
+  const surface2 = v('--surface-2', 'surface2')
+  const ink = v('--ink', 'ink')
+  const ink2 = v('--ink-2', 'ink2')
+  const muted = v('--muted', 'muted')
+  const line = v('--line', 'line')
+  const fontFamily = readVar('--font-ui', '"Noto Sans SC", "Microsoft YaHei UI", system-ui, sans-serif')
+  const fontFamilyMono = readVar('--font-mono', '"Cascadia Code", Consolas, monospace')
+
   return {
     common: {
-      primaryColor: '#16875c',
-      primaryColorHover: '#1c9c6c',
-      primaryColorPressed: '#0f6d4a',
-      primaryColorSuppl: '#16875c',
-      infoColor: '#3c6e9c',
-      infoColorHover: '#4c82b3',
-      infoColorPressed: '#2f5b82',
-      infoColorSuppl: '#3c6e9c',
-      successColor: '#16875c',
-      successColorHover: '#1c9c6c',
-      successColorPressed: '#0f6d4a',
-      successColorSuppl: '#16875c',
-      warningColor: '#b7791f',
-      warningColorHover: '#c98a2d',
-      warningColorPressed: '#996418',
-      warningColorSuppl: '#b7791f',
-      errorColor: '#c24a4a',
-      errorColorHover: '#d15d5d',
-      errorColorPressed: '#a53a3a',
-      errorColorSuppl: '#c24a4a',
-      bodyColor: '#f2f5f0',
-      cardColor: '#ffffff',
-      modalColor: '#ffffff',
-      popoverColor: '#ffffff',
-      tableColor: '#ffffff',
-      inputColor: '#ffffff',
-      actionColor: '#f5f8f4',
-      hoverColor: 'rgba(22, 74, 53, 0.06)',
-      pressedColor: 'rgba(22, 74, 53, 0.10)',
-      borderColor: 'rgba(24, 57, 44, 0.16)',
-      dividerColor: 'rgba(24, 57, 44, 0.09)',
-      textColorBase: '#18251f',
-      textColor1: '#18251f',
-      textColor2: '#3f4f47',
-      textColor3: '#77877f',
-      placeholderColor: '#9aa9a1',
-      iconColor: '#6e8076',
-      borderRadius: '10px',
-      borderRadiusSmall: '8px',
+      primaryColor: brand,
+      primaryColorHover: brandStrong,
+      primaryColorPressed: soft(brand, 80),
+      primaryColorSuppl: brand,
+      infoColor: info,
+      infoColorHover: soft(info, 82),
+      infoColorPressed: soft(info, 75),
+      infoColorSuppl: info,
+      successColor: ok,
+      successColorHover: soft(ok, 82),
+      successColorPressed: soft(ok, 75),
+      successColorSuppl: ok,
+      warningColor: warn,
+      warningColorHover: soft(warn, 82),
+      warningColorPressed: soft(warn, 75),
+      warningColorSuppl: warn,
+      errorColor: err,
+      errorColorHover: soft(err, 82),
+      errorColorPressed: soft(err, 75),
+      errorColorSuppl: err,
+      bodyColor: bg,
+      cardColor: surface,
+      modalColor: surface,
+      popoverColor: surface,
+      tableColor: surface,
+      inputColor: surface2,
+      actionColor: surface2,
+      hoverColor: `color-mix(in srgb, ${ink} 7%, transparent)`,
+      pressedColor: `color-mix(in srgb, ${ink} 12%, transparent)`,
+      borderColor: line,
+      dividerColor: line,
+      textColorBase: ink,
+      textColor1: ink,
+      textColor2: ink2,
+      textColor3: muted,
+      placeholderColor: v('--faint', 'muted'),
+      iconColor: ink2,
+      borderRadius: '2px',
+      borderRadiusSmall: '2px',
       fontFamily,
       fontFamilyMono,
-      boxShadow1: '0 1px 2px rgba(15, 43, 32, 0.04), 0 12px 28px -18px rgba(15, 43, 32, 0.22)',
-      boxShadow2: '0 20px 48px -24px rgba(15, 43, 32, 0.28)',
-      boxShadow3: '0 28px 64px -28px rgba(15, 43, 32, 0.32)',
+      boxShadow1: 'none',
+      boxShadow2: '0 16px 40px rgba(0, 0, 0, 0.42)',
+      boxShadow3: '0 24px 64px rgba(0, 0, 0, 0.52)',
     },
     Button: {
-      borderRadiusTiny: '7px',
-      borderRadiusSmall: '8px',
-      borderRadiusMedium: '10px',
-      borderRadiusLarge: '12px',
-      fontWeight: '500',
-      fontWeightStrong: '600',
+      borderRadiusTiny: '2px',
+      borderRadiusSmall: '2px',
+      borderRadiusMedium: '2px',
+      borderRadiusLarge: '2px',
+      fontWeight: '600',
+      fontWeightStrong: '700',
     },
-    Input: { borderRadius: '10px', color: '#ffffff', colorFocus: '#ffffff' },
+    Input: { borderRadius: '2px', color: surface2, colorFocus: surface2 },
     Slider: {
-      railColor: 'rgba(24, 57, 44, 0.18)',
-      railColorHover: 'rgba(24, 57, 44, 0.26)',
-      fillColor: '#16875c',
-      fillColorHover: '#1c9c6c',
-      railHeight: '6px',
-      handleSize: '20px',
-      handleColor: '#ffffff',
-      handleBoxShadow: '0 0 0 2px #16875c, 0 0 0 5px rgba(22, 135, 92, 0.14), 0 2px 6px rgba(15, 43, 32, 0.2)',
-      handleBoxShadowHover: '0 0 0 2px #1c9c6c, 0 0 0 6px rgba(22, 135, 92, 0.2), 0 2px 8px rgba(15, 43, 32, 0.24)',
-      handleBoxShadowActive: '0 0 0 2px #1c9c6c, 0 0 0 7px rgba(22, 135, 92, 0.24), 0 2px 8px rgba(15, 43, 32, 0.24)',
-      handleBoxShadowFocus: '0 0 0 2px #1c9c6c, 0 0 0 7px rgba(22, 135, 92, 0.24), 0 2px 8px rgba(15, 43, 32, 0.24)',
+      railColor: line,
+      railColorHover: `color-mix(in srgb, ${ink} 22%, transparent)`,
+      fillColor: brand,
+      fillColorHover: brandStrong,
+      railHeight: '4px',
+      handleSize: '16px',
+      handleColor: surface,
+      handleBoxShadow: `0 0 0 2px ${brand}`,
+      handleBoxShadowHover: `0 0 0 2px ${brandStrong}`,
+      handleBoxShadowActive: `0 0 0 2px ${brandStrong}`,
+      handleBoxShadowFocus: `0 0 0 2px ${brandStrong}`,
     },
-    Progress: { railColor: 'rgba(24, 57, 44, 0.09)', fillColor: '#16875c' },
+    Progress: { railColor: line, fillColor: brand },
   }
 }

@@ -298,9 +298,9 @@ async function recategorize() {
 .notes-layout {
   display: grid;
   grid-template-columns: 308px minmax(0, 1fr);
-  gap: 18px;
+  gap: var(--stack-gap);
   height: calc(100vh - 145px);
-  min-height: 520px;
+  min-height: 420px;
   align-items: stretch;
 }
 
@@ -309,7 +309,7 @@ async function recategorize() {
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  padding: 16px 14px 8px;
+  padding: 12px 10px 8px;
 }
 
 .list-head {
@@ -324,9 +324,9 @@ async function recategorize() {
 .search-field {
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 7px 10px;
-  border-radius: 10px;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 2px;
   border: 1px solid var(--line);
   background: var(--surface-2);
   color: var(--muted);
@@ -343,7 +343,8 @@ async function recategorize() {
   border: none;
   outline: none;
   background: transparent;
-  font-size: 12.5px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
   color: var(--ink);
 }
 
@@ -379,10 +380,10 @@ async function recategorize() {
 .note-row {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding: 10px 11px;
+  gap: 4px;
+  padding: 8px 9px;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: 2px;
   background: transparent;
   text-align: left;
   transition: background 160ms ease, border-color 160ms ease;
@@ -395,6 +396,7 @@ async function recategorize() {
 .note-row.active {
   background: var(--brand-soft);
   border-color: color-mix(in srgb, var(--brand) 26%, transparent);
+  box-shadow: inset 2px 0 0 var(--brand);
 }
 
 .note-row-top {
@@ -426,7 +428,7 @@ async function recategorize() {
   height: 100%;
   min-height: 0;
   overflow: hidden;
-  padding: 20px 22px 18px;
+  padding: var(--panel-pad);
 }
 
 .editor-head {
@@ -450,7 +452,7 @@ async function recategorize() {
 
 .dirty-tag {
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: 2px;
   font-size: 10.5px;
   color: var(--warn);
   background: var(--warn-soft);
@@ -458,7 +460,7 @@ async function recategorize() {
 
 .editor-title h2 {
   margin: 8px 0 0;
-  font: 600 20px/1.45 var(--font-display);
+  font: 600 18px/1.45 var(--font-display);
   color: var(--ink);
   overflow-wrap: anywhere;
 }
@@ -482,9 +484,9 @@ async function recategorize() {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 14px;
-  padding: 10px 12px;
-  border-radius: 12px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 2px;
   border: 1px solid var(--line);
   background: var(--surface-2);
   flex: 0 0 auto;
@@ -509,7 +511,7 @@ async function recategorize() {
 .editor-canvas {
   flex: 1;
   min-height: 0;
-  margin-top: 14px;
+  margin-top: 10px;
   display: flex;
 }
 
@@ -517,8 +519,8 @@ async function recategorize() {
   flex: 1;
   width: 100%;
   min-height: 0;
-  padding: 16px 18px;
-  border-radius: 12px;
+  padding: 12px 14px;
+  border-radius: 2px;
   border: 1px solid var(--line);
   outline: none;
   resize: none;
@@ -538,10 +540,10 @@ async function recategorize() {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 14px 26px 24px;
-  border-radius: 12px;
+  padding: 12px 22px 22px;
+  border-radius: 2px;
   border: 1px solid var(--line);
-  background: var(--surface);
+  background: var(--bg);
 }
 
 .editor-empty {
@@ -557,13 +559,13 @@ async function recategorize() {
 }
 
 .editor-empty-mark {
-  font: 700 52px/1 var(--font-display);
+  font: 700 44px/1 var(--font-display);
   color: var(--line-strong);
 }
 
 .editor-empty h3 {
   margin: 4px 0 0;
-  font: 600 18px/1.4 var(--font-display);
+  font: 600 16px/1.4 var(--font-display);
   color: var(--ink-2);
 }
 
@@ -576,7 +578,7 @@ async function recategorize() {
 
 @media (max-width: 1080px) {
   .notes-layout {
-    grid-template-columns: 270px minmax(0, 1fr);
+    grid-template-columns: 260px minmax(0, 1fr);
   }
 }
 
@@ -589,7 +591,14 @@ async function recategorize() {
     height: 380px;
   }
   .editor-panel {
-    min-height: 480px;
+    min-height: 420px;
+  }
+}
+
+@media (max-height: 640px) {
+  .notes-layout {
+    height: calc(100vh - 132px);
+    min-height: 360px;
   }
 }
 </style>
