@@ -2,9 +2,15 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import * as api from '@/api'
 import type { ImportProgress, NoteDetail, NoteSummary, ResolvedImport, Snapshot, StudyMeta } from '@/types'
+import type { AppAppearance, AppSettings } from '@shared/settings'
+import type { PathsPayload } from '@shared/ipc'
+import { consumeLegacyTheme, setAppearance } from '@/composables/useTheme'
 
 export const useAppStore = defineStore('app', () => {
   const snapshot = ref<Snapshot | null>(null)
+  const settings = ref<AppSettings | null>(null)
+  const paths = ref<PathsPayload | null>(null)
+  const settingsReady = ref(false)
   const lastError = ref('')
   const logKind = ref<'poll' | 'delivery' | 'engine' | 'app'>('poll')
   const logLines = ref<string[]>([])
@@ -31,6 +37,34 @@ export const useAppStore = defineStore('app', () => {
   const studyItems = computed<StudyMeta[]>(() => study.value?.items ?? [])
 
   let unsubscribe: (() => void) | null = null
+
+  async function loadSettings() {
+    try {
+      const result = await api.getSettings()
+      settings.value = result.settings
+      paths.value = result.paths
+      setAppearance(result.settings.appearance)
+      const legacy = consumeLegacyTheme()
+      if (legacy && legacy !== result.settings.appearance.theme) {
+        const saved = await api.saveSettings({ appearance: { theme: legacy } })
+        settings.value = saved.settings
+        paths.value = saved.paths
+        setAppearance(saved.settings.appearance)
+      }
+    } catch (error) {
+      lastError.value = error instanceof Error ? error.message : String(error)
+    } finally {
+      settingsReady.value = true
+    }
+  }
+
+  async function saveAppearance(patch: Partial<AppAppearance>) {
+    const result = await api.saveSettings({ appearance: patch })
+    settings.value = result.settings
+    paths.value = result.paths
+    setAppearance(result.settings.appearance)
+    return result
+  }
 
   async function refresh() {
     try {
@@ -153,6 +187,9 @@ export const useAppStore = defineStore('app', () => {
 
   return {
     snapshot,
+    settings,
+    paths,
+    settingsReady,
     lastError,
     logKind,
     activeTab,
@@ -174,6 +211,8 @@ export const useAppStore = defineStore('app', () => {
     study,
     studyItems,
     studySelectedId,
+    loadSettings,
+    saveAppearance,
     refresh,
     connect,
     disconnect,

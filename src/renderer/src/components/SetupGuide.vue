@@ -172,7 +172,7 @@ function restartDsh() {
 
 <style scoped>
 .setup-guide {
-  padding: 22px 24px;
+  padding: var(--panel-pad);
   background:
     radial-gradient(100% 120% at 0% 0%, color-mix(in srgb, var(--brand) 9%, transparent), transparent 55%),
     var(--surface);
@@ -188,7 +188,7 @@ function restartDsh() {
 
 .setup-head h3 {
   margin: 5px 0 0;
-  font: 600 19px/1.35 var(--font-display);
+  font: 600 17px/1.35 var(--font-display);
   color: var(--ink);
 }
 
@@ -202,8 +202,8 @@ function restartDsh() {
 .setup-steps {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 18px;
+  gap: 8px;
+  margin-top: 14px;
 }
 
 .setup-step {
@@ -211,7 +211,7 @@ function restartDsh() {
   align-items: flex-start;
   gap: 10px;
   padding: 11px 12px;
-  border-radius: 12px;
+  border-radius: 2px;
   border: 1px solid var(--line);
   background: var(--surface-2);
   min-width: 0;
@@ -228,7 +228,7 @@ function restartDsh() {
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  border-radius: 50%;
+  border-radius: 2px;
   background: var(--surface);
   border: 1px solid var(--line);
   font-size: 11px;

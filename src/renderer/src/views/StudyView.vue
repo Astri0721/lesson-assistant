@@ -620,15 +620,15 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--stack-gap);
 }
 
 .study-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  padding: 18px 22px;
+  gap: 16px;
+  padding: 14px var(--panel-pad);
 }
 
 .study-top-copy h3 {
@@ -667,15 +667,15 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
 
 .study-layout {
   display: grid;
-  grid-template-columns: 330px minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: var(--stack-gap);
   align-items: start;
 }
 
 .list-panel {
   display: flex;
   flex-direction: column;
-  padding: 18px;
+  padding: 13px;
   max-height: calc(100vh - 190px);
   position: sticky;
   top: 0;
@@ -702,7 +702,7 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
 .study-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   overflow-y: auto;
   margin: 0 -4px;
   padding: 2px 4px 2px;
@@ -711,11 +711,11 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
 .study-item {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 5px;
   width: 100%;
-  padding: 11px 12px;
+  padding: 9px 10px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 2px;
   background: var(--surface-2);
   text-align: left;
   transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
@@ -729,7 +729,7 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
 .study-item.active {
   border-color: var(--brand);
   background: var(--brand-soft);
-  box-shadow: 0 6px 16px -12px var(--brand);
+  box-shadow: inset 2px 0 0 var(--brand);
 }
 
 .item-head {
@@ -789,8 +789,8 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
 }
 
 .detail-panel {
-  min-height: 440px;
-  padding: 22px 24px;
+  min-height: 360px;
+  padding: var(--panel-pad);
 }
 
 .detail-head {
@@ -816,7 +816,7 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
 
 .detail-title h3 {
   margin: 0;
-  font: 600 19px/1.35 var(--font-display);
+  font: 600 17px/1.35 var(--font-display);
   color: var(--ink);
   word-break: break-word;
 }
@@ -856,9 +856,9 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
 }
 
 .processing-box {
-  padding: 18px;
+  padding: 14px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 2px;
   background: var(--surface-2);
 }
 
@@ -903,7 +903,7 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
 .result {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 18px;
 }
 
 .result-section {
@@ -920,7 +920,7 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
 
 .section-head h4 {
   margin: 0;
-  font: 600 15px/1.4 var(--font-display);
+  font: 600 14px/1.4 var(--font-display);
   color: var(--ink);
 }
 
@@ -931,8 +931,8 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
 
 .summary-text {
   margin: 0;
-  padding: 14px 16px;
-  border-radius: 14px;
+  padding: 12px 14px;
+  border-radius: 2px;
   background: var(--surface-2);
   border: 1px solid var(--line);
   font-size: 13px;
@@ -949,8 +949,8 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
 }
 
 .point-card {
-  padding: 12px 14px;
-  border-radius: 12px;
+  padding: 10px 12px;
+  border-radius: 2px;
   border: 1px solid var(--line);
   background: var(--surface);
 }
@@ -971,8 +971,9 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
 .origin-badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
+  padding: 1px 7px;
+  border-radius: 2px;
+  font-family: var(--font-mono);
   font-size: 10.5px;
   font-weight: 600;
   white-space: nowrap;
@@ -1028,7 +1029,7 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
 .formula-text {
   margin: 0;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: 2px;
   background: var(--console-bg);
   color: var(--console-ink);
   font-family: var(--font-mono);
@@ -1050,8 +1051,8 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
 }
 
 .detail-empty {
-  min-height: 380px;
-  padding: 60px 20px;
+  min-height: 300px;
+  padding: 44px 20px;
 }
 
 .drop-overlay {
@@ -1071,9 +1072,9 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  padding: 36px 48px;
+  padding: 30px 42px;
   border: 2px dashed var(--brand);
-  border-radius: 20px;
+  border-radius: 2px;
   background: var(--surface);
   color: var(--brand-strong);
   box-shadow: var(--shadow);
@@ -1091,7 +1092,7 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
 
 @media (max-width: 1080px) {
   .study-layout {
-    grid-template-columns: 280px minmax(0, 1fr);
+    grid-template-columns: 240px minmax(0, 1fr);
   }
   .study-top {
     flex-direction: column;
@@ -1099,6 +1100,16 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
   }
   .study-top-actions {
     justify-content: flex-start;
+  }
+}
+
+@media (max-width: 860px) {
+  .study-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .list-panel {
+    position: static;
+    max-height: 300px;
   }
 }
 </style>

@@ -42,6 +42,13 @@ export class WindowManager {
     if (existing) return existing
 
     const initial = this.initialWindowState()
+    const isMac = process.platform === 'darwin'
+    const chrome = isMac
+      ? { titleBarStyle: 'hiddenInset' as const, trafficLightPosition: { x: 14, y: 13 } }
+      : {
+          titleBarStyle: 'hidden' as const,
+          titleBarOverlay: { color: '#080d0d', symbolColor: '#dce8e0', height: 40 },
+        }
     const win = new BrowserWindow({
       x: initial.bounds.x,
       y: initial.bounds.y,
@@ -53,7 +60,8 @@ export class WindowManager {
       title: '课程助手',
       icon: this.options.iconPath,
       autoHideMenuBar: true,
-      backgroundColor: '#0e1418',
+      backgroundColor: '#070b0c',
+      ...chrome,
       webPreferences: {
         preload: join(import.meta.dirname, '../preload/index.mjs'),
         contextIsolation: true,

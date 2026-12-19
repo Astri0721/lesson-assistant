@@ -39,6 +39,14 @@ const icons: Record<string, string[]> = {
   image: ['M4 5h16v14H4z', 'M8.5 9.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3', 'M4 16l5-5 4 4 2-2 5 5'],
   target: ['M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16', 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8', 'M12 12h.01'],
   chevronDown: ['M6 9l6 6 6-6'],
+  chevronLeft: ['M15 6l-6 6 6 6'],
+  chevronRight: ['M9 6l6 6-6 6'],
+  panelLeft: ['M4 4h16v16H4z', 'M9 4v16'],
+  bolt: ['M13 2 4 14h7l-1 8 9-12h-7z'],
+  shield: ['M12 3l7 3v6c0 4-3 6.5-7 9-4-2.5-7-5-7-9V6z', 'M9 12l2 2 4-4'],
+  info: ['M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16', 'M12 11v5', 'M12 8h.01'],
+  file: ['M6 3h8l4 4v14H6z', 'M14 3v5h5'],
+  layers: ['M12 3 3 8l9 5 9-5z', 'M3 12l9 5 9-5', 'M3 16l9 5 9-5'],
 }
 
 const paths = computed(() => icons[props.name] ?? icons.note)

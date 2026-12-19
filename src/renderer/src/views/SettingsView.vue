@@ -3,14 +3,17 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useDialog, useMessage } from 'naive-ui'
 import * as api from '@/api'
 import { useAppStore } from '@/stores/app'
+import { useTheme } from '@/composables/useTheme'
 import type { AppSettings, ConfigSyncResult, DshEnvStatus } from '@/types'
 import { defaultSettings } from '@/types'
+import type { AppAppearance } from '@shared/settings'
 import type { PluginKey } from '@shared/ipc'
 import AppIcon from '@/components/AppIcon.vue'
 
 const store = useAppStore()
 const message = useMessage()
 const dialog = useDialog()
+const { appearance } = useTheme()
 
 const envRows = computed(() => {
   const env = store.snapshot?.env
@@ -69,7 +72,7 @@ async function loadDsh(recheck = false) {
 async function loadSettings() {
   try {
     const result = await api.getSettings()
-    settings.value = { ...settings.value, ...(result.settings as unknown as AppSettings) }
+    settings.value = result.settings
   } catch (error) {
     message.error(error instanceof Error ? error.message : String(error))
   }
@@ -78,8 +81,14 @@ async function loadSettings() {
 async function saveSettings() {
   savingSettings.value = true
   try {
-    const result = await api.saveSettings({ ...settings.value })
-    settings.value = { ...settings.value, ...(result.settings as unknown as AppSettings) }
+    const result = await api.saveSettings({
+      dshExe: settings.value.dshExe,
+      dshCli: settings.value.dshCli,
+      dshGui: settings.value.dshGui,
+      dshProfile: settings.value.dshProfile,
+      notificationsEnabled: settings.value.notificationsEnabled,
+    })
+    settings.value = result.settings
     message.success('设置已保存')
     handleConfigResult(result.config)
     await loadDsh(true)
@@ -208,11 +217,19 @@ async function toggleControl(key: 'deliverEnabled' | 'serialization', value: boo
 async function toggleNotifications(value: boolean) {
   try {
     const result = await api.saveSettings({ notificationsEnabled: value })
-    settings.value = { ...settings.value, ...(result.settings as unknown as AppSettings) }
+    settings.value = result.settings
     message.success(value ? '已开启桌面通知' : '已关闭桌面通知')
   } catch (error) {
     message.error(error instanceof Error ? error.message : String(error))
     await loadSettings()
+  }
+}
+
+async function updateAppearance(patch: Partial<AppAppearance>) {
+  try {
+    await store.saveAppearance(patch)
+  } catch (error) {
+    message.error(error instanceof Error ? error.message : String(error))
   }
 }
 
@@ -349,6 +366,88 @@ onMounted(() => {
     </div>
 
     <aside class="settings-side">
+      <section class="panel appearance-panel">
+        <div class="panel-head compact">
+          <div>
+            <h3>外观</h3>
+            <p>切换后立即生效，并保存在本机设置里。</p>
+          </div>
+        </div>
+        <div class="appearance-list">
+          <div class="appearance-row">
+            <div>
+              <span class="behavior-title">主题</span>
+              <p>深色是默认的战术终端配色；浅色是纸稿主题。</p>
+            </div>
+            <div class="segmented" role="group" aria-label="主题">
+              <button
+                type="button"
+                :class="{ active: appearance.theme === 'dark' }"
+                :aria-pressed="appearance.theme === 'dark'"
+                @click="updateAppearance({ theme: 'dark' })"
+              >
+                深色
+              </button>
+              <button
+                type="button"
+                :class="{ active: appearance.theme === 'light' }"
+                :aria-pressed="appearance.theme === 'light'"
+                @click="updateAppearance({ theme: 'light' })"
+              >
+                浅色
+              </button>
+            </div>
+          </div>
+          <div class="appearance-row">
+            <div>
+              <span class="behavior-title">信息密度</span>
+              <p>紧凑更适合小窗口；舒适留白更多。</p>
+            </div>
+            <div class="segmented" role="group" aria-label="信息密度">
+              <button
+                type="button"
+                :class="{ active: appearance.density === 'compact' }"
+                :aria-pressed="appearance.density === 'compact'"
+                @click="updateAppearance({ density: 'compact' })"
+              >
+                紧凑
+              </button>
+              <button
+                type="button"
+                :class="{ active: appearance.density === 'comfortable' }"
+                :aria-pressed="appearance.density === 'comfortable'"
+                @click="updateAppearance({ density: 'comfortable' })"
+              >
+                舒适
+              </button>
+            </div>
+          </div>
+          <div class="appearance-row">
+            <div>
+              <span class="behavior-title">终端效果</span>
+              <p>启动自检、状态呼吸灯和命令面板里的小彩蛋。</p>
+            </div>
+            <n-switch
+              :value="appearance.terminalEffects"
+              @update:value="(value: boolean) => updateAppearance({ terminalEffects: value })"
+            />
+          </div>
+          <div class="appearance-row">
+            <div>
+              <span class="behavior-title">收起侧边栏</span>
+              <p>只保留图标，给内容多留一点空间（Ctrl+B）。</p>
+            </div>
+            <n-switch
+              :value="appearance.sidebarCollapsed"
+              @update:value="(value: boolean) => updateAppearance({ sidebarCollapsed: value })"
+            />
+          </div>
+        </div>
+        <div class="appearance-foot">
+          按 <kbd>Ctrl K</kbd> 打开命令面板；输入 <code>&gt;</code> 进入暗终端，试试 <code>help</code>。
+        </div>
+      </section>
+
       <section class="panel">
         <div class="panel-head compact">
           <h3>引擎行为</h3>
@@ -433,7 +532,7 @@ onMounted(() => {
 .settings-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.18fr) minmax(320px, 0.82fr);
-  gap: 18px;
+  gap: var(--stack-gap);
   align-items: start;
 }
 
@@ -441,13 +540,13 @@ onMounted(() => {
 .settings-side {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--stack-gap);
   min-width: 0;
 }
 
 .settings-main .panel,
 .settings-side .panel {
-  padding: 22px 24px;
+  padding: var(--panel-pad);
 }
 
 .kv-list {
@@ -458,7 +557,7 @@ onMounted(() => {
 
 .kv-row {
   display: grid;
-  grid-template-columns: 140px minmax(0, 1fr);
+  grid-template-columns: 120px minmax(0, 1fr);
   gap: 12px;
   align-items: baseline;
   padding: 8px 0;
@@ -510,7 +609,7 @@ onMounted(() => {
   gap: 12px;
   padding: 11px 12px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 2px;
   background: var(--surface-2);
 }
 
@@ -547,7 +646,7 @@ onMounted(() => {
 
 .plugin-badge {
   padding: 3px 8px;
-  border-radius: 999px;
+  border-radius: 2px;
   font-size: 10.5px;
   white-space: nowrap;
   color: var(--muted);
@@ -576,6 +675,58 @@ onMounted(() => {
 .behavior-list {
   display: flex;
   flex-direction: column;
+}
+
+.appearance-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.appearance-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.appearance-row:first-child {
+  padding-top: 0;
+}
+
+.appearance-row:last-child {
+  border-bottom: none;
+}
+
+.appearance-row p {
+  margin: 3px 0 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.appearance-row .n-switch {
+  flex: 0 0 auto;
+}
+
+.appearance-foot {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 10.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.appearance-foot kbd,
+.appearance-foot code {
+  padding: 0 3px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
 }
 
 .behavior-row {
@@ -699,9 +850,17 @@ onMounted(() => {
   margin-top: 12px;
 }
 
-@media (max-width: 1080px) {
+@media (max-width: 900px) {
   .settings-layout {
-    grid-template-columns: minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
+  }
+  .settings-side {
+    order: -1;
+    width: 100%;
+  }
+  .settings-main {
+    width: 100%;
   }
 }
 
