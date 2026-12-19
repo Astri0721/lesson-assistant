@@ -7,6 +7,7 @@ export interface AppSettings {
   dshCli: string
   dshGui: string
   dshProfile: string
+  notificationsEnabled: boolean
 }
 
 export interface AppPaths {
@@ -18,6 +19,7 @@ export interface AppPaths {
   statePath: string
   pollLog: string
   notesDir: string
+  studyDir: string
   stateDir: string
   ledgerPath: string
   controlPath: string
@@ -33,6 +35,9 @@ export interface AppPaths {
   pluginSourceDir: string
   coursemapSourceDir: string
   memoryEvolveSourceDir: string
+  studyPluginSourceDir: string
+  ocrScript: string
+  pdfWorkerPath: string
 }
 
 export const DEFAULTS_CONTROL = {
@@ -54,6 +59,7 @@ export function defaultSettings(documentsDir: string): AppSettings {
     dshCli: '',
     dshGui: process.env.DSH_GUI || 'http://127.0.0.1:3080',
     dshProfile: 'web',
+    notificationsEnabled: true,
   }
 }
 
@@ -61,7 +67,12 @@ export function loadSettings(userDataDir: string, defaults: AppSettings): AppSet
   const file = join(userDataDir, 'settings.json')
   try {
     const raw = JSON.parse(readFileSync(file, 'utf8')) as Partial<AppSettings>
-    return { ...defaults, ...raw, dshGui: normalizeGui(raw.dshGui ?? defaults.dshGui) }
+    return {
+      ...defaults,
+      ...raw,
+      dshGui: normalizeGui(raw.dshGui ?? defaults.dshGui),
+      notificationsEnabled: raw.notificationsEnabled !== false,
+    }
   } catch {
     return { ...defaults }
   }
@@ -79,7 +90,7 @@ export function saveSettings(userDataDir: string, settings: AppSettings): void {
 }
 
 export function ensureLoopPaths(paths: AppPaths): void {
-  for (const dir of [paths.workspace, paths.outputDir, paths.manualsDir, paths.notesDir, paths.stateDir, dirname(paths.appLog)]) {
+  for (const dir of [paths.workspace, paths.outputDir, paths.manualsDir, paths.notesDir, paths.studyDir, paths.stateDir, dirname(paths.appLog)]) {
     if (!existsSync(dir)) mkdirSync(dir, { recursive: true })
   }
 }
@@ -87,10 +98,20 @@ export function ensureLoopPaths(paths: AppPaths): void {
 export function buildPaths(
   userDataDir: string,
   settings: AppSettings,
-  resourceRoot: { foregroundScript: string; pluginSourceDir: string; coursemapSourceDir?: string; memoryEvolveSourceDir?: string },
+  resourceRoot: {
+    foregroundScript: string
+    pluginSourceDir: string
+    coursemapSourceDir?: string
+    memoryEvolveSourceDir?: string
+    studyPluginSourceDir?: string
+    ocrScript?: string
+    pdfWorkerPath?: string
+  },
 ): AppPaths {
   const workspace = settings.workspaceDir
   const outputDir = join(workspace, '知识地图')
+  const notesDir = join(workspace, '笔记中心')
+  const studyDir = join(workspace, '复习资料')
   const stateDir = join(workspace, '.state')
   return {
     userDataDir,
@@ -100,7 +121,8 @@ export function buildPaths(
     manualsDir: join(outputDir, '.state', 'manuals'),
     statePath: join(outputDir, '.state', 'state.json'),
     pollLog: join(outputDir, '.state', 'poll.log'),
-    notesDir: join(workspace, '笔记中心'),
+    notesDir,
+    studyDir,
     stateDir,
     ledgerPath: join(stateDir, 'delivered.json'),
     controlPath: join(stateDir, 'app-control.json'),
@@ -116,5 +138,8 @@ export function buildPaths(
     pluginSourceDir: resourceRoot.pluginSourceDir,
     coursemapSourceDir: resourceRoot.coursemapSourceDir ?? '',
     memoryEvolveSourceDir: resourceRoot.memoryEvolveSourceDir ?? '',
+    studyPluginSourceDir: resourceRoot.studyPluginSourceDir ?? '',
+    ocrScript: resourceRoot.ocrScript ?? '',
+    pdfWorkerPath: resourceRoot.pdfWorkerPath ?? '',
   }
 }

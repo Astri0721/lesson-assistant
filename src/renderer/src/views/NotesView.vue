@@ -1,77 +1,106 @@
 <script setup lang="ts">
-import { computed, h, ref } from 'vue'
-import { NTag, useDialog, useMessage } from 'naive-ui'
-import type { DataTableColumns } from 'naive-ui'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useDialog, useMessage } from 'naive-ui'
 import { useAppStore } from '@/stores/app'
 import type { NoteSummary } from '@/types'
+import { formatDateTime, formatRelative } from '@/utils/format'
+import { noteStatusInfo } from '@/utils/status'
 import { mdToHtml } from '@/utils/md'
+import AppIcon from '@/components/AppIcon.vue'
 
 const store = useAppStore()
 const message = useMessage()
 const dialog = useDialog()
 
-const subjectFilter = ref<string | null>(null)
+const statusFilter = ref<'all' | 'pending' | 'delivered' | 'error'>('all')
 const moveSubject = ref<string | null>(null)
 const allowCreate = ref(false)
 const newSubject = ref('')
 const busy = ref(false)
 
-const filtered = computed(() => {
-  const list = store.notes
-  if (!subjectFilter.value) return list
-  return list.filter((n) => n.subject === subjectFilter.value)
+const subjectFilter = computed<string | null>({
+  get: () => store.noteSubjectFilter || null,
+  set: (value) => {
+    store.noteSubjectFilter = value ?? ''
+  },
 })
 
-const subjectOptions = computed(() => store.subjects.map((s) => ({ label: s.subject, value: s.subject })))
+const subjectOptions = computed(() => store.subjects.map((subject) => ({ label: subject.subject, value: subject.subject })))
 
-const columns: DataTableColumns<NoteSummary> = [
-  { title: '学科', key: 'subject', width: 100 },
-  { title: '标题', key: 'title', ellipsis: { tooltip: true } },
-  { title: '字数', key: 'chars', width: 70 },
-  {
-    title: '状态',
-    key: 'status',
-    width: 130,
-    render: (row) => {
-      const statusMap: Record<string, { label: string; type: 'success' | 'error' | 'warning' | 'info' | 'default' }> = {
-        delivered: { label: '已投递', type: 'success' },
-        failed: { label: '失败', type: 'error' },
-        gaveup: { label: '已放弃', type: 'warning' },
-        baseline: { label: '基线', type: 'info' },
-        pending: { label: '待投递', type: 'default' },
-        queued: { label: '排队中', type: 'info' },
-      }
-      const info = statusMap[row.status] ?? { label: row.status, type: 'default' as const }
-      return h(
-        NTag,
-        { size: 'small', type: row.queued && row.status !== 'delivered' ? 'info' : info.type, bordered: false },
-        { default: () => (row.queued && row.status !== 'delivered' ? '排队投递中' : info.label) },
-      )
-    },
-  },
+const statusOptions = [
+  { value: 'all' as const, label: '全部' },
+  { value: 'pending' as const, label: '待投递' },
+  { value: 'delivered' as const, label: '已投递' },
+  { value: 'error' as const, label: '异常' },
 ]
+
+function statusBucket(note: NoteSummary): 'pending' | 'delivered' | 'error' | 'other' {
+  if (note.queued || note.status === 'pending') return 'pending'
+  if (note.status === 'delivered') return 'delivered'
+  if (note.status === 'failed' || note.status === 'gaveup') return 'error'
+  return 'other'
+}
+
+const filtered = computed(() => {
+  const query = store.noteSearch.trim().toLowerCase()
+  return [...store.notes]
+    .filter((note) => {
+      if (store.noteSubjectFilter && note.subject !== store.noteSubjectFilter) return false
+      if (statusFilter.value !== 'all' && statusBucket(note) !== statusFilter.value) return false
+      if (query) {
+        const haystack = `${note.subject} ${note.title} ${note.status}`.toLowerCase()
+        if (!haystack.includes(query)) return false
+      }
+      return true
+    })
+    .sort(
+      (a, b) =>
+        (b.updatedAt ?? 0) - (a.updatedAt ?? 0) ||
+        (b.order ?? 0) - (a.order ?? 0) ||
+        a.title.localeCompare(b.title),
+    )
+})
 
 const current = computed(() => store.noteSummary(store.selectedId))
 const previewHtml = computed(() => (store.previewMode ? mdToHtml(store.editorBody) : ''))
 const dirty = computed(() => Boolean(current.value) && store.editorBody !== store.savedBody)
+const liveChars = computed(() => (dirty.value ? store.editorBody.length : (current.value?.chars ?? 0)))
+
+watch(
+  () => current.value?.subject,
+  (subject) => {
+    if (subject) moveSubject.value = subject
+  },
+  { immediate: true },
+)
+
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
+
+function onKeydown(event: KeyboardEvent) {
+  if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 's') return
+  if (store.activeTab !== 'notes' || !current.value) return
+  event.preventDefault()
+  if (dirty.value && !busy.value) void save()
+}
 
 async function onSelect(row: NoteSummary) {
   if (row.id === store.selectedId) return
+  const switchTo = async () => {
+    await store.selectNote(row.id)
+    moveSubject.value = row.subject
+  }
   if (dirty.value) {
     dialog.warning({
-      title: '当前笔记有未保存的修改',
-      content: '切换笔记会丢失这些修改，确定切换吗？',
+      title: '这篇笔记还有没保存的修改',
+      content: '切换之后这些修改会丢掉。',
       positiveText: '放弃修改并切换',
-      negativeText: '取消',
-      onPositiveClick: async () => {
-        await store.selectNote(row.id)
-        moveSubject.value = row.subject
-      },
+      negativeText: '继续编辑',
+      onPositiveClick: switchTo,
     })
     return
   }
-  await store.selectNote(row.id)
-  moveSubject.value = row.subject
+  await switchTo()
 }
 
 async function save() {
@@ -90,12 +119,15 @@ async function save() {
 function remove() {
   dialog.warning({
     title: '删除这篇笔记？',
-    content: '会同时清理手册块、state.json、台账、笔记中心文件与 Word。',
+    content: '会同时清理手册块、state.json、台账、笔记中心文件与 Word，删除后不能恢复。',
     positiveText: '删除',
     negativeText: '取消',
     onPositiveClick: async () => {
       try {
         await store.removeNote()
+        moveSubject.value = null
+        allowCreate.value = false
+        newSubject.value = ''
         message.success('已删除')
       } catch (error) {
         message.error(error instanceof Error ? error.message : String(error))
@@ -136,6 +168,7 @@ async function recategorize() {
         store.selectedId = ''
         store.editorBody = ''
         store.savedBody = ''
+        moveSubject.value = null
         allowCreate.value = false
         newSubject.value = ''
       } catch (error) {
@@ -147,84 +180,416 @@ async function recategorize() {
 </script>
 
 <template>
-  <n-grid :cols="5" :x-gap="14" responsive="screen" style="padding: 18px 0">
-    <n-gi span="5 m:2">
-      <n-card title="笔记列表" size="small">
-        <template #header-extra>
+  <div class="notes-layout">
+    <aside class="panel list-panel">
+      <div class="list-head">
+        <div class="search-field">
+          <AppIcon name="search" :size="14" />
+          <input v-model="store.noteSearch" type="search" placeholder="搜索标题或学科" aria-label="搜索笔记" />
+        </div>
+        <div class="list-filters">
           <n-select
             v-model:value="subjectFilter"
             :options="subjectOptions"
             clearable
             placeholder="全部学科"
             size="small"
-            style="width: 140px"
+            style="width: 132px"
           />
-        </template>
-        <n-data-table
-          :columns="columns"
-          :data="filtered"
-          :bordered="false"
-          size="small"
-          :max-height="560"
-          :row-key="(row: NoteSummary) => row.id"
-          :row-props="(row: NoteSummary) => ({ style: row.id === store.selectedId ? 'background:#f0f6ff' : '', onClick: () => onSelect(row) })"
-        />
-      </n-card>
-    </n-gi>
+          <div class="pill-group">
+            <button
+              v-for="option in statusOptions"
+              :key="option.value"
+              class="filter-pill"
+              :class="{ active: statusFilter === option.value }"
+              @click="statusFilter = option.value"
+            >
+              {{ option.label }}
+            </button>
+          </div>
+        </div>
+        <div class="list-count">
+          {{ filtered.length }} 篇
+          <span v-if="filtered.length !== store.notes.length"> / 共 {{ store.notes.length }} 篇</span>
+        </div>
+      </div>
 
-    <n-gi span="5 m:3">
-      <n-card size="small">
-        <template #header>
-          <n-space align="center" justify="space-between" :wrap="true">
-            <n-space :size="6" align="baseline">
-              <n-text strong>{{ current?.title ?? '未选择笔记' }}</n-text>
-              <n-text v-if="current" depth="3" style="font-size: 12px">· {{ current.subject }} · {{ current.chars }} 字</n-text>
-            </n-space>
-            <n-space :size="8">
-              <n-switch v-model:value="store.previewMode" size="small">
-                <template #checked>预览</template>
-                <template #unchecked>源码</template>
-              </n-switch>
-              <n-tag v-if="dirty" size="small" type="warning" :bordered="false">修改未保存</n-tag>
-              <n-button size="small" type="primary" :disabled="!current || !dirty" :loading="busy" @click="save">保存</n-button>
-              <n-button size="small" :disabled="!current" @click="redeliver">重新投递</n-button>
-              <n-button size="small" type="error" ghost :disabled="!current" @click="remove">删除</n-button>
-            </n-space>
-          </n-space>
-        </template>
+      <div class="note-list">
+        <button
+          v-for="note in filtered"
+          :key="note.id"
+          class="note-row"
+          :class="{ active: note.id === store.selectedId }"
+          @click="onSelect(note)"
+        >
+          <span class="note-row-top">
+            <span class="subject-tag small">{{ note.subject }}</span>
+            <span class="status-badge" :class="`tone-${noteStatusInfo(note).tone}`">{{ noteStatusInfo(note).label }}</span>
+          </span>
+          <span class="note-row-title">{{ note.title }}</span>
+          <span class="note-row-meta">{{ note.chars }} 字 · {{ formatRelative(note.updatedAt) }}</span>
+        </button>
+        <div v-if="!filtered.length" class="empty-inline compact">
+          <p>没有符合条件的笔记。清空搜索或筛选再看看。</p>
+        </div>
+      </div>
+    </aside>
 
-        <n-space vertical :size="12">
-          <n-space :size="10" align="center" :wrap="true">
-            <n-text depth="2" style="font-size: 13px">学科</n-text>
-            <n-select
-              v-model:value="moveSubject"
-              :options="subjectOptions"
-              :disabled="!current"
-              size="small"
-              style="width: 150px"
-            />
-            <n-checkbox v-model:checked="allowCreate" :disabled="!current">允许新建</n-checkbox>
-            <n-input
-              v-if="allowCreate"
-              v-model:value="newSubject"
-              placeholder="新建学科名（≤8 字）"
-              size="small"
-              style="width: 180px"
-            />
-            <n-button size="small" :disabled="!current" @click="recategorize">改学科</n-button>
-          </n-space>
+    <section class="panel editor-panel">
+      <template v-if="current">
+        <header class="editor-head">
+          <div class="editor-title">
+            <div class="editor-tags">
+              <span class="subject-tag">{{ current.subject }}</span>
+              <span v-if="dirty" class="dirty-tag">修改未保存</span>
+            </div>
+            <h2>{{ current.title }}</h2>
+            <p class="editor-meta">{{ liveChars }} 字 · 更新于 {{ formatDateTime(current.updatedAt) }}</p>
+          </div>
+          <div class="editor-actions">
+            <div class="segmented" role="group" aria-label="编辑模式">
+              <button :class="{ active: !store.previewMode }" @click="store.previewMode = false">源码</button>
+              <button :class="{ active: store.previewMode }" @click="store.previewMode = true">预览</button>
+            </div>
+            <n-button size="small" type="primary" :disabled="!dirty" :loading="busy" @click="save">保存</n-button>
+            <n-button size="small" @click="redeliver">重新投递</n-button>
+            <n-button size="small" type="error" ghost @click="remove">删除</n-button>
+          </div>
+        </header>
 
+        <div class="recat-bar">
+          <span class="recat-label">归到学科</span>
+          <n-select v-model:value="moveSubject" :options="subjectOptions" size="small" style="width: 140px" />
+          <n-checkbox v-model:checked="allowCreate">新建</n-checkbox>
           <n-input
-            v-if="!store.previewMode"
-            v-model:value="store.editorBody"
-            type="textarea"
-            :autosize="{ minRows: 20 }"
-            placeholder="选择左侧一篇笔记开始编辑"
-            style="font-family: Consolas, monospace; font-size: 12.5px"
+            v-if="allowCreate"
+            v-model:value="newSubject"
+            size="small"
+            placeholder="新学科名（≤8字）"
+            style="width: 150px"
           />
-          <div v-else class="md-preview" v-html="previewHtml" style="min-height: 380px; border: 1px solid #eee; border-radius: 6px; padding: 10px" />
-        </n-space>
-      </n-card>
-    </n-gi>
-  </n-grid>
+          <n-button size="small" :disabled="dirty" @click="recategorize">改学科</n-button>
+          <span v-if="dirty" class="recat-hint">保存后才能改学科</span>
+          <span class="save-hint">Ctrl + S 保存</span>
+        </div>
+
+        <div class="editor-canvas">
+          <textarea
+            v-if="!store.previewMode"
+            v-model="store.editorBody"
+            class="source-editor"
+            spellcheck="false"
+            aria-label="笔记正文"
+            placeholder="从左侧选一篇笔记开始编辑"
+          ></textarea>
+          <div v-else class="md-preview paper-sheet" v-html="previewHtml"></div>
+        </div>
+      </template>
+      <div v-else class="editor-empty">
+        <span class="editor-empty-mark">“</span>
+        <h3>挑一篇笔记开始</h3>
+        <p>左边按学科、状态或关键词找到它，右边可以直接改正文，也可以看排版后的预览。</p>
+      </div>
+    </section>
+  </div>
 </template>
+
+<style scoped>
+.notes-layout {
+  display: grid;
+  grid-template-columns: 308px minmax(0, 1fr);
+  gap: 18px;
+  height: calc(100vh - 145px);
+  min-height: 520px;
+  align-items: stretch;
+}
+
+.list-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding: 16px 14px 8px;
+}
+
+.list-head {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 0 2px 12px;
+  border-bottom: 1px solid var(--line);
+  flex: 0 0 auto;
+}
+
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--muted);
+  transition: border-color 160ms ease;
+}
+
+.search-field:focus-within {
+  border-color: var(--brand);
+}
+
+.search-field input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+
+.search-field input::placeholder {
+  color: var(--faint);
+}
+
+.list-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.list-count {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.note-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 0 6px;
+  margin-right: -4px;
+  padding-right: 2px;
+}
+
+.note-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 11px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  text-align: left;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.note-row:hover {
+  background: var(--surface-2);
+}
+
+.note-row.active {
+  background: var(--brand-soft);
+  border-color: color-mix(in srgb, var(--brand) 26%, transparent);
+}
+
+.note-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.note-row-title {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink);
+  font-weight: 500;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.note-row-meta {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.editor-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  padding: 20px 22px 18px;
+}
+
+.editor-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.editor-title {
+  min-width: 0;
+  flex: 1;
+}
+
+.editor-tags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dirty-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  color: var(--warn);
+  background: var(--warn-soft);
+}
+
+.editor-title h2 {
+  margin: 8px 0 0;
+  font: 600 20px/1.45 var(--font-display);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.editor-meta {
+  margin: 5px 0 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  flex: 0 0 auto;
+}
+
+.recat-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  flex: 0 0 auto;
+}
+
+.recat-label {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.recat-hint {
+  font-size: 11px;
+  color: var(--warn);
+}
+
+.save-hint {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: var(--faint);
+}
+
+.editor-canvas {
+  flex: 1;
+  min-height: 0;
+  margin-top: 14px;
+  display: flex;
+}
+
+.source-editor {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  outline: none;
+  resize: none;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.75;
+  transition: border-color 160ms ease;
+}
+
+.source-editor:focus {
+  border-color: var(--brand);
+}
+
+.paper-sheet {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 26px 24px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.editor-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  color: var(--muted);
+  padding: 30px;
+}
+
+.editor-empty-mark {
+  font: 700 52px/1 var(--font-display);
+  color: var(--line-strong);
+}
+
+.editor-empty h3 {
+  margin: 4px 0 0;
+  font: 600 18px/1.4 var(--font-display);
+  color: var(--ink-2);
+}
+
+.editor-empty p {
+  max-width: 340px;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+@media (max-width: 1080px) {
+  .notes-layout {
+    grid-template-columns: 270px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .notes-layout {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+  .list-panel {
+    height: 380px;
+  }
+  .editor-panel {
+    min-height: 480px;
+  }
+}
+</style>

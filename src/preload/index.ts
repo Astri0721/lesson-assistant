@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
 
 const api = {
   getState: () => ipcRenderer.invoke('state:get'),
@@ -6,6 +6,12 @@ const api = {
     const listener = (_event: Electron.IpcRendererEvent, snapshot: unknown): void => callback(snapshot)
     ipcRenderer.on('state:update', listener)
     return () => ipcRenderer.removeListener('state:update', listener)
+  },
+  onNavigate: (callback: (target: { tab?: string; noteId?: string; studyId?: string }) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, target: { tab?: string; noteId?: string; studyId?: string }): void =>
+      callback(target)
+    ipcRenderer.on('app:navigate', listener)
+    return () => ipcRenderer.removeListener('app:navigate', listener)
   },
   getLogs: (kind: string) => ipcRenderer.invoke('logs:get', kind),
   postControl: (patch: Record<string, unknown>) => ipcRenderer.invoke('control:post', patch),
@@ -27,6 +33,13 @@ const api = {
   saveSettings: (patch: Record<string, unknown>) => ipcRenderer.invoke('settings:save', patch),
   pickWorkspace: () => ipcRenderer.invoke('workspace:pick'),
   openWorkspace: () => ipcRenderer.invoke('workspace:open'),
+  testNotification: () => ipcRenderer.invoke('notifications:test'),
+  pickStudyFiles: () => ipcRenderer.invoke('study:pick-files'),
+  importStudyFiles: (payload: { files: string[]; subject: string }) => ipcRenderer.invoke('study:import', payload),
+  importStudyImage: (payload: { dataUrl: string; subject: string }) => ipcRenderer.invoke('study:import-image', payload),
+  getStudyDetail: (id: string) => ipcRenderer.invoke('study:detail', id),
+  retryStudy: (id: string) => ipcRenderer.invoke('study:retry', id),
+  getPathForFile: (file: Parameters<typeof webUtils.getPathForFile>[0]) => webUtils.getPathForFile(file),
 }
 
 contextBridge.exposeInMainWorld('lessonApi', api)

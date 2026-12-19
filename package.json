@@ -20,6 +20,9 @@
   },
   "dependencies": {
     "docx": "^9.17.0",
+    "fast-xml-parser": "^5.12.1",
+    "fflate": "^0.8.4",
+    "pdfjs-dist": "6.5.438",
     "yaml": "^2.9.1"
   },
   "devDependencies": {

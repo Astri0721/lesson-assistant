@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import * as api from '@/api'
-import type { ImportProgress, NoteDetail, NoteSummary, ResolvedImport, Snapshot } from '@/types'
+import type { ImportProgress, NoteDetail, NoteSummary, ResolvedImport, Snapshot, StudyMeta } from '@/types'
 
 export const useAppStore = defineStore('app', () => {
   const snapshot = ref<Snapshot | null>(null)
@@ -9,6 +9,9 @@ export const useAppStore = defineStore('app', () => {
   const logKind = ref<'poll' | 'delivery' | 'engine' | 'app'>('poll')
   const logLines = ref<string[]>([])
   const activeTab = ref('overview')
+  const noteSearch = ref('')
+  const noteSubjectFilter = ref('')
+  const studySelectedId = ref('')
 
   const selectedId = ref('')
   const editorBody = ref('')
@@ -24,6 +27,8 @@ export const useAppStore = defineStore('app', () => {
   const notes = computed<NoteSummary[]>(() => snapshot.value?.notes.notes ?? [])
   const subjects = computed(() => snapshot.value?.notes.subjects ?? [])
   const importProgress = computed<ImportProgress | null>(() => snapshot.value?.import ?? null)
+  const study = computed(() => snapshot.value?.study ?? null)
+  const studyItems = computed<StudyMeta[]>(() => study.value?.items ?? [])
 
   let unsubscribe: (() => void) | null = null
 
@@ -136,11 +141,23 @@ export const useAppStore = defineStore('app', () => {
     return api.cancelImport()
   }
 
+  function openNotes(subject = '') {
+    activeTab.value = 'notes'
+    noteSubjectFilter.value = subject
+  }
+
+  function openStudy(id = '') {
+    activeTab.value = 'study'
+    if (id) studySelectedId.value = id
+  }
+
   return {
     snapshot,
     lastError,
     logKind,
     activeTab,
+    noteSearch,
+    noteSubjectFilter,
     logLines,
     selectedId,
     editorBody,
@@ -154,6 +171,9 @@ export const useAppStore = defineStore('app', () => {
     notes,
     subjects,
     importProgress,
+    study,
+    studyItems,
+    studySelectedId,
     refresh,
     connect,
     disconnect,
@@ -168,5 +188,7 @@ export const useAppStore = defineStore('app', () => {
     resolveImport,
     startImport,
     cancelImport,
+    openNotes,
+    openStudy,
   }
 })

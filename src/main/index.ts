@@ -1,10 +1,11 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, shell, Tray } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, Notification, shell, Tray } from 'electron'
 import { existsSync, mkdirSync, appendFileSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { DshManager, type ConfigSyncResult, type PluginKey } from './dsh'
 import { buildPaths, defaultSettings, ensureLoopPaths, loadSettings, normalizeGui, saveSettings, type AppPaths, type AppSettings } from './paths'
 import { LessonService } from './service'
+import { StudyService } from './study'
 
 let mainWindow: BrowserWindow | null = null
 let tray: Tray | null = null
@@ -13,6 +14,7 @@ let trayHintShown = false
 let settings: AppSettings
 let paths: AppPaths
 const service = new LessonService({} as AppPaths)
+const studyService = new StudyService({} as AppPaths)
 const dsh = new DshManager({} as AppSettings, {} as AppPaths)
 let pollTimer: NodeJS.Timeout | null = null
 let recheckTimer: NodeJS.Timeout | null = null
@@ -26,6 +28,119 @@ let setupState: {
   at: number
   auto: boolean
 } = { phase: 'idle', message: '尚未检查 DSH 环境', logs: [], at: 0, auto: false }
+const notifyState: {
+  seeded: boolean
+  notes: Map<string, string>
+  importState: string
+  study: Map<string, string>
+} = {
+  seeded: false,
+  notes: new Map<string, string>(),
+  importState: 'none',
+  study: new Map<string, string>(),
+}
+const liveNotifications = new Set<Notification>()
+
+interface NavigateTarget {
+  tab?: string
+  noteId?: string
+  studyId?: string
+}
+
+function pushNotification(title: string, body: string, target?: NavigateTarget): void {
+  if (!settings.notificationsEnabled || !Notification.isSupported()) return
+  try {
+    const notification = new Notification({ title, body, icon: appIconPath() })
+    notification.on('click', () => {
+      showMainWindow()
+      setTimeout(() => {
+        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('app:navigate', target ?? {})
+      }, 120)
+    })
+    notification.on('close', () => liveNotifications.delete(notification))
+    liveNotifications.add(notification)
+    notification.show()
+  } catch (error) {
+    logApp('发送桌面通知失败：' + (error instanceof Error ? error.message : String(error)))
+  }
+}
+
+function handleSnapshotNotifications(snapshot: Awaited<ReturnType<typeof currentSnapshot>>): void {
+  const notes = snapshot.notes.notes
+  const currentIds = new Set(notes.map((note) => note.id))
+  const importState = snapshot.import.hasJob ? snapshot.import.state : 'none'
+
+  if (!notifyState.seeded) {
+    for (const note of notes) notifyState.notes.set(note.id, note.status)
+    notifyState.importState = importState
+    for (const item of snapshot.study.items) notifyState.study.set(item.id, item.status)
+    notifyState.seeded = true
+    return
+  }
+
+  for (const note of notes) {
+    const previous = notifyState.notes.get(note.id)
+    if (previous === undefined) {
+      if (note.status === 'delivered') {
+        pushNotification('新笔记已生成并投递', `${note.subject} · ${note.title}`, { tab: 'notes', noteId: note.id })
+      } else if (note.status === 'failed' || note.status === 'gaveup') {
+        pushNotification('新笔记已生成，但投递失败', `${note.subject} · ${note.title}`, { tab: 'notes', noteId: note.id })
+      } else if (note.status !== 'baseline') {
+        pushNotification('新笔记已生成', `${note.subject} · ${note.title}`, { tab: 'notes', noteId: note.id })
+      }
+    } else if (previous !== note.status) {
+      if (note.status === 'delivered') {
+        pushNotification('笔记已投递', `${note.subject} · ${note.title}`, { tab: 'notes', noteId: note.id })
+      } else if (note.status === 'failed' || note.status === 'gaveup') {
+        pushNotification(
+          note.status === 'gaveup' ? '笔记已停止投递' : '笔记投递失败',
+          `${note.subject} · ${note.title}${note.lastError ? '\n' + note.lastError : ''}`,
+          { tab: 'notes', noteId: note.id },
+        )
+      }
+    }
+    notifyState.notes.set(note.id, note.status)
+  }
+  for (const id of [...notifyState.notes.keys()]) {
+    if (!currentIds.has(id)) notifyState.notes.delete(id)
+  }
+
+  const previousImport = notifyState.importState
+  if (previousImport !== importState) {
+    const name = snapshot.import.collection?.title || '批量导入'
+    const wasRunning = previousImport === 'running' || previousImport === 'pending'
+    if (wasRunning && importState === 'done') {
+      pushNotification(
+        snapshot.import.errors > 0 ? '批量导入完成，有失败集' : '批量导入完成',
+        `${name}：${snapshot.import.done}/${snapshot.import.total} 集${snapshot.import.errors > 0 ? `，失败 ${snapshot.import.errors} 集` : ''}`,
+        { tab: 'import' },
+      )
+    } else if (wasRunning && importState === 'error') {
+      pushNotification('批量导入出错', `${name}${snapshot.import.lastError ? '：' + snapshot.import.lastError : ''}`, { tab: 'import' })
+    }
+  }
+  notifyState.importState = importState
+
+  const studyIds = new Set(snapshot.study.items.map((item) => item.id))
+  for (const item of snapshot.study.items) {
+    const previous = notifyState.study.get(item.id)
+    if (previous !== undefined && previous !== item.status) {
+      if (item.status === 'done') {
+        pushNotification('复习资料整理好了', `${item.subject} · ${item.title}`, { tab: 'study', studyId: item.id })
+      } else if (item.status === 'error') {
+        pushNotification(
+          '复习资料整理失败',
+          `${item.subject} · ${item.title}${item.error ? '\n' + item.error : ''}`,
+          { tab: 'study', studyId: item.id },
+        )
+      }
+    }
+    notifyState.study.set(item.id, item.status)
+  }
+  for (const id of [...notifyState.study.keys()]) {
+    if (!studyIds.has(id)) notifyState.study.delete(id)
+  }
+}
 
 function logApp(message: string): void {
   try {
@@ -42,6 +157,9 @@ function resourceRoot(): {
   pluginSourceDir: string
   coursemapSourceDir: string
   memoryEvolveSourceDir: string
+  studyPluginSourceDir: string
+  ocrScript: string
+  pdfWorkerPath: string
 } {
   const appRoot = app.getAppPath()
   if (app.isPackaged) {
@@ -50,6 +168,9 @@ function resourceRoot(): {
       pluginSourceDir: join(process.resourcesPath, 'dsh-plugins', 'dsh-course-notes'),
       coursemapSourceDir: join(process.resourcesPath, 'dsh-plugins', 'dsh-video-coursemap'),
       memoryEvolveSourceDir: join(process.resourcesPath, 'dsh-plugins', 'dsh-memory-evolve'),
+      studyPluginSourceDir: join(process.resourcesPath, 'dsh-plugins', 'dsh-study-notes'),
+      ocrScript: join(process.resourcesPath, 'scripts', 'ocr.ps1'),
+      pdfWorkerPath: join(process.resourcesPath, 'dsh-plugins', 'dsh-study-notes', 'build', 'pdf.worker.mjs'),
     }
   }
   return {
@@ -57,6 +178,9 @@ function resourceRoot(): {
     pluginSourceDir: join(appRoot, 'plugin', 'dsh-course-notes'),
     coursemapSourceDir: join(appRoot, 'plugin', 'dsh-video-coursemap'),
     memoryEvolveSourceDir: join(appRoot, 'plugin', 'dsh-memory-evolve'),
+    studyPluginSourceDir: join(appRoot, 'plugin', 'dsh-study-notes'),
+    ocrScript: join(appRoot, 'src', 'main', 'resources', 'ocr.ps1'),
+    pdfWorkerPath: join(appRoot, 'plugin', 'dsh-study-notes', 'build', 'pdf.worker.mjs'),
   }
 }
 
@@ -65,18 +189,20 @@ function applyPaths(next: AppSettings): void {
   paths = buildPaths(app.getPath('userData'), settings, resourceRoot())
   ensureLoopPaths(paths)
   service.updatePaths(paths)
+  studyService.updatePaths(paths)
   dsh.update(settings, paths)
   // DSH 可执行文件若未手填，使用自动检测结果，便于“启动引擎”和状态显示。
   if (!paths.dshExe) {
     const detected = dsh.exe()
     if (detected) paths.dshExe = detected
   }
+  studyService.recover()
 }
 
 async function currentSnapshot() {
   try {
     const snapshot = await service.snapshot()
-    return { ...snapshot, dsh: dsh.status(), setup: setupState }
+    return { ...snapshot, dsh: dsh.status(), setup: setupState, study: studyService.snapshot() }
   } catch (error) {
     logApp('snapshot 失败：' + (error instanceof Error ? error.stack || error.message : String(error)))
     throw error
@@ -93,6 +219,7 @@ function startPoller(): void {
       for (const win of BrowserWindow.getAllWindows()) {
         if (!win.isDestroyed()) win.webContents.send('state:update', snapshot)
       }
+      handleSnapshotNotifications(snapshot)
     } catch (error) {
       logApp('轮询快照失败：' + (error instanceof Error ? error.message : String(error)))
     } finally {
@@ -307,6 +434,30 @@ function registerIpc(): void {
   ipcMain.handle('import:start', (_event, payload: Record<string, unknown>) => service.startImport(payload ?? {}))
   ipcMain.handle('import:cancel', () => service.cancelImport())
 
+  ipcMain.handle('study:pick-files', async () => {
+    const options: Electron.OpenDialogOptions = {
+      title: '选择复习资料',
+      properties: ['openFile', 'multiSelections'],
+      filters: [
+        { name: '复习资料', extensions: ['pdf', 'pptx', 'docx', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'txt', 'md'] },
+        { name: '所有文件', extensions: ['*'] },
+      ],
+    }
+    const result = mainWindow ? await dialog.showOpenDialog(mainWindow, options) : await dialog.showOpenDialog(options)
+    return { ok: !result.canceled, files: result.canceled ? [] : result.filePaths }
+  })
+  ipcMain.handle('study:import', (_event, payload: { files?: string[]; subject?: string }) =>
+    studyService.importPaths(payload?.files ?? [], payload?.subject ?? '未分类'),
+  )
+  ipcMain.handle('study:import-image', (_event, payload: { dataUrl?: string; subject?: string }) =>
+    studyService.importImageData(payload?.dataUrl ?? '', payload?.subject ?? '未分类'),
+  )
+  ipcMain.handle('study:detail', (_event, id: string) => {
+    const detail = studyService.detail(String(id))
+    return detail ? { ok: true, detail } : { ok: false, message: '找不到这份资料。' }
+  })
+  ipcMain.handle('study:retry', (_event, id: string) => studyService.retry(String(id)))
+
   ipcMain.handle('dsh:status', () => ({ ok: true, status: dsh.status() }))
   ipcMain.handle('dsh:refresh', () => {
     dsh.refreshDetection()
@@ -340,6 +491,7 @@ function registerIpc(): void {
       dshExe: String(patch?.dshExe ?? settings.dshExe).trim(),
       dshCli: String(patch?.dshCli ?? settings.dshCli).trim(),
       dshProfile: String(patch?.dshProfile ?? settings.dshProfile).trim() || 'web',
+      notificationsEnabled: patch?.notificationsEnabled === undefined ? settings.notificationsEnabled : Boolean(patch.notificationsEnabled),
     }
     saveSettings(app.getPath('userData'), next)
     applyPaths(next)
@@ -366,6 +518,13 @@ function registerIpc(): void {
     const error = await shell.openPath(paths.workspace)
     return error ? { ok: false, error } : { ok: true }
   })
+
+  ipcMain.handle('notifications:test', () => {
+    if (!Notification.isSupported()) return { ok: false, message: '当前系统不支持桌面通知' }
+    if (!settings.notificationsEnabled) return { ok: false, message: '桌面通知已在设置中关闭' }
+    pushNotification('课程助手', '通知已开启。新笔记、投递结果、批量导入和复习资料整理完成时都会在这里提醒你。', { tab: 'overview' })
+    return { ok: true, message: '已发送一条测试通知' }
+  })
 }
 
 function pathsForRenderer(): Record<string, string> {
@@ -374,6 +533,7 @@ function pathsForRenderer(): Record<string, string> {
     outputDir: paths.outputDir,
     manualsDir: paths.manualsDir,
     notesDir: paths.notesDir,
+    studyDir: paths.studyDir,
     stateDir: paths.stateDir,
     dshGui: paths.dshGui,
     dshProfileDir: dsh.profileDir(),

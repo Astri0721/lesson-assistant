@@ -13,8 +13,12 @@ extraResources:
     to: dsh-plugins/dsh-video-coursemap
   - from: plugin/dsh-memory-evolve
     to: dsh-plugins/dsh-memory-evolve
+  - from: plugin/dsh-study-notes
+    to: dsh-plugins/dsh-study-notes
   - from: src/main/resources/poll-fg.ps1
     to: scripts/poll-fg.ps1
+  - from: src/main/resources/ocr.ps1
+    to: scripts/ocr.ps1
   - from: build/icon.ico
     to: icon.ico
 asar: true

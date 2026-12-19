@@ -6,7 +6,7 @@ import { isMap, isScalar, isSeq, parseDocument } from 'yaml'
 import { applyCoursemapPatches, patchSummary, type PatchResult } from './patches'
 import type { AppPaths, AppSettings } from './paths'
 
-export type PluginKey = 'coursemap' | 'memory-evolve' | 'course-notes'
+export type PluginKey = 'coursemap' | 'memory-evolve' | 'course-notes' | 'study-notes'
 
 export interface PluginState {
   key: PluginKey
@@ -54,6 +54,11 @@ const PACKAGES: Record<PluginKey, { name: string; label: string; spec: string }>
   'course-notes': {
     name: 'dsh-course-notes',
     label: '笔记桥接（dsh-course-notes）',
+    spec: '',
+  },
+  'study-notes': {
+    name: 'dsh-study-notes',
+    label: '复习资料（dsh-study-notes）',
     spec: '',
   },
 }
@@ -340,6 +345,11 @@ export class DshManager {
           outputDir: this.paths.outputDir,
         },
       },
+      {
+        id: PACKAGES['study-notes'].name,
+        name: PACKAGES['study-notes'].name,
+        config: { studyDir: this.paths.studyDir },
+      },
     ]
     for (const cfg of configs) {
       const item = seq.items.find((it) => {
@@ -377,7 +387,7 @@ export class DshManager {
       ok: true,
       changed: true,
       backup,
-      message: '已更新 cordis.patch.yml（coursemap 输出目录、会话编排开关与桥接插件路径）；原文件已备份',
+      message: '已更新 cordis.patch.yml（coursemap 输出目录、会话编排开关、桥接插件与复习资料路径）；原文件已备份',
     }
   }
 
@@ -395,7 +405,8 @@ export class DshManager {
     const logs: string[] = []
     const profile = this.settings.dshProfile || 'web'
     const status = this.status()
-    const bridgeVersion = this.pluginSourceVersion()
+    const bridgeVersion = this.pluginSourceVersion('course-notes')
+    const studyVersion = this.pluginSourceVersion('study-notes')
     let changed = false
     const report = (message: string): void => {
       progress?.(message, logs.slice())
@@ -404,19 +415,25 @@ export class DshManager {
     report('正在检查 DSH 插件…')
     for (const plugin of status.plugins) {
       if (plugin.installed) {
-        const staleBridge =
-          plugin.key === 'course-notes' && Boolean(bridgeVersion) && plugin.version !== bridgeVersion
-        if (!staleBridge) {
+        const expectedVersion =
+          plugin.key === 'course-notes'
+            ? bridgeVersion
+            : plugin.key === 'study-notes'
+              ? studyVersion
+              : ''
+        const staleLocal = Boolean(expectedVersion) && plugin.version !== expectedVersion
+        if (!staleLocal) {
           logs.push(`${plugin.id} 已安装（${plugin.version || '未知版本'}），跳过`)
           continue
         }
-        logs.push(`${plugin.id} 需要更新（${plugin.version || '未知版本'} → ${bridgeVersion}）`)
+        logs.push(`${plugin.id} 需要更新（${plugin.version || '未知版本'} → ${expectedVersion}）`)
       }
       let spec = PACKAGES[plugin.key].spec
-      if (plugin.key === 'course-notes') {
-        const dir = this.pluginSourceDir()
-        if (!existsSync(join(dir, 'shared', 'notes-core.mjs'))) {
-          return { ok: false, message: '桥接插件尚未构建（缺少 shared 或 cordis.patch.yml）。请先在仓库里执行 pnpm build:plugin。', logs }
+      if (plugin.key === 'course-notes' || plugin.key === 'study-notes') {
+        const dir = this.pluginSourceDirFor(plugin.key)
+        const sharedFile = plugin.key === 'course-notes' ? 'notes-core.mjs' : 'study-core.mjs'
+        if (!dir || !existsSync(join(dir, 'shared', sharedFile))) {
+          return { ok: false, message: '本地插件尚未构建（缺少 shared 或 cordis.patch.yml）。请先在仓库里执行 pnpm build:plugin。', logs }
         }
         spec = 'link:' + dir
       } else {
@@ -458,9 +475,10 @@ export class DshManager {
     const profileDir = this.profileDir()
     const profile = this.settings.dshProfile || 'web'
     let spec = PACKAGES[key].spec
-    if (key === 'course-notes') {
-      const dir = this.pluginSourceDir()
-      if (!existsSync(join(dir, 'shared', 'notes-core.mjs'))) return { ok: false, message: '桥接插件尚未构建（请执行 pnpm build:plugin）', logs: [] }
+    if (key === 'course-notes' || key === 'study-notes') {
+      const dir = this.pluginSourceDirFor(key)
+      const sharedFile = key === 'course-notes' ? 'notes-core.mjs' : 'study-core.mjs'
+      if (!dir || !existsSync(join(dir, 'shared', sharedFile))) return { ok: false, message: '本地插件尚未构建（请执行 pnpm build:plugin）', logs: [] }
       spec = 'link:' + dir
     } else {
       spec = this.bundledInstallSpec(key) ?? spec
@@ -484,8 +502,14 @@ export class DshManager {
     return this.paths.pluginSourceDir
   }
 
-  pluginSourceVersion(): string {
-    const pkg = readJson(join(this.pluginSourceDir(), 'package.json'))
+  pluginSourceDirFor(key: 'course-notes' | 'study-notes'): string {
+    return key === 'course-notes' ? this.paths.pluginSourceDir : this.paths.studyPluginSourceDir
+  }
+
+  pluginSourceVersion(key: 'course-notes' | 'study-notes' = 'course-notes'): string {
+    const dir = this.pluginSourceDirFor(key)
+    if (!dir) return ''
+    const pkg = readJson(join(dir, 'package.json'))
     return typeof pkg?.version === 'string' ? pkg.version : ''
   }
 
