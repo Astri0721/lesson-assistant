@@ -716,9 +716,10 @@ onMounted(() => {
 }
 
 .plugin-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  gap: 8px 12px;
   padding: 11px 12px;
   border: 1px solid var(--line);
   border-radius: 2px;
@@ -731,7 +732,6 @@ onMounted(() => {
 
 .plugin-main {
   min-width: 0;
-  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -741,26 +741,31 @@ onMounted(() => {
   font-size: 12.5px;
   font-weight: 600;
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
 .plugin-id {
   font-size: 10.5px;
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
 .plugin-tags {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 5px;
-  justify-content: flex-end;
+  justify-content: flex-start;
 }
 
 .plugin-actions {
+  grid-column: 2;
+  grid-row: 1;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 6px;
-  flex: 0 0 auto;
 }
 
 .backup-note {
@@ -1002,10 +1007,15 @@ onMounted(() => {
     gap: 3px;
   }
   .plugin-row {
-    flex-wrap: wrap;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .plugin-actions {
+    grid-column: 1;
+    grid-row: 2;
+    justify-content: flex-start;
   }
   .plugin-tags {
-    justify-content: flex-start;
+    grid-row: 3;
   }
 }
 </style>
