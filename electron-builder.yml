@@ -33,4 +33,7 @@ nsis:
   include: installer.nsh
   createDesktopShortcut: true
   createStartMenuShortcut: true
+  artifactName: ${productName}-${version}-${arch}-setup.${ext}
+portable:
+  artifactName: ${productName}-${version}-${arch}-portable.${ext}
 npmRebuild: false
