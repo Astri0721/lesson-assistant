@@ -118,6 +118,7 @@ tests/                     vitest：settings / ipc-validation / backup / dsh / s
 - 通道常量集中在 `IpcChannels`；载荷/结果类型在 `api-types.ts` 定义并导出 `LessonIpcApi`，preload 的 `window.lessonApi`、渲染层 `api.ts` 和主进程 `ipc.ts` 共用。
 - 渲染层不再能传任意载荷：`parseSettingsPatch`、`parsePluginKey`、`parseControlPatch`、`parseId`、`parseStudyImportFiles`、`parseStudyImportImage` 在主进程 handler 入口执行，非法输入抛出 `IpcValidationError` 并回传错误消息。
 - 新增 IPC 或字段时：先改 `shared/ipc.ts`/`api-types.ts`，再改 `ipc-validation.ts`，然后更新主进程 `ipc.ts`、preload 方法；渲染层类型错误会在 `pnpm type-check` 暴露。
+- 批量导入从 Pinia 状态进入 IPC 前必须调用 `shared/import-payload.ts` 的 `toImportStartPayload()`。它只保留字符串、数字和布尔值，不能把 Vue Proxy 或带函数的响应式对象传给 `ipcRenderer.invoke()`，否则 Electron 会报 `An object could not be cloned`。
 
 ### 桥接插件（plugin/dsh-course-notes/lib/index.js）
 

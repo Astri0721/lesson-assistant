@@ -4,6 +4,7 @@ import * as api from '@/api'
 import type { ImportProgress, NoteDetail, NoteSummary, ResolvedImport, Snapshot, StudyMeta } from '@/types'
 import type { AppAppearance, AppSettings } from '@shared/settings'
 import type { PathsPayload } from '@shared/ipc'
+import { toImportStartPayload } from '@shared/import-payload'
 import { consumeLegacyTheme, setAppearance } from '@/composables/useTheme'
 
 export const useAppStore = defineStore('app', () => {
@@ -158,12 +159,12 @@ export const useAppStore = defineStore('app', () => {
     importing.value = true
     try {
       const picked = resolved.value.episodes.filter((ep) => importSelected.value.includes(ep.index))
-      const result = await api.startImport({
-        episodes: picked,
+      const result = await api.startImport(toImportStartPayload(
+        picked,
         maxEpisodes,
         autoDeliver,
-        collection: resolved.value.collection,
-      })
+        resolved.value.collection,
+      ))
       await refresh()
       return result
     } finally {
