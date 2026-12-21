@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import { dirname } from 'node:path'
 import type { ConfigSyncResult, SetupState } from '../shared/api-types'
-import type { DshManager, PluginKey } from './dsh'
+import { missingDshCliMessage, type DshManager, type PluginKey } from './dsh'
 import type { AppPaths } from './paths'
 
 export interface SetupControllerOptions {
@@ -35,11 +35,12 @@ export class SetupController {
     this.options.logApp(`环境检查开始（${auto ? '自动' : '手动'}）`)
     this.setupPromise = (async () => {
       try {
+        if (!auto) this.options.dsh.refreshDetection()
         const status = this.options.dsh.status()
         this.missingPrereq = !status.cli || !status.profileExists
         if (!status.cli || !status.profileExists) {
           const message = !status.cli
-            ? '没找到 dsh 命令。请先安装 DSH，或稍后在设置里填写 dsh 路径。'
+            ? missingDshCliMessage
             : '找不到 DSH 配置目录：' + status.profileDir + '（请先启动一次 DSH Web / Desktop）'
           this.state = { phase: 'failed', message, logs: [], at: Date.now(), auto }
           this.options.logApp('环境检查：' + message)

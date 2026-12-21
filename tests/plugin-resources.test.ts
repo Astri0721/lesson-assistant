@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DshManager } from '../src/main/dsh'
+import { DshManager, windowsDshEntry } from '../src/main/dsh'
 import { SetupController } from '../src/main/setup'
 import { buildPaths, defaultSettings } from '../src/main/paths'
 import { checkBundle, pdfWorker } from '../src/main/plugin-files.mjs'
@@ -32,9 +32,12 @@ function fixture() {
   // PDF worker 是构建生成物，测试只检查存在性。
   mkdirSync(join(study, 'build'), { recursive: true })
   writeFileSync(join(study, pdfWorker), '// test worker')
-  const cli = join(root, 'dsh.cmd')
+  const bin = join(root, 'local data', 'pnpm', 'bin')
+  mkdirSync(bin, { recursive: true })
+  const cli = join(bin, 'dsh.cmd')
+  writeFileSync(join(bin, 'dsh'), '#!/bin/sh\nexit 1\n')
   writeFileSync(cli, [
-    '@echo off', 'set "spec=%~5"', 'set "dir=%spec:~5%"',
+    '@echo off', 'if "%~1"=="--version" exit /b 0', 'set "spec=%~5"', 'set "dir=%spec:~5%"',
     'for %%I in ("%dir%") do set "id=%%~nxI"',
     'mklink /J "node_modules\\%id%" "%dir%"', 'exit /b %errorlevel%', '',
   ].join('\r\n'))
@@ -49,7 +52,7 @@ function fixture() {
   })
   const dsh = new DshManager(settings, paths)
   const setup = new SetupController({ dsh, getPaths: () => paths, logApp: () => {} })
-  return { dsh, setup, source, study, profile, modules, paths }
+  return { dsh, setup, source, study, profile, modules, paths, cli, bin, root }
 }
 
 describe('packaged plugin checks', () => {
@@ -59,6 +62,7 @@ describe('packaged plugin checks', () => {
     rmSync(join(study, file))
     expect(() => checkBundle(source)).toThrow(file.split('/').pop())
     const report = setupDiagnostic(dsh.status())
+    expect(report).toContain('DSH 命令已找到（.cmd）')
     expect(report).toContain(file.split('/').pop())
     expect(report).not.toContain('lesson-p0-')
     if (file === pdfWorker) {
@@ -90,8 +94,78 @@ describe('packaged plugin checks', () => {
     expect(plugins.find(p => p.key === 'study-notes')?.temporaryLink).toBe(true)
   })
 
-  it.runIf(process.platform === 'win32')('recovers 3/4 once, surviving portable extraction cleanup', async () => {
-    const { source, study, setup, modules, dsh, paths } = fixture()
+  it('ignores POSIX launchers, unrelated extensions and directories', () => {
+    const { bin, cli } = fixture()
+    const bare = join(bin, 'dsh')
+    expect(windowsDshEntry(bare)).toBe(cli)
+    renameSync(cli, bare + '.txt')
+    mkdirSync(cli)
+    expect(windowsDshEntry(bare)).toBeNull()
+    expect(windowsDshEntry(bare + '.txt')).toBeNull()
+    writeFileSync(bare + '.ps1', 'exit 0')
+    expect(windowsDshEntry(bare)).toBe(bare + '.ps1')
+  })
+
+  it.runIf(process.platform === 'win32')('resolves saved bare paths and respects explicit Windows entries', () => {
+    const { dsh, bin, cli } = fixture()
+    const ps1 = join(bin, 'dsh.ps1')
+    writeFileSync(ps1, 'exit 0')
+    vi.stubEnv('DSH_CLI', ps1)
+    dsh.settings.dshCli = `"${join(bin, 'dsh')}"`
+    expect(dsh.cli()).toBe(cli)
+    dsh.settings.dshCli = ''
+    dsh.refreshDetection()
+    expect(dsh.cli()).toBe(ps1)
+  })
+
+  it.runIf(process.platform === 'win32')('finds custom PNPM_HOME/bin and falls back to PATH', () => {
+    const { dsh, bin, root, cli } = fixture()
+    dsh.settings.dshCli = ''
+    vi.stubEnv('DSH_CLI', '')
+    vi.stubEnv('LOCALAPPDATA', root)
+    vi.stubEnv('APPDATA', root)
+    vi.stubEnv('PNPM_HOME', join(root, 'local data', 'pnpm'))
+    vi.stubEnv('PATH', join(process.env.SystemRoot!, 'System32'))
+    expect(dsh.cli()).toBe(cli)
+    vi.stubEnv('PNPM_HOME', '')
+    vi.stubEnv('PATH', bin + ';' + process.env.PATH)
+    dsh.refreshDetection()
+    expect(dsh.cli()).toBe(cli)
+  })
+
+  it.runIf(process.platform === 'win32')('reports ENOENT and re-detects the command on manual retry', async () => {
+    const { setup, dsh, bin, cli } = fixture()
+    const exe = join(bin, 'dsh.exe')
+    writeFileSync(exe, 'placeholder')
+    dsh.settings.dshCli = exe
+    expect(dsh.cli()).toBe(exe)
+    rmSync(exe)
+    const failure = await setup.run(true)
+    expect(failure.message).toContain('找不到命令或工作目录')
+    expect(failure.logs.join('\n')).toContain('ENOENT')
+    vi.stubEnv('DSH_CLI', cli)
+    const retry = await setup.run(false)
+    expect(retry.ok, retry.logs.join('\n')).toBe(true)
+    expect(dsh.cli()).toBe(cli)
+  }, 15000)
+
+  it.runIf(process.platform === 'win32')('stops before installation when the command cannot run', async () => {
+    const { setup, cli, profile } = fixture()
+    writeFileSync(cli, '@echo off\r\nexit /b 23\r\n')
+    const result = await setup.run(false)
+    expect(result.ok).toBe(false)
+    expect(result.message).toContain('检查 DSH 命令失败（退出码 23）')
+    expect(result.logs.join('\n')).not.toContain(' add link:')
+    expect(readFileSync(join(profile, 'cordis.patch.yml'), 'utf8')).toBe('# keep\n[]\n')
+  })
+
+  it.runIf(process.platform === 'win32')('auto-detects pnpm/bin/dsh.cmd and recovers 3/4 once across cleanup', async () => {
+    const { source, study, setup, modules, dsh, paths, root, cli } = fixture()
+    dsh.settings.dshCli = ''
+    vi.stubEnv('DSH_CLI', '')
+    vi.stubEnv('PNPM_HOME', '')
+    vi.stubEnv('LOCALAPPDATA', join(root, 'local data'))
+    expect(dsh.cli()).toBe(cli)
     const core = join(study, 'shared', 'study-core.mjs')
     renameSync(core, core + '.bak')
     expect((await setup.run(true)).ok).toBe(false)

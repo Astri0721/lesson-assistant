@@ -12,7 +12,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
-import { dirname, join, relative, isAbsolute } from 'node:path'
+import { dirname, extname, join, relative, isAbsolute } from 'node:path'
 import type { DshPluginState as PluginState, DshEnvStatus } from '../shared/api-types'
 import { hasFile, missingPluginFiles } from './plugin-files.mjs'
 import { isMap, isScalar, isSeq, parseDocument } from 'yaml'
@@ -66,25 +66,46 @@ export function profileDirOf(settings: AppSettings): string {
   return join(homedir(), '.dsh', 'profiles', settings.dshProfile || 'web')
 }
 
+const windowsCliExtensions = ['.cmd', '.exe', '.ps1', '.bat']
+export const missingDshCliMessage = '没找到 dsh 命令。请确认已安装 DSH，或在设置的「dsh 命令」中填写 dsh.cmd 的完整路径。'
+
+// pnpm 同时提供 POSIX 脚本 dsh 和 Windows 入口，where.exe 可能先列出前者。
+export function windowsDshEntry(candidate: string): string | null {
+  const file = candidate.trim().replace(/^"(.+)"$/, '$1')
+  if (!isAbsolute(file)) return null
+  const ext = extname(file).toLowerCase()
+  if (ext) return windowsCliExtensions.includes(ext) && hasFile(file) ? file : null
+  return windowsCliExtensions.map(suffix => file + suffix).find(hasFile) ?? null
+}
+
 export function resolveDshCli(settings: AppSettings): string | null {
-  const candidates: string[] = []
-  if (settings.dshCli) candidates.push(settings.dshCli)
-  if (process.env.DSH_CLI) candidates.push(process.env.DSH_CLI)
-  const home = homedir()
-  for (const name of ['dsh.ps1', 'dsh.cmd', 'dsh.exe']) {
-    candidates.push(join(home, 'AppData', 'Local', 'pnpm', name))
-    candidates.push(join(home, 'AppData', 'Roaming', 'npm', name))
+  const windows = process.platform === 'win32'
+  for (const path of [settings.dshCli, process.env.DSH_CLI]) {
+    if (!path) continue
+    const cli = windows ? windowsDshEntry(path) : hasFile(path) ? path : null
+    if (cli) return cli
   }
+  if (!windows) return null
+
+  const local = process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local')
+  const roaming = process.env.APPDATA || join(homedir(), 'AppData', 'Roaming')
+  const pnpmHome = process.env.PNPM_HOME || join(local, 'pnpm')
+  const dirs = [pnpmHome, join(pnpmHome, 'bin'), join(local, 'pnpm', 'bin'), join(local, 'pnpm'), join(roaming, 'npm')]
+  for (const dir of new Set(dirs)) {
+    const cli = windowsDshEntry(join(dir, 'dsh'))
+    if (cli) return cli
+  }
+
   try {
     const out = execFileSync('where.exe', ['dsh'], { encoding: 'utf8', timeout: 4000, windowsHide: true })
     for (const line of out.split(/\r?\n/)) {
-      const t = line.trim()
-      if (t) candidates.push(t)
+      const cli = windowsDshEntry(line)
+      if (cli) return cli
     }
   } catch {
     /* where 找不到 */
   }
-  return candidates.find((c) => c && existsSync(c)) ?? null
+  return null
 }
 
 export function patchHasInsert(text: string, id: string): boolean {
@@ -156,14 +177,16 @@ function killTree(pid: number | undefined): void {
   }
 }
 
+type ProcessResult = { ok: boolean; code: number | null; output: string; reason?: string }
+
 function runProcess(
   cmd: string,
   args: string[],
   cwd: string,
   timeoutMs = 240000,
   verbatim = false,
-): Promise<{ ok: boolean; code: number | null; output: string }> {
-  return new Promise((resolve) => {
+): Promise<ProcessResult> {
+  return new Promise<ProcessResult>((resolve) => {
     // stdin 必须关闭：dsh plugin 会经由 pnpm 等待输入，stdin 管道不结束会一直卡住。
     const child = spawn(cmd, args, {
       cwd,
@@ -174,7 +197,7 @@ function runProcess(
     })
     let output = ''
     let settled = false
-    const finish = (result: { ok: boolean; code: number | null; output: string }): void => {
+    const finish = (result: ProcessResult): void => {
       if (settled) return
       settled = true
       clearTimeout(timer)
@@ -188,18 +211,18 @@ function runProcess(
     child.stderr.on('data', append)
     const timer = setTimeout(() => {
       killTree(child.pid)
-      finish({ ok: false, code: null, output: output + '\n（命令超时）' })
+      finish({ ok: false, code: null, reason: 'ETIMEDOUT', output: output + '\n（命令超时）' })
     }, timeoutMs)
-    child.on('error', (err) => {
-      finish({ ok: false, code: null, output: output + '\n' + err.message })
+    child.on('error', (err: NodeJS.ErrnoException) => {
+      finish({ ok: false, code: null, reason: err.code, output: output + '\n' + err.message })
     })
     child.on('close', (code) => {
       finish({ ok: code === 0, code, output })
     })
-  })
+  }).catch((err: NodeJS.ErrnoException) => ({ ok: false, code: null, reason: err.code, output: err.message }))
 }
 
-function runDsh(cli: string, args: string[], cwd: string, timeoutMs = 240000): Promise<{ ok: boolean; code: number | null; output: string }> {
+function runDsh(cli: string, args: string[], cwd: string, timeoutMs = 240000): Promise<ProcessResult> {
   if (cli.toLowerCase().endsWith('.ps1')) {
     return runProcess('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', cli, ...args], cwd, timeoutMs)
   }
@@ -210,6 +233,21 @@ function runDsh(cli: string, args: string[], cwd: string, timeoutMs = 240000): P
     return runProcess('cmd.exe', ['/d', '/s', '/c', '"' + line + '"'], cwd, timeoutMs, true)
   }
   return runProcess(cli, args, cwd, timeoutMs)
+}
+
+function commandFailure(action: string, result: ProcessResult): string {
+  if (result.reason === 'ETIMEDOUT') return action + '超时，请检查 DSH 是否能正常运行。'
+  if (result.code !== null) return `${action}失败（退出码 ${result.code}），请查看详情。`
+  const reason = result.reason === 'ENOENT' ? '找不到命令或工作目录'
+    : ['EPERM', 'EACCES'].includes(result.reason ?? '') ? '没有执行权限' : '进程无法启动或已中断'
+  return `${action}失败，${reason}。请检查设置中的 dsh 命令和配置目录。`
+}
+
+async function checkCli(cli: string, cwd: string, logs: string[]) {
+  const result = await runDsh(cli, ['--version'], cwd, 15000)
+  logs.push(`检查 DSH 命令 ${cli} --version\n${result.output.trim().slice(-1000)}`)
+  if (result.ok) return null
+  return { ok: false, message: commandFailure('检查 DSH 命令', result), logs }
 }
 
 function readJson(file: string): Record<string, any> | null {
@@ -461,7 +499,7 @@ export class DshManager {
   ): Promise<{ ok: boolean; message: string; logs: string[] }> {
     const cli = this.cli()
     if (!cli) {
-      return { ok: false, message: '没找到 dsh 命令。请确认 DSH 已安装，或稍后在设置里手动填写 dsh 路径。', logs: [] }
+      return { ok: false, message: missingDshCliMessage, logs: [] }
     }
     const profileDir = this.profileDir()
     if (!existsSync(profileDir)) {
@@ -496,6 +534,11 @@ export class DshManager {
         failures.push(`${plugin.id} 比内置版本新，请在设置中确认是否重装内置版本。`)
         continue
       }
+      if (!changed) {
+        report('正在验证 DSH 命令…')
+        const failure = await checkCli(cli, profileDir, logs)
+        if (failure) return failure
+      }
       if (plugin.installed) {
         const saved = this.backupInstalledPlugin(plugin.key)
         if (!saved.ok) return { ok: false, message: '更新前备份失败，已取消更新：' + saved.message, logs }
@@ -508,7 +551,7 @@ export class DshManager {
       const result = await runDsh(cli, ['plugin', '--profile', profile, 'add', prepared.spec], profileDir)
       logs.push((result.output || '').trim().slice(-2000))
       if (!result.ok) {
-        return { ok: false, message: `安装 ${plugin.id} 失败（退出码 ${result.code ?? '?'}）`, logs }
+        return { ok: false, message: commandFailure('安装 ' + plugin.id, result), logs }
       }
       changed = true
     }
@@ -544,7 +587,7 @@ export class DshManager {
 
   async installOne(key: PluginKey): Promise<{ ok: boolean; message: string; logs: string[] }> {
     const cli = this.cli()
-    if (!cli) return { ok: false, message: '没找到 dsh 命令，请先在设置里确认 DSH 路径。', logs: [] }
+    if (!cli) return { ok: false, message: missingDshCliMessage, logs: [] }
     const profileDir = this.profileDir()
     const profile = this.settings.dshProfile || 'web'
     const logs: string[] = []
@@ -554,6 +597,8 @@ export class DshManager {
     if (current?.missingFiles.length && !PACKAGES[key].spec) {
       return { ok: false, message: this.incompleteMessage(key, current.missingFiles), logs }
     }
+    const failure = await checkCli(cli, profileDir, logs)
+    if (failure) return failure
     if (current?.installed) {
       const saved = this.backupInstalledPlugin(key)
       if (!saved.ok) return { ok: false, message: '更新前备份失败，已取消安装：' + saved.message, logs }
@@ -564,7 +609,7 @@ export class DshManager {
     logs.push(`安装 ${PACKAGES[key].name}：dsh plugin --profile ${profile} add ${prepared.spec}`)
     const result = await runDsh(cli, ['plugin', '--profile', profile, 'add', prepared.spec], profileDir)
     logs.push((result.output || '').trim().slice(-2000))
-    if (!result.ok) return { ok: false, message: `安装 ${PACKAGES[key].name} 失败（退出码 ${result.code ?? '?'}）`, logs }
+    if (!result.ok) return { ok: false, message: commandFailure('安装 ' + PACKAGES[key].name, result), logs }
     const installed = this.status().plugins.find((p) => p.key === key)
     if (!installed?.installed || installed.installedMissing.length || installed.temporaryLink) {
       return { ok: false, message: `${PACKAGES[key].label} 链接未生效，请重新检查。`, logs }
@@ -584,7 +629,7 @@ export class DshManager {
 
   async rollbackPlugin(key: PluginKey): Promise<{ ok: boolean; message: string; logs: string[] }> {
     const cli = this.cli()
-    if (!cli) return { ok: false, message: '没找到 dsh 命令，请先在设置里确认 DSH 路径。', logs: [] }
+    if (!cli) return { ok: false, message: missingDshCliMessage, logs: [] }
     const profileDir = this.profileDir()
     if (!existsSync(profileDir)) return { ok: false, message: '找不到 DSH 配置目录：' + profileDir, logs: [] }
     const profile = this.settings.dshProfile || 'web'
@@ -598,6 +643,8 @@ export class DshManager {
     if (!existsSync(join(target.packageDir, 'package.json'))) {
       return { ok: false, message: '回滚备份不完整（找不到 package.json）', logs }
     }
+    const failure = await checkCli(cli, profileDir, logs)
+    if (failure) return failure
     if (current?.installed) {
       const saved = this.backupInstalledPlugin(key)
       if (!saved.ok) return { ok: false, message: '回滚前备份当前版本失败：' + saved.message, logs }
@@ -619,7 +666,7 @@ export class DshManager {
     logs.push(`回滚 ${PACKAGES[key].name} 到 ${target.version || '未知版本'}：dsh plugin --profile ${profile} add ${spec}`)
     const result = await runDsh(cli, ['plugin', '--profile', profile, 'add', spec], profileDir)
     logs.push((result.output || '').trim().slice(-2000))
-    if (!result.ok) return { ok: false, message: `回滚 ${PACKAGES[key].name} 失败（退出码 ${result.code ?? '?'}）`, logs }
+    if (!result.ok) return { ok: false, message: commandFailure('回滚 ' + PACKAGES[key].name, result), logs }
     if (key === 'coursemap') {
       const patchResults = applyCoursemapPatches(profileDir)
       logs.push(patchSummary(patchResults))

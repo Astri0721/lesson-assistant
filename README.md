@@ -127,10 +127,11 @@ pnpm install
 
 ## 首次启动会自动做什么
 
-1. 在已保存的设置、`DSH_CLI` 环境变量、pnpm/npm 全局 bin 和 `where dsh` 中寻找 `dsh` 命令；在常见安装位置和运行中的进程里寻找 `DSH Desktop.exe`。
+1. 依次从已保存的「dsh 命令」、`DSH_CLI`、pnpm/npm 全局目录（含 `PNPM_HOME\bin`）和 `where.exe dsh` 寻找命令。Windows 遇到无扩展名的 `dsh` 时会查找同目录的 `dsh.cmd` 等 Windows 入口。桌面程序 `DSH Desktop.exe` 单独检测。
 2. 读取 DSH profile（默认 `~/.dsh/profiles/web`，若设置了 `DSH_PROFILE_DIR` 则优先使用它）。
 3. 如果还找不到 `dsh` 命令或 profile 目录，不会强行安装；概览页会显示「首次配置 / 环境体检」向导。App 每 20 秒自动重新检测，等 DSH 就绪后自动继续安装配置。
 4. 检查四个插件：`dsh-video-coursemap`、`dsh-memory-evolve`、`dsh-course-notes`、`dsh-study-notes`：
+   - 需要安装、重装或回滚时先运行 `dsh --version`。如果启动失败、返回非零退出码或超过 15 秒，本次操作会在备份和复制插件前停止。
    - 缺失时自动用 `dsh plugin --profile <profile> add ...` 安装（优先使用随包内置副本，不依赖网络）：
      - 安装版和便携版会把新安装、更新或修复的插件复制到 `<userData>/plugins/` 下的独立目录，校验通过后再用 `link:` 安装。便携版退出后，DSH 仍能访问副本。
      - 已装插件会检查版本和关键文件。同版本缺件或链接仍指向便携版临时解压目录时，会尝试修复。不会自动降级较新的正式版本。
@@ -145,6 +146,12 @@ pnpm install
 5. 改写 `cordis.patch.yml` 前会先备份为 `cordis.patch.yml.bak-<时间>`，写入时保留原有注释、其他配置项和行内注释。
 6. 安装/更新插件后需要**重启 DSH** 生效（host 插件模块有缓存）。设置页和向导都提供「打开 DSH 界面」「重启 DSH」按钮；如果按钮不可用（例如 DSH 由命令行 `dsh web` 启动），手动重启 DSH 即可。
 7. 在设置里保存工作区或 DSH 路径后会自动重新同步 `cordis.patch.yml`，不需要重新安装插件。
+
+### Windows 提示找不到 dsh 或检查命令失败
+
+如果旧版停在 3/4，详情里出现 `spawn ...\pnpm\bin\dsh ENOENT`，请先使用新版重试。若仍失败，在 PowerShell 运行 `where.exe dsh.cmd`，再运行 `dsh.cmd --version` 检查能否显示版本号。
+
+命令可用时，把 `where.exe` 输出的完整文件路径填到设置里的「dsh 命令」，保存后重试。「DSH 程序」留给桌面应用。若查不到路径，先确认已安装 DSH 命令行工具并检查 PATH。若版本检查报错，先处理终端里的具体错误。分享排障信息时请用「复制诊断」，原始详情可能包含个人路径。
 
 自动配置是幂等的：已是最新时不会改动 `cordis.patch.yml`。
 
