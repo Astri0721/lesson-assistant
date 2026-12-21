@@ -507,6 +507,7 @@ export class DshManager {
       report('正在应用 coursemap 兼容补丁…')
       const patchResults = applyCoursemapPatches(profileDir)
       logs.push('coursemap 补丁：\n' + patchSummary(patchResults))
+      if (patchResults.some((result) => result.applied)) changed = true
       const failed = patchResults.filter((r) => !r.ok)
       if (failed.length > 0) {
         return { ok: false, message: `coursemap 补丁失败：${failed[0]?.error ?? ''}`, logs }

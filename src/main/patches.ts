@@ -119,52 +119,6 @@ function sha(text: string): string {
   return createHash('sha256').update(text).digest('hex').slice(0, 12)
 }
 
-function patchCoursemap(file: string): PatchResult {
-  const name = 'coursemap 提示词'
-  if (!existsSync(file)) return { name, ok: false, target: file, error: '找不到已安装的 dsh-video-coursemap' }
-  const text = readFileSync(file, 'utf8')
-  if (text.includes('本章节重点公式') && text.includes('==🟡️')) return { name, ok: true, skipped: true, target: file, message: '已是新版提示词' }
-  const idx = text.indexOf(OLD_PROMPT)
-  if (idx === -1) return { name, ok: false, target: file, error: 'generate() 提示词锚点未找到（coursemap 版本可能变了）' }
-  writeFileSync(file, text.replace(OLD_PROMPT, () => NEW_PROMPT), 'utf8')
-  if (!readFileSync(file, 'utf8').includes('本章节重点公式')) return { name, ok: false, target: file, error: '写入后校验失败' }
-  return { name, ok: true, applied: true, target: file, message: '已应用（需重启 DSH 生效）' }
-}
-
-function patchCoursemapHighlight(file: string): PatchResult {
-  const name = 'coursemap 高亮归一化 v2'
-  if (!existsSync(file)) return { name, ok: false, target: file, error: '找不到已安装的 dsh-video-coursemap' }
-  const text = readFileSync(file, 'utf8')
-  if (text.includes('TRAIL_PUNCT_HL')) return { name, ok: true, skipped: true, target: file, message: '高亮归一化已是 v2' }
-  const anchor = "  return await callLlm(ctx, config, { system, messages: [userMsg(user)], maxTokens: config.maxTokens })\n}\n"
-  const callAnchor = 'const md = await generate(ctx, config, { title: clean, subject, keywords, content })'
-  if (!text.includes(anchor)) return { name, ok: false, target: file, error: 'generate() 结尾锚点未找到' }
-  if (!text.includes(callAnchor)) return { name, ok: false, target: file, error: 'processTitle 的 generate 调用锚点未找到' }
-  const helper = '\n' + V2_HIGHLIGHT + '\n\n'
-  const next = text
-    .replace(anchor, () => anchor.replace('\n}\n', helper + '\n}\n'))
-    .replace(callAnchor, () => callAnchor.replace('const md =', 'let md =') + '\n      md = normalizeHighlights(md)')
-  writeFileSync(file, next, 'utf8')
-  const verify = readFileSync(file, 'utf8')
-  if (!verify.includes('normalizeHighlights') || !verify.includes('md = normalizeHighlights(md)')) {
-    return { name, ok: false, target: file, error: '写入后校验失败' }
-  }
-  return { name, ok: true, applied: true, target: file, message: '已应用（需重启 DSH 生效）' }
-}
-
-function patchCoursemapPromptExample(file: string): PatchResult {
-  const name = 'coursemap 提示词高亮示例'
-  if (!existsSync(file)) return { name, ok: false, target: file, error: '找不到已安装的 dsh-video-coursemap' }
-  const text = readFileSync(file, 'utf8')
-  if (text.includes('一个都不能少')) return { name, ok: true, skipped: true, target: file, message: '提示词示例已强化' }
-  const v1Line = '（保持 8~20 条、2~3 层；其中的「重点概念」——某事物的常用性质、优缺点、解题方法/口诀/易错点，**不包括定义和原理**——用 ==🟡️概念或关键句== 高亮；== 必须成对、只包住被强调的词句，不跨行、不包整条要点）'
-  if (!text.includes(v1Line)) return { name, ok: false, target: file, error: '提示词高亮说明锚点未找到' }
-  const v2Line = '（保持 8~20 条、2~3 层；其中的「重点概念」——某事物的常用性质、优缺点、解题方法/口诀/易错点，**不包括定义和原理**——用 ==🟡️概念或关键句== 高亮；左 == 与右 == 一个都不能少、必须成对出现，只包住被强调的词句，不跨行、不包整条要点。示例：- 抓大头法：==🟡️看幂次，上大无穷下大零，相同则为系数比==）'
-  writeFileSync(file, text.replace(v1Line, () => v2Line), 'utf8')
-  if (!readFileSync(file, 'utf8').includes('一个都不能少')) return { name, ok: false, target: file, error: '写入后校验失败' }
-  return { name, ok: true, applied: true, target: file, message: '已强化（需重启 DSH 生效）' }
-}
-
 const WORD_BODY = [
   '  function convertToDocx(mdPath, docxPath) {',
   '    // lesson-assistant: Word 由桌面端/桥接插件用纯 JS 生成，coursemap 不再依赖 Python。',
@@ -172,36 +126,76 @@ const WORD_BODY = [
   '  }',
 ].join('\n')
 
-function patchCoursemapWord(file: string): PatchResult {
-  const name = 'coursemap 脱离 Python'
-  if (!existsSync(file)) return { name, ok: false, target: file, error: '找不到已安装的 dsh-video-coursemap' }
-  const text = readFileSync(file, 'utf8')
-  if (text.includes('lesson-assistant: Word 由桌面端')) return { name, ok: true, skipped: true, target: file, message: '已脱离 Python' }
-  const start = text.indexOf('  function convertToDocx(mdPath, docxPath) {')
-  if (start === -1) return { name, ok: false, target: file, error: 'convertToDocx 锚点未找到' }
-  let depth = 0
-  let end = -1
-  for (let i = text.indexOf('{', start); i < text.length; i += 1) {
-    const ch = text[i]
-    if (ch === '{') depth += 1
-    else if (ch === '}') {
-      depth -= 1
-      if (depth === 0) {
-        end = i + 1
-        break
-      }
-    }
-  }
-  if (end === -1) return { name, ok: false, target: file, error: 'convertToDocx 结束括号未找到' }
-  const next = text.slice(0, start) + WORD_BODY + text.slice(end)
-  writeFileSync(file, next, 'utf8')
-  if (!readFileSync(file, 'utf8').includes('lesson-assistant: Word 由桌面端')) return { name, ok: false, target: file, error: '写入后校验失败' }
-  return { name, ok: true, applied: true, target: file, message: '已应用（需重启 DSH 生效）' }
-}
-
 export function applyCoursemapPatches(profileDir: string): PatchResult[] {
-  const file = join(profileDir, 'node_modules', 'dsh-video-coursemap', 'lib', 'index.js')
-  return [patchCoursemap(file), patchCoursemapHighlight(file), patchCoursemapPromptExample(file), patchCoursemapWord(file)]
+  const target = join(profileDir, 'node_modules', 'dsh-video-coursemap', 'lib', 'index.js')
+  const names = ['coursemap 提示词', 'coursemap 高亮归一化 v2', 'coursemap 提示词高亮示例', 'coursemap 脱离 Python']
+  const failure = (error: string): PatchResult[] => names.map((name) => ({ name, target, ok: false, error }))
+  if (!existsSync(target)) return failure('找不到已安装的 dsh-video-coursemap')
+
+  // Windows 安装包可能是 CRLF，旧版 Word 补丁还可能在同一文件混入 LF。
+  const original = readFileSync(target, 'utf8')
+  const eol = original.includes('\r\n') ? '\r\n' : '\n'
+  const source = original.replace(/\r\n/g, '\n')
+  let text = source
+  const results: PatchResult[] = []
+  function record(index: number, before: string, skippedMessage: string): void {
+    const name = names[index]!
+    results.push(text === before
+      ? { name, target, ok: true, skipped: true, message: skippedMessage }
+      : { name, target, ok: true, applied: true, message: '已应用（需重启 DSH 生效）' })
+  }
+
+  if (text.includes(OLD_PROMPT)) {
+    text = text.replace(OLD_PROMPT, () => NEW_PROMPT)
+  } else if (!text.includes('本章节重点公式') || !text.includes('==🟡️')) {
+    return failure('未识别 generate() 提示词，已保留原文件。请检查 coursemap 版本。')
+  }
+  record(0, source, '已是新版提示词')
+
+  const beforeHighlight = text
+  const returnLine = '  return await callLlm(ctx, config, { system, messages: [userMsg(user)], maxTokens: config.maxTokens })'
+  const call = 'md = await generate(ctx, config, { title: clean, subject, keywords, content })'
+  const normalizedCall = 'let ' + call + '\n      md = normalizeHighlights(md)'
+  // 旧版把辅助函数插到了 generate 的 return 和右括号之间，processTitle 无法访问。
+  const nested = returnLine + '\n' + V2_HIGHLIGHT + '\n\n\n}'
+  const corrected = returnLine + '\n}\n\n' + V2_HIGHLIGHT
+  if (text.includes(nested)) {
+    text = text.replace(nested, () => corrected)
+  } else if (!text.includes('TRAIL_PUNCT_HL')) {
+    if (!text.includes(returnLine + '\n}')) return failure('未识别 generate() 结尾，已保留原文件')
+    text = text.replace(returnLine + '\n}', () => corrected)
+  }
+  if (!text.includes(normalizedCall)) {
+    if (!text.includes('const ' + call)) return failure('未识别 processTitle 的 generate 调用，已保留原文件')
+    text = text.replace('const ' + call, () => normalizedCall)
+  }
+  record(1, beforeHighlight, '高亮归一化已是 v2')
+
+  const beforeExample = text
+  const v1Line = '（保持 8~20 条、2~3 层；其中的「重点概念」——某事物的常用性质、优缺点、解题方法/口诀/易错点，**不包括定义和原理**——用 ==🟡️概念或关键句== 高亮；== 必须成对、只包住被强调的词句，不跨行、不包整条要点）'
+  const v2Line = '（保持 8~20 条、2~3 层；其中的「重点概念」——某事物的常用性质、优缺点、解题方法/口诀/易错点，**不包括定义和原理**——用 ==🟡️概念或关键句== 高亮；左 == 与右 == 一个都不能少、必须成对出现，只包住被强调的词句，不跨行、不包整条要点。示例：- 抓大头法：==🟡️看幂次，上大无穷下大零，相同则为系数比==）'
+  if (!text.includes('一个都不能少')) {
+    if (!text.includes(v1Line)) return failure('未识别提示词高亮说明，已保留原文件')
+    text = text.replace(v1Line, () => v2Line)
+  }
+  record(2, beforeExample, '提示词示例已强化')
+
+  const beforeWord = text
+  if (!text.includes('lesson-assistant: Word 由桌面端')) {
+    const start = text.indexOf('  function convertToDocx(mdPath, docxPath) {')
+    const end = text.indexOf('\n  }\n', start)
+    if (start < 0 || end < 0) return failure('未识别 convertToDocx，已保留原文件')
+    text = text.slice(0, start) + WORD_BODY + text.slice(end + '\n  }'.length)
+  }
+  record(3, beforeWord, '已脱离 Python')
+
+  // 全部匹配后才写入，避免下次启动时只剩部分补丁。
+  if (text !== source) {
+    const next = text.replace(/\n/g, eol)
+    writeFileSync(target, next, 'utf8')
+    if (readFileSync(target, 'utf8') !== next) return failure('coursemap 补丁写入后校验失败')
+  }
+  return results
 }
 
 export function patchSummary(results: PatchResult[]): string {
