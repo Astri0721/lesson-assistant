@@ -132,11 +132,9 @@ pnpm install
 3. 如果还找不到 `dsh` 命令或 profile 目录，不会强行安装；概览页会显示「首次配置 / 环境体检」向导。App 每 20 秒自动重新检测，等 DSH 就绪后自动继续安装配置。
 4. 检查四个插件：`dsh-video-coursemap`、`dsh-memory-evolve`、`dsh-course-notes`、`dsh-study-notes`：
    - 缺失时自动用 `dsh plugin --profile <profile> add ...` 安装（优先使用随包内置副本，不依赖网络）：
-     - coursemap：内置副本 → 复制到 `<userData>/plugins/dsh-video-coursemap` 后 `link:` 安装
-     - memory-evolve：`link:<安装包内 dsh-plugins/dsh-memory-evolve>`
-     - course-notes：本地 `link:<安装包内的插件目录>`；如果 profile 里版本旧，会自动重装更新
-     - study-notes：本地 `link:<安装包内的复习资料插件目录>`；版本变化时同样会自动重装更新
-     - 只有内置副本缺失时才回退到 GitHub Release / `github:csyangwen/dsh-memory-evolve`
+     - 安装版和便携版会把新安装、更新或修复的插件复制到 `<userData>/plugins/` 下的独立目录，校验通过后再用 `link:` 安装。便携版退出后，DSH 仍能访问副本。
+     - 已装插件会检查版本和关键文件。同版本缺件或链接仍指向便携版临时解压目录时，会尝试修复。不会自动降级较新的正式版本。
+     - 单独缺少 coursemap 或 memory-evolve 时保留 GitHub 回退。整套内置目录缺失时停止自动安装，保留当前配置。
    - 安装子进程关闭 stdin 并带超时/进程树清理，避免 pnpm 卡住；每一步安装进度都会写入日志并显示在向导里
    - coursemap 已安装时重放运行时补丁（提示词、高亮归一化、Word 转 JS）
    - 在 profile 的 `cordis.patch.yml` 顶层写入：
@@ -219,7 +217,7 @@ Word 完全由纯 JS（docx 库）生成，支持标题、列表、引用、代�
 | --- | --- |
 | 设置里提示找不到 DSH | 在设置里填 DSH 命令行/可执行文件路径，或确认 `dsh` 在 PATH 中；检查 profile 目录（默认 `~/.dsh/profiles/web`） |
 | 插件装完后不生效 | 重启 DSH（host 插件模块有缓存）；确认四个插件状态都是「已安装」且「配置已写入」 |
-| 自动安装失败 | 先确认安装包内 `resources/dsh-plugins/` 的插件副本完整；回退联网时失败多为 GitHub 网络问题。可手动执行：`dsh plugin --profile web add <包地址>`，或稍后在设置页重试；安装日志会显示在设置页下方 |
+| 安装停在 3/4 | 展开「查看详情」核对插件名和实际资源目录。「复制诊断」会排除本机路径和原始日志。若提示内置文件不完整，请换完整的便携包或安装包。仓库中的 `pnpm build:plugin` 不会更新已打包的 EXE。内置资源正常时可重新修复，再重启 DSH。 |
 | 新会话没出现 | 看 memory-evolve 的「会话编排」是否开启（App 会自动写 `sessionEnabled: true`，改完要重启 DSH）；看交付日志 |
 | 桥接没有心跳（engine.json 过期） | 桥接插件未加载或 DSH 没重启；确认 `dsh-course-notes` 安装状态，必要时重装并在设置页查看 profile 路径 |
 | 改了笔记 Word 没变 | 面板编辑会直接重建 Word；若 Word 被占用会失败，关掉 Word 后重试 |

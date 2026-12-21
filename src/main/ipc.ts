@@ -117,8 +117,8 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
     return { ok: true, status: dsh.status() }
   })
   ipcMain.handle(IpcChannels.dshInstallAll, async () => setup.run(false))
-  ipcMain.handle(IpcChannels.dshInstallOne, (_event, key: unknown) => dsh.installOne(parsePluginKey(key) as PluginKey))
-  ipcMain.handle(IpcChannels.dshRollback, (_event, key: unknown) => dsh.rollbackPlugin(parsePluginKey(key) as PluginKey))
+  ipcMain.handle(IpcChannels.dshInstallOne, (_event, key: unknown) => setup.run(false, parsePluginKey(key) as PluginKey))
+  ipcMain.handle(IpcChannels.dshRollback, (_event, key: unknown) => setup.run(false, parsePluginKey(key) as PluginKey, true))
   ipcMain.handle(IpcChannels.dshApplyConfig, () => deps.syncProfileConfig() ?? { ok: false, message: '找不到 DSH 配置目录' })
   ipcMain.handle(IpcChannels.dshOpenGui, async () => {
     try {
