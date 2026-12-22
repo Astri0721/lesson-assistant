@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import { dirname } from 'node:path'
 import type { ConfigSyncResult, SetupState } from '../shared/api-types'
-import type { DshManager } from './dsh'
+import { missingDshCliMessage, type DshManager, type PluginKey } from './dsh'
 import type { AppPaths } from './paths'
 
 export interface SetupControllerOptions {
@@ -23,8 +23,8 @@ export class SetupController {
     return this.state
   }
 
-  async run(auto: boolean): Promise<{ ok: boolean; message: string; logs: string[] }> {
-    if (this.setupPromise) return this.setupPromise
+  async run(auto: boolean, key?: PluginKey, rollback = false): Promise<{ ok: boolean; message: string; logs: string[] }> {
+    if (this.setupPromise) return { ok: false, message: '正在处理插件，请稍候。', logs: [] }
     this.state = {
       phase: 'running',
       message: auto ? '正在自动检查和安装 DSH 插件…' : '正在检查和安装 DSH 插件…',
@@ -35,19 +35,24 @@ export class SetupController {
     this.options.logApp(`环境检查开始（${auto ? '自动' : '手动'}）`)
     this.setupPromise = (async () => {
       try {
+        if (!auto) this.options.dsh.refreshDetection()
         const status = this.options.dsh.status()
+        this.missingPrereq = !status.cli || !status.profileExists
         if (!status.cli || !status.profileExists) {
           const message = !status.cli
-            ? '没找到 dsh 命令。请先安装 DSH，或稍后在设置里填写 dsh 路径。'
+            ? missingDshCliMessage
             : '找不到 DSH 配置目录：' + status.profileDir + '（请先启动一次 DSH Web / Desktop）'
           this.state = { phase: 'failed', message, logs: [], at: Date.now(), auto }
           this.options.logApp('环境检查：' + message)
           return { ok: false, message, logs: [] }
         }
-        const result = await this.options.dsh.installMissing((message, logs) => {
+        const progress = (message: string, logs: string[]) => {
           this.state = { phase: 'running', message, logs: logs.slice(-40), at: Date.now(), auto }
           this.options.logApp('环境检查进度：' + message)
-        })
+        }
+        const result = key
+          ? await (rollback ? this.options.dsh.rollbackPlugin(key) : this.options.dsh.installOne(key))
+          : await this.options.dsh.installMissing(progress)
         this.state = {
           phase: result.ok ? 'done' : 'failed',
           message: result.message,
@@ -60,7 +65,7 @@ export class SetupController {
         return result
       } catch (error) {
         const message = '环境检查失败：' + (error instanceof Error ? error.message : String(error))
-        this.state = { phase: 'failed', message, logs: [], at: Date.now(), auto }
+        this.state = { phase: 'failed', message, logs: this.state.logs, at: Date.now(), auto }
         this.options.logApp(message)
         return { ok: false, message, logs: [] }
       }

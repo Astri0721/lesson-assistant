@@ -4,12 +4,12 @@ import { useDialog, useMessage } from 'naive-ui'
 import * as api from '@/api'
 import { useAppStore } from '@/stores/app'
 import AppIcon from './AppIcon.vue'
+import SetupNotice from './SetupNotice.vue'
 
 const store = useAppStore()
 const message = useMessage()
 const dialog = useDialog()
 const busy = ref('')
-const localLogs = ref('')
 
 const dsh = computed(() => store.snapshot?.dsh)
 const setup = computed(() => store.snapshot?.setup)
@@ -25,7 +25,9 @@ const configReady = computed(() =>
 )
 const canInstall = computed(() => cliOk.value && profileOk.value)
 const running = computed(() => busy.value !== '' || setup.value?.phase === 'running')
-const logs = computed(() => localLogs.value || (setup.value?.logs ?? []).join('\n'))
+const repairStudy = computed(() => dsh.value?.plugins.some(p =>
+  p.key === 'study-notes' && !p.missingFiles.length && (!p.installed || p.installedMissing.length || p.temporaryLink),
+) && installedCount.value >= 3)
 const steps = computed(() => [
   {
     key: 'cli',
@@ -66,13 +68,11 @@ async function refresh() {
 }
 
 async function installAll() {
+  if (running.value) return
   busy.value = 'install'
-  localLogs.value = ''
   try {
     const result = await api.installDshPlugins()
-    localLogs.value = result.logs.join('\n\n')
     if (result.ok) message.success(result.message)
-    else message.error(result.message)
     await store.refresh()
   } catch (error) {
     message.error(error instanceof Error ? error.message : String(error))
@@ -121,7 +121,7 @@ function restartDsh() {
         <h3>先和 DSH 打个照面</h3>
         <p>四个插件装好、工作区路径写进去，助手才能和 DSH 一起工作。</p>
       </div>
-      <n-button size="small" :loading="busy === 'refresh'" @click="refresh">
+      <n-button size="small" :disabled="running" :loading="busy === 'refresh'" @click="refresh">
         <template #icon><AppIcon name="refresh" :size="14" /></template>
         重新检查
       </n-button>
@@ -140,13 +140,7 @@ function restartDsh() {
       </div>
     </div>
 
-    <div v-if="setup && setup.phase !== 'idle'" class="notice" :class="setup.phase === 'failed' ? 'error' : setup.phase === 'done' ? 'success' : 'info'">
-      <AppIcon :name="setup.phase === 'failed' ? 'alert' : setup.phase === 'done' ? 'check' : 'clock'" :size="15" />
-      <span>
-        {{ setup.message }}
-        <span v-if="setup.auto" class="setup-auto">（自动检查）</span>
-      </span>
-    </div>
+    <SetupNotice />
 
     <div class="setup-actions">
       <n-button
@@ -156,7 +150,7 @@ function restartDsh() {
         :disabled="!canInstall || running"
         @click="installAll"
       >
-        {{ pluginsReady && configReady ? '重新检查并修复' : '一键安装并配置' }}
+        {{ repairStudy ? '修复复习资料插件' : pluginsReady && configReady ? '重新检查并修复' : '一键安装并配置' }}
       </n-button>
       <n-button size="small" :disabled="!dsh?.cli" @click="openGui">
         <template #icon><AppIcon name="external" :size="14" /></template>
@@ -166,7 +160,6 @@ function restartDsh() {
       <span v-if="!canInstall" class="setup-hint">请先安装并启动一次 DSH，再点「重新检查」。</span>
     </div>
 
-    <pre v-if="logs" class="code-block setup-log">{{ logs }}</pre>
   </section>
 </template>
 
@@ -266,10 +259,6 @@ function restartDsh() {
   line-height: 1.5;
 }
 
-.setup-auto {
-  opacity: 0.7;
-}
-
 .setup-actions {
   display: flex;
   align-items: center;
@@ -281,14 +270,6 @@ function restartDsh() {
 .setup-hint {
   font-size: 12px;
   color: var(--muted);
-}
-
-.setup-log {
-  margin-top: 14px;
-}
-
-.notice {
-  margin-top: 14px;
 }
 
 @media (max-width: 760px) {

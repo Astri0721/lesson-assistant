@@ -118,6 +118,7 @@ tests/                     vitest：settings / ipc-validation / backup / dsh / s
 - 通道常量集中在 `IpcChannels`；载荷/结果类型在 `api-types.ts` 定义并导出 `LessonIpcApi`，preload 的 `window.lessonApi`、渲染层 `api.ts` 和主进程 `ipc.ts` 共用。
 - 渲染层不再能传任意载荷：`parseSettingsPatch`、`parsePluginKey`、`parseControlPatch`、`parseId`、`parseStudyImportFiles`、`parseStudyImportImage` 在主进程 handler 入口执行，非法输入抛出 `IpcValidationError` 并回传错误消息。
 - 新增 IPC 或字段时：先改 `shared/ipc.ts`/`api-types.ts`，再改 `ipc-validation.ts`，然后更新主进程 `ipc.ts`、preload 方法；渲染层类型错误会在 `pnpm type-check` 暴露。
+- 批量导入从 Pinia 状态进入 IPC 前必须调用 `shared/import-payload.ts` 的 `toImportStartPayload()`。它只保留字符串、数字和布尔值，不能把 Vue Proxy 或带函数的响应式对象传给 `ipcRenderer.invoke()`，否则 Electron 会报 `An object could not be cloned`。
 
 ### 桥接插件（plugin/dsh-course-notes/lib/index.js）
 
@@ -129,7 +130,10 @@ tests/                     vitest：settings / ipc-validation / backup / dsh / s
 
 ### DSH 环境管理（src/main/dsh.ts）
 
-- `PACKAGES`：coursemap → GitHub Release tgz；memory-evolve → `github:csyangwen/dsh-memory-evolve`；course-notes → 本地 `link:<pluginSourceDir>`；study-notes → 本地 `link:<studyPluginSourceDir>`。内置优先：`bundledInstallSpec()` 对 coursemap 先把内置副本复制到 `<userData>/plugins/dsh-video-coursemap` 再 `link:`，memory-evolve 直接 `link:<resources>/dsh-plugins/dsh-memory-evolve`；内置副本缺失时才回退上面的外部地址。course-notes 与 study-notes 都会按 `package.json` 版本判断是否需要重装更新。
+- Windows 上 `resolveDshCli()` 按设置、`DSH_CLI`、`PNPM_HOME` 及其 bin、LocalAppData 下的 pnpm/bin 与 pnpm、Roaming 下的 npm、`where.exe dsh` 顺序查找。明确指定的 Windows 入口保留原后缀。无后缀时依次尝试同名 `.cmd`、`.exe`、`.ps1`、`.bat`，仅接受非空普通文件的绝对路径。
+- 手动操作先清空检测缓存。批量安装在首个需变更的插件前检查一次，单装和回滚在备份前各检查一次。检查用相同的 `runDsh()` 执行 `--version`，超时 15 秒。状态查询只查找入口。复制诊断只显示查找结果和允许的后缀，详细日志保留路径及进程输出。
+
+- `src/main/plugin-files.mjs` 定义必需文件，electron-builder 的 beforePack / afterPack 分别校验构建源和复制后的资源。打包模式下 `prepareInstallSpec()` 先将插件复制到 `<userData>/plugins/` 下的独立目录，校验后再关联。只有 coursemap 和 memory-evolve 单独缺件时支持外部回退。开发模式下除 coursemap 外直接链接源码。
 - `status()` 返回 `{ cli, profile, profileDir, profileExists, patchFile, dshExe, dshExeExists, dshGui, plugins[{key,id,name,installed,version,bundleListed,inserted,configured}], pythonRequired }`。
 - `ensureProfileConfig()`：读 `cordis.patch.yml`（YAML 列表）→ 写入/合入四个插件配置项（coursemap `outputDir`；memory-evolve `sessionEnabled:true`；course-notes 全部路径与开关；study-notes `studyDir`）→ 内容相同则不写文件并返回「已是最新」。
 - 配置安全：使用 `yaml` 的 `parseDocument` 保留注释与现有项；有变化时先复制为 `cordis.patch.yml.bak-<ISO 时间>`；顶层不是列表时拒绝改写；返回 `ConfigSyncResult { ok, message, changed?, backup?, skipped? }`。

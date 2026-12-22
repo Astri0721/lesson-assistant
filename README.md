@@ -127,16 +127,15 @@ pnpm install
 
 ## 首次启动会自动做什么
 
-1. 在已保存的设置、`DSH_CLI` 环境变量、pnpm/npm 全局 bin 和 `where dsh` 中寻找 `dsh` 命令；在常见安装位置和运行中的进程里寻找 `DSH Desktop.exe`。
+1. 依次从已保存的「dsh 命令」、`DSH_CLI`、pnpm/npm 全局目录（含 `PNPM_HOME\bin`）和 `where.exe dsh` 寻找命令。Windows 遇到无扩展名的 `dsh` 时会查找同目录的 `dsh.cmd` 等 Windows 入口。桌面程序 `DSH Desktop.exe` 单独检测。
 2. 读取 DSH profile（默认 `~/.dsh/profiles/web`，若设置了 `DSH_PROFILE_DIR` 则优先使用它）。
 3. 如果还找不到 `dsh` 命令或 profile 目录，不会强行安装；概览页会显示「首次配置 / 环境体检」向导。App 每 20 秒自动重新检测，等 DSH 就绪后自动继续安装配置。
 4. 检查四个插件：`dsh-video-coursemap`、`dsh-memory-evolve`、`dsh-course-notes`、`dsh-study-notes`：
+   - 需要安装、重装或回滚时先运行 `dsh --version`。如果启动失败、返回非零退出码或超过 15 秒，本次操作会在备份和复制插件前停止。
    - 缺失时自动用 `dsh plugin --profile <profile> add ...` 安装（优先使用随包内置副本，不依赖网络）：
-     - coursemap：内置副本 → 复制到 `<userData>/plugins/dsh-video-coursemap` 后 `link:` 安装
-     - memory-evolve：`link:<安装包内 dsh-plugins/dsh-memory-evolve>`
-     - course-notes：本地 `link:<安装包内的插件目录>`；如果 profile 里版本旧，会自动重装更新
-     - study-notes：本地 `link:<安装包内的复习资料插件目录>`；版本变化时同样会自动重装更新
-     - 只有内置副本缺失时才回退到 GitHub Release / `github:csyangwen/dsh-memory-evolve`
+     - 安装版和便携版会把新安装、更新或修复的插件复制到 `<userData>/plugins/` 下的独立目录，校验通过后再用 `link:` 安装。便携版退出后，DSH 仍能访问副本。
+     - 已装插件会检查版本和关键文件。同版本缺件或链接仍指向便携版临时解压目录时，会尝试修复。不会自动降级较新的正式版本。
+     - 单独缺少 coursemap 或 memory-evolve 时保留 GitHub 回退。整套内置目录缺失时停止自动安装，保留当前配置。
    - 安装子进程关闭 stdin 并带超时/进程树清理，避免 pnpm 卡住；每一步安装进度都会写入日志并显示在向导里
    - coursemap 已安装时重放运行时补丁（提示词、高亮归一化、Word 转 JS）
    - 在 profile 的 `cordis.patch.yml` 顶层写入：
@@ -147,6 +146,12 @@ pnpm install
 5. 改写 `cordis.patch.yml` 前会先备份为 `cordis.patch.yml.bak-<时间>`，写入时保留原有注释、其他配置项和行内注释。
 6. 安装/更新插件后需要**重启 DSH** 生效（host 插件模块有缓存）。设置页和向导都提供「打开 DSH 界面」「重启 DSH」按钮；如果按钮不可用（例如 DSH 由命令行 `dsh web` 启动），手动重启 DSH 即可。
 7. 在设置里保存工作区或 DSH 路径后会自动重新同步 `cordis.patch.yml`，不需要重新安装插件。
+
+### Windows 提示找不到 dsh 或检查命令失败
+
+如果旧版停在 3/4，详情里出现 `spawn ...\pnpm\bin\dsh ENOENT`，请先使用新版重试。若仍失败，在 PowerShell 运行 `where.exe dsh.cmd`，再运行 `dsh.cmd --version` 检查能否显示版本号。
+
+命令可用时，把 `where.exe` 输出的完整文件路径填到设置里的「dsh 命令」，保存后重试。「DSH 程序」留给桌面应用。若查不到路径，先确认已安装 DSH 命令行工具并检查 PATH。若版本检查报错，先处理终端里的具体错误。分享排障信息时请用「复制诊断」，原始详情可能包含个人路径。
 
 自动配置是幂等的：已是最新时不会改动 `cordis.patch.yml`。
 
@@ -219,13 +224,14 @@ Word 完全由纯 JS（docx 库）生成，支持标题、列表、引用、代�
 | --- | --- |
 | 设置里提示找不到 DSH | 在设置里填 DSH 命令行/可执行文件路径，或确认 `dsh` 在 PATH 中；检查 profile 目录（默认 `~/.dsh/profiles/web`） |
 | 插件装完后不生效 | 重启 DSH（host 插件模块有缓存）；确认四个插件状态都是「已安装」且「配置已写入」 |
-| 自动安装失败 | 先确认安装包内 `resources/dsh-plugins/` 的插件副本完整；回退联网时失败多为 GitHub 网络问题。可手动执行：`dsh plugin --profile web add <包地址>`，或稍后在设置页重试；安装日志会显示在设置页下方 |
+| 安装停在 3/4 | 展开「查看详情」核对插件名和实际资源目录。「复制诊断」会排除本机路径和原始日志。若提示内置文件不完整，请换完整的便携包或安装包。仓库中的 `pnpm build:plugin` 不会更新已打包的 EXE。内置资源正常时可重新修复，再重启 DSH。 |
 | 新会话没出现 | 看 memory-evolve 的「会话编排」是否开启（App 会自动写 `sessionEnabled: true`，改完要重启 DSH）；看交付日志 |
 | 桥接没有心跳（engine.json 过期） | 桥接插件未加载或 DSH 没重启；确认 `dsh-course-notes` 安装状态，必要时重装并在设置页查看 profile 路径 |
 | 改了笔记 Word 没变 | 面板编辑会直接重建 Word；若 Word 被占用会失败，关掉 Word 后重试 |
 | 改了插件/共享代码不生效 | 重新 `pnpm build:plugin`（或 `pnpm build`）后重装桥接插件并重启 DSH；host 插件有模块缓存 |
 | 改了 coursemap 上游版本后补丁没上 | App 启动时会重放补丁；也可在设置页重新执行「一键安装并配置插件」 |
 | 配错工作区后插件还指向旧目录 | 在设置里重新选择工作区并保存后会自动同步；若同步失败，设置页会给出原因，原 `cordis.patch.yml` 会保留备份 `cordis.patch.yml.bak-<时间>` |
+| 批量导入点击开始后提示 `An object could not be cloned` | 这是旧版把 Vue 响应式对象直接传给 Electron IPC。请升级到包含导入参数清洗的版本后重新解析并开始导入。 |
 | 批量导入一直排队 | 确认桥接插件是当前版本并已重启 DSH；确认引擎开启 |
 | 批量导入某集失败 | 常见是 B 站接口限流或需要登录，稍后重试该集 |
 | 看视频没记录 | coursemap 只识别前台浏览器/客户端里的 B 站视频窗口；后台/最小化不识别；标题过短/搜索页会被跳过；同一视频只记录一次 |

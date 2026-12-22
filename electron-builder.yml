@@ -22,6 +22,8 @@ extraResources:
   - from: build/icon.ico
     to: icon.ico
 asar: true
+beforePack: ./scripts/check-plugin-source.cjs
+afterPack: ./scripts/check-plugins.cjs
 win:
   target:
     - nsis

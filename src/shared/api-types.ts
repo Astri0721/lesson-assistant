@@ -97,6 +97,10 @@ export interface ConfigSyncResult {
 }
 
 export interface DshPluginState {
+  missingFiles: string[]
+  installedMissing: string[]
+  temporaryLink: boolean
+  sourceDir: string
   key: 'coursemap' | 'memory-evolve' | 'course-notes' | 'study-notes'
   id: string
   name: string
@@ -111,6 +115,8 @@ export interface DshPluginState {
 }
 
 export interface DshEnvStatus {
+  build?: { mode: '开发版' | '便携版' | '安装版', version: string }
+  pdfWorkerMissing: boolean
   cli: string | null
   profile: string
   profileDir: string

@@ -7,6 +7,7 @@ export type { AppSettings } from '../shared/settings'
 export { applySettingsPatch, defaultSettings, normalizeGui, SETTINGS_SCHEMA_VERSION } from '../shared/settings'
 
 export interface AppPaths {
+  build?: import('./resources').ResourceRoot['build']
   userDataDir: string
   settingsFile: string
   workspace: string
@@ -88,6 +89,7 @@ export function buildPaths(
   userDataDir: string,
   settings: AppSettings,
   resourceRoot: {
+    build?: AppPaths['build']
     foregroundScript: string
     pluginSourceDir: string
     coursemapSourceDir?: string
@@ -125,6 +127,7 @@ export function buildPaths(
     dshExe: settings.dshExe,
     appLog: join(userDataDir, 'logs', 'app.log'),
     pluginSourceDir: resourceRoot.pluginSourceDir,
+    build: resourceRoot.build,
     coursemapSourceDir: resourceRoot.coursemapSourceDir ?? '',
     memoryEvolveSourceDir: resourceRoot.memoryEvolveSourceDir ?? '',
     studyPluginSourceDir: resourceRoot.studyPluginSourceDir ?? '',

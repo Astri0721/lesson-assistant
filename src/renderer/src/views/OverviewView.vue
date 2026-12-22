@@ -30,7 +30,9 @@ const pendingCount = computed(() => store.notes.filter((note) => note.queued || 
 const dshReady = computed(() => {
   const env = store.snapshot?.dsh
   if (!env) return true
-  return Boolean(env.cli) && env.profileExists && env.plugins.every((plugin) => plugin.installed && plugin.configured)
+  return Boolean(env.cli) && env.profileExists && !env.pdfWorkerMissing &&
+    store.snapshot?.setup?.phase !== 'failed' &&
+    env.plugins.every((p) => p.installed && p.configured && !p.installedMissing.length && !p.temporaryLink)
 })
 
 const latestStatus = computed(() => (latest.value ? noteStatusInfo(latest.value) : null))

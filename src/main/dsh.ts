@@ -4,33 +4,24 @@ import {
   cpSync,
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
   readdirSync,
   realpathSync,
   rmSync,
   writeFileSync,
 } from 'node:fs'
-import { homedir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { homedir, tmpdir } from 'node:os'
+import { dirname, extname, join, relative, isAbsolute } from 'node:path'
+import type { DshPluginState as PluginState, DshEnvStatus } from '../shared/api-types'
+import { hasFile, missingPluginFiles } from './plugin-files.mjs'
 import { isMap, isScalar, isSeq, parseDocument } from 'yaml'
-import { applyCoursemapPatches, patchSummary, type PatchResult } from './patches'
+import { applyCoursemapPatches, patchSummary } from './patches'
 import type { AppPaths, AppSettings } from './paths'
 
 export type PluginKey = 'coursemap' | 'memory-evolve' | 'course-notes' | 'study-notes'
 
-export interface PluginState {
-  key: PluginKey
-  id: string
-  name: string
-  installed: boolean
-  version: string
-  availableVersion: string
-  updateAvailable: boolean
-  rollbackVersion: string | null
-  bundleListed: boolean
-  inserted: boolean
-  configured: boolean
-}
+export type { PluginState, DshEnvStatus }
 
 export interface PluginBackupInfo {
   key: PluginKey
@@ -38,19 +29,6 @@ export interface PluginBackupInfo {
   createdAt: string
   dir: string
   packageDir: string
-}
-
-export interface DshEnvStatus {
-  cli: string | null
-  profile: string
-  profileDir: string
-  profileExists: boolean
-  patchFile: string
-  dshExe: string | null
-  dshExeExists: boolean
-  dshGui: string
-  plugins: PluginState[]
-  pythonRequired: boolean
 }
 
 export interface ConfigSyncResult {
@@ -61,7 +39,7 @@ export interface ConfigSyncResult {
   skipped?: boolean
 }
 
-const PACKAGES: Record<PluginKey, { name: string; label: string; spec: string }> = {
+const PACKAGES: Record<PluginKey, { name: string; label: string; spec?: string }> = {
   coursemap: {
     name: 'dsh-video-coursemap',
     label: '课程地图（dsh-video-coursemap）',
@@ -75,12 +53,10 @@ const PACKAGES: Record<PluginKey, { name: string; label: string; spec: string }>
   'course-notes': {
     name: 'dsh-course-notes',
     label: '笔记桥接（dsh-course-notes）',
-    spec: '',
   },
   'study-notes': {
     name: 'dsh-study-notes',
     label: '复习资料（dsh-study-notes）',
-    spec: '',
   },
 }
 
@@ -90,25 +66,46 @@ export function profileDirOf(settings: AppSettings): string {
   return join(homedir(), '.dsh', 'profiles', settings.dshProfile || 'web')
 }
 
+const windowsCliExtensions = ['.cmd', '.exe', '.ps1', '.bat']
+export const missingDshCliMessage = '没找到 dsh 命令。请确认已安装 DSH，或在设置的「dsh 命令」中填写 dsh.cmd 的完整路径。'
+
+// pnpm 同时提供 POSIX 脚本 dsh 和 Windows 入口，where.exe 可能先列出前者。
+export function windowsDshEntry(candidate: string): string | null {
+  const file = candidate.trim().replace(/^"(.+)"$/, '$1')
+  if (!isAbsolute(file)) return null
+  const ext = extname(file).toLowerCase()
+  if (ext) return windowsCliExtensions.includes(ext) && hasFile(file) ? file : null
+  return windowsCliExtensions.map(suffix => file + suffix).find(hasFile) ?? null
+}
+
 export function resolveDshCli(settings: AppSettings): string | null {
-  const candidates: string[] = []
-  if (settings.dshCli) candidates.push(settings.dshCli)
-  if (process.env.DSH_CLI) candidates.push(process.env.DSH_CLI)
-  const home = homedir()
-  for (const name of ['dsh.ps1', 'dsh.cmd', 'dsh.exe']) {
-    candidates.push(join(home, 'AppData', 'Local', 'pnpm', name))
-    candidates.push(join(home, 'AppData', 'Roaming', 'npm', name))
+  const windows = process.platform === 'win32'
+  for (const path of [settings.dshCli, process.env.DSH_CLI]) {
+    if (!path) continue
+    const cli = windows ? windowsDshEntry(path) : hasFile(path) ? path : null
+    if (cli) return cli
   }
+  if (!windows) return null
+
+  const local = process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local')
+  const roaming = process.env.APPDATA || join(homedir(), 'AppData', 'Roaming')
+  const pnpmHome = process.env.PNPM_HOME || join(local, 'pnpm')
+  const dirs = [pnpmHome, join(pnpmHome, 'bin'), join(local, 'pnpm', 'bin'), join(local, 'pnpm'), join(roaming, 'npm')]
+  for (const dir of new Set(dirs)) {
+    const cli = windowsDshEntry(join(dir, 'dsh'))
+    if (cli) return cli
+  }
+
   try {
     const out = execFileSync('where.exe', ['dsh'], { encoding: 'utf8', timeout: 4000, windowsHide: true })
     for (const line of out.split(/\r?\n/)) {
-      const t = line.trim()
-      if (t) candidates.push(t)
+      const cli = windowsDshEntry(line)
+      if (cli) return cli
     }
   } catch {
     /* where 找不到 */
   }
-  return candidates.find((c) => c && existsSync(c)) ?? null
+  return null
 }
 
 export function patchHasInsert(text: string, id: string): boolean {
@@ -116,9 +113,19 @@ export function patchHasInsert(text: string, id: string): boolean {
   return new RegExp(`^\\s*-\\s*insert:[\\s\\S]*?id:\\s*['"]?${escaped}['"]?`, 'm').test(text)
 }
 
+function configuredIds(text: string): Set<string> {
+  const ids = new Set<string>()
+  const doc = parseDocument(text)
+  if (!doc.errors.length && isSeq(doc.contents)) {
+    for (const item of doc.contents.items) {
+      if (isMap(item) && isMap(item.get('config', true))) ids.add(String(item.get('id')))
+    }
+  }
+  return ids
+}
+
 export function patchHasConfig(text: string, id: string): boolean {
-  const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  return new RegExp(`^-\\s+id:\\s*['"]?${escaped}['"]?\\s*$`, 'm').test(text)
+  return configuredIds(text).has(id)
 }
 
 function findDshExe(settings: AppSettings): string | null {
@@ -170,14 +177,16 @@ function killTree(pid: number | undefined): void {
   }
 }
 
+type ProcessResult = { ok: boolean; code: number | null; output: string; reason?: string }
+
 function runProcess(
   cmd: string,
   args: string[],
   cwd: string,
   timeoutMs = 240000,
   verbatim = false,
-): Promise<{ ok: boolean; code: number | null; output: string }> {
-  return new Promise((resolve) => {
+): Promise<ProcessResult> {
+  return new Promise<ProcessResult>((resolve) => {
     // stdin 必须关闭：dsh plugin 会经由 pnpm 等待输入，stdin 管道不结束会一直卡住。
     const child = spawn(cmd, args, {
       cwd,
@@ -188,7 +197,7 @@ function runProcess(
     })
     let output = ''
     let settled = false
-    const finish = (result: { ok: boolean; code: number | null; output: string }): void => {
+    const finish = (result: ProcessResult): void => {
       if (settled) return
       settled = true
       clearTimeout(timer)
@@ -202,18 +211,18 @@ function runProcess(
     child.stderr.on('data', append)
     const timer = setTimeout(() => {
       killTree(child.pid)
-      finish({ ok: false, code: null, output: output + '\n（命令超时）' })
+      finish({ ok: false, code: null, reason: 'ETIMEDOUT', output: output + '\n（命令超时）' })
     }, timeoutMs)
-    child.on('error', (err) => {
-      finish({ ok: false, code: null, output: output + '\n' + err.message })
+    child.on('error', (err: NodeJS.ErrnoException) => {
+      finish({ ok: false, code: null, reason: err.code, output: output + '\n' + err.message })
     })
     child.on('close', (code) => {
       finish({ ok: code === 0, code, output })
     })
-  })
+  }).catch((err: NodeJS.ErrnoException) => ({ ok: false, code: null, reason: err.code, output: err.message }))
 }
 
-function runDsh(cli: string, args: string[], cwd: string, timeoutMs = 240000): Promise<{ ok: boolean; code: number | null; output: string }> {
+function runDsh(cli: string, args: string[], cwd: string, timeoutMs = 240000): Promise<ProcessResult> {
   if (cli.toLowerCase().endsWith('.ps1')) {
     return runProcess('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', cli, ...args], cwd, timeoutMs)
   }
@@ -224,6 +233,21 @@ function runDsh(cli: string, args: string[], cwd: string, timeoutMs = 240000): P
     return runProcess('cmd.exe', ['/d', '/s', '/c', '"' + line + '"'], cwd, timeoutMs, true)
   }
   return runProcess(cli, args, cwd, timeoutMs)
+}
+
+function commandFailure(action: string, result: ProcessResult): string {
+  if (result.reason === 'ETIMEDOUT') return action + '超时，请检查 DSH 是否能正常运行。'
+  if (result.code !== null) return `${action}失败（退出码 ${result.code}），请查看详情。`
+  const reason = result.reason === 'ENOENT' ? '找不到命令或工作目录'
+    : ['EPERM', 'EACCES'].includes(result.reason ?? '') ? '没有执行权限' : '进程无法启动或已中断'
+  return `${action}失败，${reason}。请检查设置中的 dsh 命令和配置目录。`
+}
+
+async function checkCli(cli: string, cwd: string, logs: string[]) {
+  const result = await runDsh(cli, ['--version'], cwd, 15000)
+  logs.push(`检查 DSH 命令 ${cli} --version\n${result.output.trim().slice(-1000)}`)
+  if (result.ok) return null
+  return { ok: false, message: commandFailure('检查 DSH 命令', result), logs }
 }
 
 function readJson(file: string): Record<string, any> | null {
@@ -325,15 +349,25 @@ export class DshManager {
     const profilePkg = readJson(join(profileDir, 'package.json'))
     const bundles: string[] = Array.isArray(profilePkg?.dsh?.profile?.bundles) ? profilePkg.dsh.profile.bundles : []
     const patchText = this.readPatchText()
+    const configured = configuredIds(patchText)
     const plugins: PluginState[] = (Object.keys(PACKAGES) as PluginKey[]).map((key) => {
       const def = PACKAGES[key]
       const dir = join(profileDir, 'node_modules', def.name)
       const installed = existsSync(dir)
       const version = packageVersion(profileDir, def.name)
+      const sourceDir = this.pluginSourceDirFor(key)
+      const actualDir = this.installedPluginDir(key)
+      const tempPath = actualDir ? relative(tmpdir(), actualDir) : ''
+      const temporaryLink = Boolean(tempPath && !isAbsolute(tempPath) && !tempPath.startsWith('..') &&
+        /(?:^|[\\/])resources[\\/]dsh-plugins[\\/]/i.test(tempPath))
       const availableVersion = this.pluginAvailableVersion(key)
       const backups = installed ? this.listPluginBackups(key) : []
       const previous = backups.find((backup) => backup.version !== version && backup.version !== '')
       return {
+        sourceDir,
+        missingFiles: missingPluginFiles(sourceDir, def.name),
+        installedMissing: installed ? missingPluginFiles(dir, def.name) : [],
+        temporaryLink,
         key,
         id: def.name,
         name: def.label,
@@ -344,11 +378,13 @@ export class DshManager {
         rollbackVersion: previous?.version ?? null,
         bundleListed: bundles.includes(def.name),
         inserted: patchHasInsert(patchText, def.name),
-        configured: patchHasConfig(patchText, def.name),
+        configured: configured.has(def.name),
       }
     })
     const exe = this.exe()
     return {
+      build: this.paths.build,
+      pdfWorkerMissing: Boolean(this.paths.pdfWorkerPath && !hasFile(this.paths.pdfWorkerPath)),
       cli: this.cli(),
       profile: this.settings.dshProfile || 'web',
       profileDir,
@@ -463,7 +499,7 @@ export class DshManager {
   ): Promise<{ ok: boolean; message: string; logs: string[] }> {
     const cli = this.cli()
     if (!cli) {
-      return { ok: false, message: '没找到 dsh 命令。请确认 DSH 已安装，或稍后在设置里手动填写 dsh 路径。', logs: [] }
+      return { ok: false, message: missingDshCliMessage, logs: [] }
     }
     const profileDir = this.profileDir()
     if (!existsSync(profileDir)) {
@@ -477,32 +513,50 @@ export class DshManager {
       progress?.(message, logs.slice())
     }
     logs.push(`检测到 ${status.plugins.filter((p) => p.installed).length}/${status.plugins.length} 个插件已安装`)
+    logs.push(...this.resourceLogs(status))
     report('正在检查 DSH 插件…')
+    if (status.plugins.every((p) => p.missingFiles.includes('package.json'))) {
+      return { ok: false, message: '未找到完整的内置插件目录 dsh-plugins。' + this.recoveryHint(), logs }
+    }
+    const failures: string[] = []
     for (const plugin of status.plugins) {
-      if (plugin.installed) {
-        if (!this.shouldUpdatePlugin(plugin.availableVersion, plugin.version)) {
-          logs.push(`${plugin.id} 已安装（${plugin.version || '未知版本'}），跳过`)
-          continue
-        }
-        logs.push(`${plugin.id} 需要更新（${plugin.version || '未知版本'} → ${plugin.availableVersion}）`)
+      const repair = plugin.installedMissing.length > 0 || plugin.temporaryLink
+      if (plugin.missingFiles.length && !PACKAGES[plugin.key].spec) {
+        failures.push(this.incompleteMessage(plugin.key, plugin.missingFiles))
+        if (plugin.installed) logs.push(`${plugin.id} 内置版本不可用，保留现有版本`)
+        continue
       }
-      const prepared = this.prepareInstallSpec(plugin.key)
-      if (!prepared.ok) return { ok: false, message: prepared.message, logs }
+      if (plugin.installed && !plugin.updateAvailable && !repair) {
+        logs.push(`${plugin.id} 已安装（${plugin.version || '未知版本'}），跳过`)
+        continue
+      }
+      if (repair && comparePluginVersions(plugin.version, plugin.availableVersion) === 1) {
+        failures.push(`${plugin.id} 比内置版本新，请在设置中确认是否重装内置版本。`)
+        continue
+      }
+      if (!changed) {
+        report('正在验证 DSH 命令…')
+        const failure = await checkCli(cli, profileDir, logs)
+        if (failure) return failure
+      }
       if (plugin.installed) {
         const saved = this.backupInstalledPlugin(plugin.key)
         if (!saved.ok) return { ok: false, message: '更新前备份失败，已取消更新：' + saved.message, logs }
         if (saved.backup) logs.push(`已备份 ${plugin.id} 当前版本 ${saved.backup.version || '未知版本'}`)
       }
+      const prepared = this.prepareInstallSpec(plugin.key)
+      if (!prepared.ok) return { ok: false, message: prepared.message, logs }
       logs.push(`安装 ${plugin.id}：dsh plugin --profile ${profile} add ${prepared.spec}`)
       report(`正在安装 ${PACKAGES[plugin.key].label}…`)
       const result = await runDsh(cli, ['plugin', '--profile', profile, 'add', prepared.spec], profileDir)
       logs.push((result.output || '').trim().slice(-2000))
       if (!result.ok) {
-        return { ok: false, message: `安装 ${plugin.id} 失败（退出码 ${result.code ?? '?'}）`, logs }
+        return { ok: false, message: commandFailure('安装 ' + plugin.id, result), logs }
       }
       changed = true
     }
-    const coursemapInstalled = this.status().plugins.some((p) => p.key === 'coursemap' && p.installed)
+    const after = this.status()
+    const coursemapInstalled = after.plugins.some((p) => p.key === 'coursemap' && p.installed && !p.installedMissing.length)
     if (coursemapInstalled) {
       report('正在应用 coursemap 兼容补丁…')
       const patchResults = applyCoursemapPatches(profileDir)
@@ -517,6 +571,13 @@ export class DshManager {
     const cfg = this.ensureProfileConfig()
     logs.push(cfg.message)
     if (!cfg.ok) return { ok: false, message: cfg.message, logs }
+    if (after.pdfWorkerMissing) failures.push(this.pdfWarning())
+    if (failures.length) {
+      logs.push(...failures)
+      return { ok: false, message: failures[0] + (failures.length > 1 ? ' 其他问题见详情。' : ''), logs }
+    }
+    const incomplete = after.plugins.find((p) => !p.installed || p.installedMissing.length || p.temporaryLink)
+    if (incomplete) return { ok: false, message: `${incomplete.name} 链接未生效，请重新检查。`, logs }
     return {
       ok: true,
       message: changed ? '插件安装/更新完成。请重启 DSH 使插件生效。' : '插件已就绪，配置已写入。若刚安装或更新插件，请重启 DSH。',
@@ -526,11 +587,18 @@ export class DshManager {
 
   async installOne(key: PluginKey): Promise<{ ok: boolean; message: string; logs: string[] }> {
     const cli = this.cli()
-    if (!cli) return { ok: false, message: '没找到 dsh 命令，请先在设置里确认 DSH 路径。', logs: [] }
+    if (!cli) return { ok: false, message: missingDshCliMessage, logs: [] }
     const profileDir = this.profileDir()
     const profile = this.settings.dshProfile || 'web'
     const logs: string[] = []
-    const current = this.status().plugins.find((plugin) => plugin.key === key)
+    const status = this.status()
+    logs.push(...this.resourceLogs(status))
+    const current = status.plugins.find((plugin) => plugin.key === key)
+    if (current?.missingFiles.length && !PACKAGES[key].spec) {
+      return { ok: false, message: this.incompleteMessage(key, current.missingFiles), logs }
+    }
+    const failure = await checkCli(cli, profileDir, logs)
+    if (failure) return failure
     if (current?.installed) {
       const saved = this.backupInstalledPlugin(key)
       if (!saved.ok) return { ok: false, message: '更新前备份失败，已取消安装：' + saved.message, logs }
@@ -541,7 +609,11 @@ export class DshManager {
     logs.push(`安装 ${PACKAGES[key].name}：dsh plugin --profile ${profile} add ${prepared.spec}`)
     const result = await runDsh(cli, ['plugin', '--profile', profile, 'add', prepared.spec], profileDir)
     logs.push((result.output || '').trim().slice(-2000))
-    if (!result.ok) return { ok: false, message: `安装 ${PACKAGES[key].name} 失败（退出码 ${result.code ?? '?'}）`, logs }
+    if (!result.ok) return { ok: false, message: commandFailure('安装 ' + PACKAGES[key].name, result), logs }
+    const installed = this.status().plugins.find((p) => p.key === key)
+    if (!installed?.installed || installed.installedMissing.length || installed.temporaryLink) {
+      return { ok: false, message: `${PACKAGES[key].label} 链接未生效，请重新检查。`, logs }
+    }
     let extra = ''
     if (key === 'coursemap') {
       const patchResults = applyCoursemapPatches(profileDir)
@@ -551,12 +623,13 @@ export class DshManager {
     }
     const cfg = this.ensureProfileConfig()
     logs.push(cfg.message)
+    if (cfg.ok && status.pdfWorkerMissing) return { ok: false, message: this.pdfWarning(), logs }
     return { ok: cfg.ok, message: cfg.ok ? '安装完成，请重启 DSH 使插件生效。' : cfg.message, logs }
   }
 
   async rollbackPlugin(key: PluginKey): Promise<{ ok: boolean; message: string; logs: string[] }> {
     const cli = this.cli()
-    if (!cli) return { ok: false, message: '没找到 dsh 命令，请先在设置里确认 DSH 路径。', logs: [] }
+    if (!cli) return { ok: false, message: missingDshCliMessage, logs: [] }
     const profileDir = this.profileDir()
     if (!existsSync(profileDir)) return { ok: false, message: '找不到 DSH 配置目录：' + profileDir, logs: [] }
     const profile = this.settings.dshProfile || 'web'
@@ -570,6 +643,8 @@ export class DshManager {
     if (!existsSync(join(target.packageDir, 'package.json'))) {
       return { ok: false, message: '回滚备份不完整（找不到 package.json）', logs }
     }
+    const failure = await checkCli(cli, profileDir, logs)
+    if (failure) return failure
     if (current?.installed) {
       const saved = this.backupInstalledPlugin(key)
       if (!saved.ok) return { ok: false, message: '回滚前备份当前版本失败：' + saved.message, logs }
@@ -591,7 +666,7 @@ export class DshManager {
     logs.push(`回滚 ${PACKAGES[key].name} 到 ${target.version || '未知版本'}：dsh plugin --profile ${profile} add ${spec}`)
     const result = await runDsh(cli, ['plugin', '--profile', profile, 'add', spec], profileDir)
     logs.push((result.output || '').trim().slice(-2000))
-    if (!result.ok) return { ok: false, message: `回滚 ${PACKAGES[key].name} 失败（退出码 ${result.code ?? '?'}）`, logs }
+    if (!result.ok) return { ok: false, message: commandFailure('回滚 ' + PACKAGES[key].name, result), logs }
     if (key === 'coursemap') {
       const patchResults = applyCoursemapPatches(profileDir)
       logs.push(patchSummary(patchResults))
@@ -631,18 +706,57 @@ export class DshManager {
     return shouldUpdatePlugin(available, installed)
   }
 
+  private resourceLogs(status: DshEnvStatus): string[] {
+    return [
+      `课程助手 ${status.build?.version ?? '-'} · ${status.build?.mode ?? '开发版'}`,
+      ...status.plugins.map((p) => [
+        p.id, `已装 ${p.version || '-'} / 内置 ${p.availableVersion || '-'}`, p.sourceDir || '无资源目录',
+        p.missingFiles.length ? '内置缺失或无效 ' + p.missingFiles.join(', ') : '',
+        p.installedMissing.length ? '已安装副本缺失 ' + p.installedMissing.join(', ') : '',
+        p.temporaryLink ? '临时目录链接' : '',
+      ].filter(Boolean).join(' · ')),
+      ...(status.pdfWorkerMissing ? ['PDF 解析文件缺失 ' + this.paths.pdfWorkerPath] : []),
+    ]
+  }
+
+  private recoveryHint(): string {
+    if (!this.paths.build || this.paths.build.mode === '开发版') return '请在仓库执行 pnpm build:plugin 后重新检查。'
+    return this.paths.build.mode === '便携版'
+      ? '请下载完整便携版或使用安装版。已有笔记会保留。'
+      : '请重新安装完整版本。已有笔记会保留。'
+  }
+
+  private pdfWarning(): string {
+    return '缺少 pdf.worker.mjs，PDF 解析可能失败，其他格式仍可使用。' + this.recoveryHint()
+  }
+
+  private incompleteMessage(key: PluginKey, files: string[]): string {
+    return `${PACKAGES[key].label.split('（')[0]}插件文件不完整（${files[0]}）。${this.recoveryHint()}`
+  }
+
   private prepareInstallSpec(key: PluginKey): { ok: true; spec: string } | { ok: false; message: string } {
-    if (key === 'course-notes' || key === 'study-notes') {
-      const dir = this.pluginSourceDirFor(key)
-      const sharedFile = key === 'course-notes' ? 'notes-core.mjs' : 'study-core.mjs'
-      if (!dir || !existsSync(join(dir, 'shared', sharedFile))) {
-        return { ok: false, message: '本地插件尚未构建（缺少 shared 或 cordis.patch.yml）。请先在仓库里执行 pnpm build:plugin。' }
-      }
-      return { ok: true, spec: 'link:' + dir }
+    const src = this.pluginSourceDirFor(key)
+    const id = PACKAGES[key].name
+    const missing = missingPluginFiles(src, id)
+    if (missing.length) {
+      const fallback = PACKAGES[key].spec
+      return fallback ? { ok: true, spec: fallback } : { ok: false, message: this.incompleteMessage(key, missing) }
     }
-    const spec = this.bundledInstallSpec(key) ?? PACKAGES[key].spec
-    if (!spec) return { ok: false, message: '找不到可安装的插件包' }
-    return { ok: true, spec }
+    if (key !== 'coursemap' && (!this.paths.build || this.paths.build.mode === '开发版')) {
+      return { ok: true, spec: 'link:' + src }
+    }
+    // 新副本校验通过前不动当前链接。便携版退出后资源目录会消失。
+    const root = join(this.paths.userDataDir, 'plugins')
+    try {
+      mkdirSync(root, { recursive: true })
+      const dest = join(mkdtempSync(join(root, id + '-')), id)
+      cpSync(src, dest, { recursive: true, dereference: true })
+      const invalid = missingPluginFiles(dest, id)
+      if (invalid.length) return { ok: false, message: `${id} 复制后校验失败（${invalid.join(', ')}）` }
+      return { ok: true, spec: 'link:' + dest }
+    } catch (error) {
+      return { ok: false, message: `无法保存 ${id}，请检查磁盘空间和目录权限。${error instanceof Error ? error.message : ''}` }
+    }
   }
 
   private pluginBackupRoot(): string {
@@ -735,22 +849,6 @@ export class DshManager {
         /* 忽略清理失败 */
       }
     }
-  }
-
-  /** 优先使用安装包自带的插件源码，避免首次配置时卡在 GitHub 下载。 */
-  private bundledInstallSpec(key: 'coursemap' | 'memory-evolve'): string | null {
-    if (key === 'coursemap') {
-      const src = this.paths.coursemapSourceDir
-      if (!src || !existsSync(join(src, 'package.json'))) return null
-      // coursemap 安装后会被本应用原地打补丁，复制到用户目录再 link，避免改动安装包资源。
-      const dest = join(this.paths.userDataDir, 'plugins', 'dsh-video-coursemap')
-      mkdirSync(join(this.paths.userDataDir, 'plugins'), { recursive: true })
-      cpSync(src, dest, { recursive: true, force: true })
-      return 'link:' + dest
-    }
-    const src = this.paths.memoryEvolveSourceDir
-    if (!src || !existsSync(join(src, 'package.json'))) return null
-    return 'link:' + src
   }
 
   applyConfigOnly(): ConfigSyncResult {

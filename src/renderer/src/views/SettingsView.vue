@@ -9,6 +9,7 @@ import { defaultSettings } from '@/types'
 import type { AppAppearance } from '@shared/settings'
 import type { PluginKey } from '@shared/ipc'
 import AppIcon from '@/components/AppIcon.vue'
+import SetupNotice from '@/components/SetupNotice.vue'
 
 const store = useAppStore()
 const message = useMessage()
@@ -34,7 +35,7 @@ const engineJson = computed(() => {
 const dsh = ref<DshEnvStatus | null>(null)
 const dshLoading = ref(false)
 const installing = ref('')
-const installLogs = ref('')
+const setupBusy = computed(() => installing.value !== '' || store.snapshot?.setup?.phase === 'running')
 const settings = ref<AppSettings>(defaultSettings(''))
 const savingSettings = ref(false)
 const testingNotification = ref(false)
@@ -118,13 +119,11 @@ async function pickWorkspace() {
 }
 
 async function installAll() {
+  if (setupBusy.value) return
   installing.value = 'all'
-  installLogs.value = ''
   try {
     const result = await api.installDshPlugins()
-    installLogs.value = result.logs.join('\n\n')
     if (result.ok) message.success(result.message)
-    else message.error(result.message)
     await loadDsh(true)
     await store.refresh()
   } catch (error) {
@@ -135,13 +134,11 @@ async function installAll() {
 }
 
 async function installOne(key: PluginKey) {
+  if (setupBusy.value) return
   installing.value = key
-  installLogs.value = ''
   try {
     const result = await api.installDshPlugin(key)
-    installLogs.value = result.logs.join('\n\n')
     if (result.ok) message.success(result.message)
-    else message.error(result.message)
     await loadDsh(true)
     await store.refresh()
   } catch (error) {
@@ -159,13 +156,11 @@ async function rollbackOne(key: PluginKey, label: string, version: string | null
     positiveText: '回滚',
     negativeText: '取消',
     onPositiveClick: async () => {
+      if (setupBusy.value) return
       installing.value = `rollback:${key}`
-      installLogs.value = ''
       try {
         const result = await api.rollbackDshPlugin(key)
-        installLogs.value = result.logs.join('\n\n')
         if (result.ok) message.success(result.message)
-        else message.error(result.message)
         await loadDsh(true)
         await store.refresh()
       } catch (error) {
@@ -324,7 +319,6 @@ async function testNotification() {
 const allReady = computed(() =>
   Boolean(dsh.value && dsh.value.plugins.length > 0 && dsh.value.plugins.every((plugin) => plugin.installed && plugin.configured)),
 )
-const setupInfo = computed(() => store.snapshot?.setup)
 
 onMounted(() => {
   void loadSettings()
@@ -390,13 +384,13 @@ onMounted(() => {
           <div class="panel-actions">
             <n-button size="small" :loading="dshLoading" @click="loadDsh(true)">重新检查</n-button>
             <n-button size="small" :disabled="!dsh?.cli" @click="openDshGui">打开 DSH 界面</n-button>
-            <n-button size="small" :disabled="!dsh?.dshExeExists || installing !== ''" @click="restartDsh">重启 DSH</n-button>
-            <n-button size="small" :loading="installing === 'config'" @click="applyConfig">仅写入插件配置</n-button>
+            <n-button size="small" :disabled="!dsh?.dshExeExists || setupBusy" @click="restartDsh">重启 DSH</n-button>
+            <n-button size="small" :disabled="setupBusy" :loading="installing === 'config'" @click="applyConfig">仅写入插件配置</n-button>
             <n-button
               size="small"
               type="primary"
               :loading="installing === 'all'"
-              :disabled="!dsh?.cli || !dsh?.profileExists || installing !== ''"
+              :disabled="!dsh?.cli || !dsh?.profileExists || setupBusy"
               @click="installAll"
             >
               {{ allReady ? '重新检查并修复' : '一键安装并配置插件' }}
@@ -405,10 +399,7 @@ onMounted(() => {
         </div>
 
         <div class="settings-notices">
-          <div v-if="setupInfo && setupInfo.phase !== 'idle'" class="notice" :class="setupInfo.phase === 'failed' ? 'error' : setupInfo.phase === 'running' ? 'info' : 'success'">
-            <AppIcon :name="setupInfo.phase === 'failed' ? 'alert' : setupInfo.phase === 'done' ? 'check' : 'clock'" :size="15" />
-            <span>{{ setupInfo.message }} <span v-if="setupInfo.auto" class="muted">（自动检查）</span></span>
-          </div>
+          <SetupNotice />
           <div v-if="configResult" class="notice" :class="configResult.ok ? 'success' : 'error'">
             <AppIcon :name="configResult.ok ? 'check' : 'alert'" :size="15" />
             <span>{{ configResult.message }}<span v-if="configResult.backup"> · 原配置已备份到 <span class="mono">{{ configResult.backup }}</span></span></span>
@@ -447,7 +438,9 @@ onMounted(() => {
             </div>
             <div class="plugin-tags">
               <span class="plugin-badge" :class="plugin.installed ? 'ok' : 'warn'">{{ plugin.installed ? '已安装 ' + plugin.version : '未安装' }}</span>
-              <span v-if="plugin.updateAvailable" class="plugin-badge info">可更新 {{ plugin.availableVersion }}</span>
+              <span v-if="plugin.missingFiles.length" class="plugin-badge warn">内置资源不完整</span>
+              <span v-else-if="plugin.temporaryLink || plugin.installedMissing.length" class="plugin-badge warn">需修复</span>
+              <span v-else-if="plugin.updateAvailable" class="plugin-badge info">可更新 {{ plugin.availableVersion }}</span>
               <span class="plugin-badge" :class="plugin.configured ? 'info' : 'warn'">{{ plugin.configured ? '配置已写入' : '配置待写入' }}</span>
               <span v-if="plugin.bundleListed" class="plugin-badge info">bundle 已启用</span>
             </div>
@@ -456,7 +449,7 @@ onMounted(() => {
                 v-if="plugin.rollbackVersion"
                 size="tiny"
                 :loading="installing === `rollback:${plugin.key}`"
-                :disabled="installing !== '' || !dsh.cli"
+                :disabled="setupBusy || !dsh.cli"
                 @click="rollbackOne(plugin.key as PluginKey, plugin.name, plugin.rollbackVersion)"
               >
                 回滚 {{ plugin.rollbackVersion }}
@@ -464,16 +457,15 @@ onMounted(() => {
               <n-button
                 size="tiny"
                 :loading="installing === plugin.key"
-                :disabled="installing !== '' || !dsh.cli"
+                :disabled="setupBusy || !dsh.cli || (!!plugin.missingFiles.length && ['course-notes', 'study-notes'].includes(plugin.key))"
                 @click="installOne(plugin.key as PluginKey)"
               >
-                {{ plugin.installed ? (plugin.updateAvailable ? '更新' : '重装') : '安装' }}
+                {{ plugin.temporaryLink || plugin.installedMissing.length ? '修复' : plugin.installed ? (plugin.updateAvailable ? '更新' : '重装') : '安装' }}
               </n-button>
             </div>
           </div>
         </div>
 
-        <pre v-if="installLogs" class="code-block install-log">{{ installLogs }}</pre>
       </section>
     </div>
 
