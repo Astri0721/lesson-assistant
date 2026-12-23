@@ -21,6 +21,8 @@ export const IpcChannels = {
   importResolve: 'import:resolve',
   importStart: 'import:start',
   retryImport: 'import:retry',
+  listTrash: 'notes:trash',
+  restoreNote: 'notes:restore',
   importCancel: 'import:cancel',
   dshStatus: 'dsh:status',
   dshRefresh: 'dsh:refresh',
@@ -243,6 +245,8 @@ export interface LessonIpcApi {
   resolveImport: (input: string) => Promise<ResolveImportResult>
   startImport: (payload: ImportStartPayload) => Promise<ImportStartResult>
   retryImport: (jobId: string, limit: number) => Promise<ImportStartResult>
+  listTrash: () => Promise<{ id: string; title: string; subject: string }[]>
+  restoreNote: (id: string) => Promise<ActionOkResult>
   cancelImport: () => Promise<ImportCancelResult>
   getDshStatus: () => Promise<DshStatusResult>
   refreshDsh: () => Promise<DshStatusResult>

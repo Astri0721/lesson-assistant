@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useDialog, useMessage } from 'naive-ui'
+import { NModal, useDialog, useMessage } from 'naive-ui'
 import { useAppStore } from '@/stores/app'
 import type { NoteSummary } from '@/types'
 import { formatDateTime, formatRelative } from '@/utils/format'
@@ -105,19 +105,43 @@ async function save() {
   }
 }
 
+const trashOpen = ref(false)
+const trash = ref<Awaited<ReturnType<typeof window.lessonApi.listTrash>>>([])
+async function showTrash() {
+  try {
+    trash.value = await window.lessonApi.listTrash()
+    trashOpen.value = true
+  } catch (e) { message.error(String(e)) }
+}
+
+async function restore(id: string) {
+  busy.value = true
+  try {
+    const result = await window.lessonApi.restoreNote(id)
+    message.info(result.message || '已还原')
+    await store.refresh()
+    await showTrash()
+  } catch (e) { message.error(String(e)) }
+  finally { busy.value = false }
+}
+
 function remove() {
+  const note = current.value
+  if (!note) return
+  if (dirty.value) return message.warning('请先保存修改，再移到回收站')
   dialog.warning({
-    title: '删除这篇笔记？',
-    content: '会同时清理手册块、state.json、台账、笔记中心文件与 Word，删除后不能恢复。',
-    positiveText: '删除',
+    title: '移到回收站？',
+    content: `「${note.subject}」中的《${note.title}》将从单篇笔记和手册中移除，同时更新台账、索引和 Word。`,
+    positiveText: '移到回收站',
     negativeText: '取消',
     onPositiveClick: async () => {
       try {
+        if (store.selectedId !== note.id || dirty.value) return message.warning('笔记已变更，请重新确认')
         await store.removeNote()
         moveSubject.value = null
         allowCreate.value = false
         newSubject.value = ''
-        message.success('已删除')
+        message.success('已移到回收站')
       } catch (error) {
         message.error(error instanceof Error ? error.message : String(error))
       }
@@ -172,6 +196,14 @@ async function recategorize() {
   <div class="notes-layout">
     <aside class="panel list-panel">
       <div class="list-head">
+        <n-button size="small" @click="showTrash">回收站</n-button>
+        <NModal v-model:show="trashOpen" preset="card" title="笔记回收站" style="width:min(540px,92vw)">
+          <p v-if="!trash.length">回收站为空</p>
+          <div v-for="item in trash" :key="item.id" class="trash-row">
+            <span>{{ item.subject }} · {{ item.title }}</span>
+            <n-button size="small" :disabled="busy" @click="restore(item.id)">还原</n-button>
+          </div>
+        </NModal>
         <div class="search-field">
           <AppIcon name="search" :size="14" />
           <input v-model="store.noteSearch" type="search" placeholder="搜索标题或学科" aria-label="搜索笔记" />
@@ -301,6 +333,7 @@ async function recategorize() {
   padding: 12px 10px 8px;
 }
 
+.trash-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 0; overflow-wrap:anywhere }
 .list-head {
   display: flex;
   flex-direction: column;

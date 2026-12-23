@@ -311,6 +311,14 @@ export class LessonService {
 
   /* ── 快照 ── */
 
+  listTrash() {
+    return this.core().listTrash(this.noteView())
+  }
+
+  restoreNote(id: string) {
+    return this.withEnginePaused(() => this.core().restoreNote(this.noteView(), id))
+  }
+
   noteView(): NoteView {
     return {
       manualsDir: this.paths.manualsDir,
