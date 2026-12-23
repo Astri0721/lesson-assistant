@@ -13485,7 +13485,10 @@ function findNoteFile(notesDir, subject, title) {
   for (const entry of readdirSync(dir)) {
     if (!String(entry).toLowerCase().endsWith(".md")) continue;
     const name = String(entry).slice(0, -3);
-    if (name === want || name.endsWith("-" + want) || name.indexOf(want) !== -1) return join(dir, String(entry));
+    if (!name.includes(want)) continue;
+    const path = join(dir, String(entry));
+    const video = parseNoteFile(readFileSync2(path, "utf8")).meta["\u89C6\u9891"];
+    if (video ? normTitle(video) === normTitle(title) : name === want || name.endsWith("-" + want)) return path;
   }
   return null;
 }
@@ -13640,13 +13643,77 @@ async function recategorizeNote(view, { subject, title, toSubject, create }) {
   const index = await regenerateIndex({ manualsDir: view.manualsDir, outputDir: view.outputDir, state });
   return { ok: true, from: subject, to: target, created: !targetExists, files: [manualsPath(view.manualsDir, subject), manualsPath(view.manualsDir, target)], noteFile: movedFile, docx, index };
 }
+function trashDir(view) {
+  return join(dirname2(view.statePath), "note-trash");
+}
+function listTrash(view) {
+  const dir = trashDir(view);
+  if (!existsSync2(dir)) return [];
+  return readdirSync(dir).filter((name) => /^\d+\.json$/.test(name)).sort().reverse().flatMap((name) => {
+    const item = readJsonSafe(join(dir, name), null);
+    return item?.block ? [{ id: name.slice(0, -5), title: item.block.title, subject: item.subject }] : [];
+  });
+}
+async function restoreNote(view, id) {
+  if (!/^\d+$/.test(id)) throw new Error("\u56DE\u6536\u7AD9\u7F16\u53F7\u65E0\u6548");
+  const path = join(trashDir(view), id + ".json");
+  const item = readJsonSafe(path, null);
+  if (!item?.block?.title || !item.subject || /[\\/:]/.test(item.subject) || /^\.+$/.test(item.subject))
+    throw new Error("\u6062\u590D\u8BB0\u5F55\u4E0D\u5B58\u5728\u6216\u5DF2\u635F\u574F");
+  const { subject, block, video, entry, content } = item;
+  const { title } = block;
+  const { manual, block: conflict } = findNote(view.manualsDir, subject, title);
+  const ledger = readLedger(view.ledgerPath);
+  const key = noteKey(subject, title);
+  const state = readCourseState(view.statePath);
+  if (conflict || ledger.notes[key] || findNoteFile(view.notesDir, subject, title))
+    throw new Error("\u5DF2\u6709\u540C\u540D\u7B14\u8BB0\uFF0C\u8BF7\u5148\u5904\u7406\u51B2\u7A81");
+  manual.blocks.splice(item.index, 0, block);
+  const course = state.subjects[subject] ??= { ...item.course, videos: [] };
+  course.videos ??= [];
+  if (!course.videos.some((v) => normTitle(v.title) === normTitle(title))) course.videos.push(video || { title });
+  if (entry) ledger.notes[key] = entry;
+  const file = join(view.notesDir, safeSegment(subject), stamp() + "-" + safeSegment(title) + ".md");
+  if (existsSync2(file)) throw new Error("\u540C\u540D\u6587\u4EF6\u5DF2\u5B58\u5728");
+  const originals = [view.ledgerPath, view.statePath, manual.file, file].map((f) => [f, existsSync2(f) ? readFileSync2(f) : null]);
+  try {
+    writeLedger(view.ledgerPath, ledger);
+    writeCourseState(view.statePath, state);
+    atomicWrite(file, content ?? noteFileBody({ subject, title, body: block.body }));
+    writeManual(view.manualsDir, subject, manual);
+  } catch (error) {
+    for (const [f, data] of originals) {
+      if (data === null) rmSync(f, { force: true });
+      else atomicWrite(f, data);
+    }
+    throw error;
+  }
+  rmSync(path);
+  const docx = await regenerateDocx({ manualsDir: view.manualsDir, outputDir: view.outputDir, subject });
+  const index = await regenerateIndex({ manualsDir: view.manualsDir, outputDir: view.outputDir, state });
+  return { ok: true, message: docx.ok && index.ok ? "\u5DF2\u8FD8\u539F" : "\u5DF2\u8FD8\u539F\u6B63\u6587\uFF0C\u8BF7\u68C0\u67E5 Word \u548C\u7D22\u5F15" };
+}
 async function deleteNote(view, { subject, title }) {
   const manual = readManual(view.manualsDir, subject);
   const idx = manual.blocks.findIndex((b) => normTitle(b.title) === normTitle(title));
   if (idx === -1) return { ok: false, error: "\u624B\u518C\u91CC\u627E\u4E0D\u5230\u8FD9\u7BC7\u7B14\u8BB0\uFF1A" + subject + " / " + title };
+  const state = readCourseState(view.statePath);
+  const file = findNoteFile(view.notesDir, subject, title);
+  const course = state.subjects[subject];
+  const record = {
+    subject,
+    block: manual.blocks[idx],
+    index: idx,
+    course: { ...course, videos: void 0 },
+    video: course?.videos?.find((v) => normTitle(v.title) === normTitle(title)),
+    entry: readLedger(view.ledgerPath).notes[noteKey(subject, title)],
+    content: file ? readFileSync2(file, "utf8") : null
+  };
+  const path = join(trashDir(view), Date.now() + ".json");
+  if (existsSync2(path)) throw new Error("\u8BF7\u7A0D\u540E\u91CD\u8BD5");
+  atomicWrite(path, JSON.stringify(record));
   manual.blocks.splice(idx, 1);
   writeManual(view.manualsDir, subject, manual);
-  const state = readCourseState(view.statePath);
   if (state.subjects[subject] && Array.isArray(state.subjects[subject].videos)) {
     state.subjects[subject].videos = state.subjects[subject].videos.filter((v) => normTitle(v) !== normTitle(title));
     if (state.subjects[subject].videos.length === 0) delete state.subjects[subject];
@@ -13703,6 +13770,7 @@ export {
   findNoteFile,
   hashNote,
   listNotes,
+  listTrash,
   manualsPath,
   moveLedgerKey,
   moveNoteFile,
@@ -13721,6 +13789,7 @@ export {
   regenerateDocx,
   regenerateIndex,
   removeLedgerKey,
+  restoreNote,
   safeSegment,
   saveNoteBody,
   splitManual,

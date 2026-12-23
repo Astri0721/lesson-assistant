@@ -1,3 +1,4 @@
+import * as core from '../src/shared/notes-core.mjs'
 import { describe, expect, it } from 'vitest'
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -189,4 +190,26 @@ describe('service helpers', () => {
       cleanup()
     }
   })
+})
+
+it('restores deleted notes and delivery state without overwriting a conflict', async () => {
+  const { paths, cleanup } = tempPaths()
+  try {
+    const view = new LessonService(paths).noteView()
+    const note = { subject: '数学', title: '函数', body: '## 函数\n正文' }
+    core.appendNote(view, note)
+    const ledger = core.readLedger(view.ledgerPath)
+    ledger.notes['数学#函数'] = { status: 'delivered' }
+    core.writeLedger(view.ledgerPath, ledger)
+    await core.deleteNote(view, note)
+    const [item] = core.listTrash(view)
+    expect(core.listNotes(view.manualsDir)).toHaveLength(0)
+    await core.restoreNote(view, item.id)
+    expect(core.listNotes(view.manualsDir)[0].body).toContain('正文')
+    expect(core.readLedger(view.ledgerPath).notes['数学#函数'].status).toBe('delivered')
+    expect(core.listTrash(view)).toHaveLength(0)
+    await core.deleteNote(view, note)
+    core.appendNote(view, note)
+    await expect(core.restoreNote(view, core.listTrash(view)[0].id)).rejects.toThrow('同名')
+  } finally { cleanup() }
 })
