@@ -216,6 +216,23 @@ watch(
   },
 )
 
+watch(() => quiz.value?.generatedAt, (version) => {
+  if (!version) return
+  const saved = store.practicePosition(selectedId.value, version)
+  wrongQueue.value = saved?.wrong.slice() ?? []
+  quizMode.value = wrongQueue.value.length ? 'wrong' : 'all'
+  quizIndex.value = Math.min(saved?.index ?? 0, Math.max(0, practiceQuestions.value.length - 1))
+}, { immediate: true })
+
+watch([quizIndex, quizMode, wrongQueue], () => {
+  if (!quiz.value || !selectedId.value) return
+  store.practice[selectedId.value] = {
+    generatedAt: quiz.value.generatedAt,
+    index: quizIndex.value,
+    wrong: quizMode.value === 'wrong' ? wrongQueue.value.slice() : [],
+  }
+}, { flush: 'post' })
+
 watch(importSubject, (value) => localStorage.setItem('lesson.study.subject', value || '未分类'))
 
 function fileToDataUrl(file: File): Promise<string> {

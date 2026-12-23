@@ -22,6 +22,14 @@ it('keeps the original draft on failed save and only switches after confirmation
   expect(app.editorBody).toBe('new')
 })
 
+it('resumes the fifth question only for the same document and quiz', () => {
+  const store = useAppStore()
+  store.practice.A = { generatedAt: 10, index: 4, wrong: ['q5'] }
+  expect(store.practicePosition('A', 10)?.index).toBe(4)
+  expect(store.practicePosition('B', 10)).toBeNull()
+  expect(store.practicePosition('A', 11)).toBeNull()
+})
+
 it('retains the import form across page visits', () => {
   const store = useAppStore()
   store.importInput = 'BVabc'

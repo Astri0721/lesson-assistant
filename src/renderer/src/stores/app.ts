@@ -20,6 +20,12 @@ export const useAppStore = defineStore('app', () => {
   const noteSubjectFilter = ref('')
   const studySelectedId = ref('')
 
+  const practice = ref<Record<string, { generatedAt: number; index: number; wrong: string[] }>>({})
+  function practicePosition(id: string, generatedAt: number) {
+    const saved = practice.value[id]
+    return saved?.generatedAt === generatedAt ? saved : null
+  }
+
   const selectedId = ref('')
   const editorBody = ref('')
   const savedBody = ref('')
@@ -240,6 +246,8 @@ export const useAppStore = defineStore('app', () => {
     study,
     studyItems,
     studySelectedId,
+    practice,
+    practicePosition,
     loadSettings,
     saveAppearance,
     refresh,
