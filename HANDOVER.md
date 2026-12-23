@@ -29,7 +29,7 @@
   - 备份/恢复：新增 `src/main/backup.ts`，把知识地图（仅 `.state/manuals` 及产出，不含运行态日志/状态）、笔记中心、复习资料（不含 `jobs/` 与插件运行文件）打为带 `manifest.json` 的 zip；恢复前校验清单与路径、解压到暂存目录、生成 `pre-restore` 安全备份后整目录替换，支持失败回退。IPC 新增 `backup:create`/`backup:restore`，设置页有「备份到文件 / 从备份恢复」。
   - 插件更新/回滚：`DshManager` 对四个内置插件比较源码版本（`coursemap`/`memory-evolve` 也已覆盖），更新或重装前把已安装包复制到 `plugin-backups/<key>/<时间>-<随机>/package`（保留最近 3 份）；设置页显示 `availableVersion`/`updateAvailable`/`rollbackVersion`，可单个更新或回滚，回滚前也会先备份当前版本；`dsh plugin` 的 `.cmd` 调用改用 `windowsVerbatimArguments` 避免参数被二次拆包。
   - 开发数据隔离：`main/index.ts` 在非打包且未显式传 `--user-data-dir`/`LESSON_ASSISTANT_USER_DATA` 时，把 `userData` 指向 `%APPDATA%\lesson-assistant-dev`，并给 `setAppUserModelId` 加 `--dev` 后缀，避免 `pnpm dev` 和已安装版抢单实例锁。
-  - 测试：新增 `tests/backup.test.ts`、`tests/study-quiz.test.ts`；目前 6 个测试文件共 31 个用例通过。
+  - 测试：新增 `tests/backup.test.ts`、`tests/study-quiz.test.ts`；该阶段 6 个测试文件共 31 个用例通过。
 
 ## 2. 目录与模块
 
@@ -167,7 +167,7 @@ pnpm dist          # electron-builder（NSIS + portable）
 ```
 
 - 插件共享模块：改 `src/shared/*.mjs` 后必须 `pnpm build:plugin`，再重装插件并重启 DSH（DSH host 插件模块按版本缓存）。
-- 测试文件：`tests/settings.test.ts`、`tests/ipc-validation.test.ts`、`tests/backup.test.ts`、`tests/study-quiz.test.ts`、`tests/dsh.test.ts`、`tests/service.test.ts`，共 31 个用例；改动设置/迁移/IPC 契约/备份路径/出题规范化时同步补测试。
+- M2 通过 10 个文件共 55 项 Vitest 测试。生产构建后运行 `pnpm exec electron tests/window-smoke.cjs`，使用临时用户目录、模拟 IPC 数据和隐藏窗口检查两种窗口尺寸与两档缩放。
 - 开发提示：本工作区在 Windows 上曾受完整性标签/杀软影响导致 Electron 从 `node_modules` 启动失败；如果遇到类似 `0x80000003`/沙箱错误，可把 Electron 可执行文件临时复制到普通目录运行，或调整文件权限/白名单。
 
 ## 6. 用户约定与踩坑
@@ -192,7 +192,7 @@ pnpm dist          # electron-builder（NSIS + portable）
 
 ## 7. 开发计划与已知限制
 
-提交顺序、依赖和验收结果统一维护在 [todo.md](todo.md)。以下计划待评审，尚未实施。
+提交顺序、依赖和验收结果统一维护在 [todo.md](todo.md)。M1、M2 已本地提交，真实环境验收仍待完成。
 
 - [M1 · P1](todo.md#m1) 先处理草稿保护、原任务重试和误删恢复，再区分引擎状态与当前课程进度。涉及任务或笔记文件的变更需覆盖旧数据和失败恢复。
 - [M2 · P2](todo.md#m2) 从切页恢复、笔记与复习互通开始，再调整首页与小窗口布局。导航合并和跨资料错题本先评估。
@@ -202,7 +202,9 @@ pnpm dist          # electron-builder（NSIS + portable）
 
 - 插件应用内更新/回滚已覆盖四个内置插件（比较内置源码版本，更新/重装前备份，保留最近 3 份）。
 - v0.5 已完成：主进程拆分、shared IPC 类型/校验、设置 schema v2 迁移、界面大改、命令面板/彩蛋、窗口 bounds 记忆、懒加载拆分与体积生成物入库清理；已 push 并创建 PR #5。
-- 当前导入快照只保留最近 20 条结果，重试按当前解析列表的集序号匹配。重新解析无法找回快照中已截掉的失败项，切换合集还可能误选同序号的分集。计划由 M1-02、M1-03 处理。
+- 导入快照展示最近 20 条，`LessonService.retryImport()` 按任务 ID 读取完整失败记录，复用原分集和投递选项，拒绝来源不明的重试。
+- 笔记回收站位于课程状态文件旁的 `note-trash/`。恢复保留原投递记录，重新生成 Word 和索引。同名冲突不会覆盖已有文件。
+- Pinia 在当前会话保存导入表单和按资料分组的练习位置。复习资料的 `sourceNote` 保存来源 ID 和内容哈希，原文回看通过 `study:reference` 按需读取。
 - 安装包（NSIS/portable）尚未在干净机器上做完整回归；开发机 Electron 启动曾受完整性标签限制。
 - 插件升级与回滚、数据备份与恢复已完成；安装包完善（NSIS/portable 干净机回归、卸载残留）仍待做。
 - 复习资料后续可做：题库/错题本持久化、多选题/主观题、往年卷拆题（当前明确不做）；支持旧版 `.doc`/`.ppt` 需额外的转换方案或引导另存；OCR 只覆盖 Windows 自带语言包。
