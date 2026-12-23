@@ -416,7 +416,7 @@ export class LessonService {
     }
   }
 
-  pipelineView(events: PollEvent[], notes: Array<{ subject: string; title: string; chars: number; status: string; sessionId: string }>) {
+  pipelineView(events: PollEvent[], notes: Array<{ id?: string; subject: string; title: string; chars: number; status: string; sessionId: string }>) {
     const cutoff = Date.now() - 30 * 60000
     const recent = (event: PollEvent): boolean => {
       const at = Date.parse(event.at)
@@ -451,7 +451,8 @@ export class LessonService {
     } else if (events.some((e) => e.kind === 'fetchError' && e.title === title)) {
       stages[2].detail = '抓取失败（仅用标题总结）'
     }
-    const note = notes.find((n) => normTitleLocal(n.title) === normTitleLocal(title))
+    const matches = notes.filter((n) => normTitleLocal(n.title) === normTitleLocal(title))
+    const note = matches.length === 1 ? matches[0] : undefined
     if (note) {
       stages[3].done = true
       stages[3].detail = note.subject + ' · ' + note.chars + ' 字'
@@ -462,7 +463,7 @@ export class LessonService {
         stages[4].detail = '历史笔记（基线，未投递）'
       }
     }
-    return { title, stages }
+    return { title, stages, noteId: note?.id, ambiguous: matches.length > 1 }
   }
 
   importSummary() {

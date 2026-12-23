@@ -192,6 +192,17 @@ describe('service helpers', () => {
   })
 })
 
+it('only links the matching course when its title is unique', () => {
+  const { paths, cleanup } = tempPaths()
+  try {
+    const service = new LessonService(paths)
+    const events = [{ kind: 'browser', title: '课', at: new Date().toISOString() }]
+    const note = { title: '课', subject: '数学', id: 'A', chars: 5, status: '', sessionId: '' }
+    expect(service.pipelineView(events, [note]).noteId).toBe('A')
+    expect(service.pipelineView(events, [note, { ...note, id: 'B' }]).noteId).toBeUndefined()
+  } finally { cleanup() }
+})
+
 it('restores deleted notes and delivery state without overwriting a conflict', async () => {
   const { paths, cleanup } = tempPaths()
   try {

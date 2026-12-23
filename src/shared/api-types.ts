@@ -145,7 +145,7 @@ export interface Snapshot {
   state: 'running' | 'paused' | 'online' | 'offline'
   foreground: { title: string; proc: string; at: number } | null
   events: PollEvent[]
-  pipeline: { title: string; stages: PipelineStage[] }
+  pipeline: { noteId?: string; ambiguous?: boolean; title: string; stages: PipelineStage[] }
   import: ImportProgress
   notes: {
     subjects: SubjectInfo[]

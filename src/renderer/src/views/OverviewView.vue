@@ -22,6 +22,17 @@ const subjects = computed(() => store.subjects)
 const ledger = computed(() => store.snapshot?.notes.ledger)
 const pipelineStages = computed(() => store.snapshot?.pipeline?.stages ?? [])
 const pipelineTitle = computed(() => store.snapshot?.pipeline?.title ?? '')
+const course = computed(() => {
+  const snap = store.snapshot
+  if (snap?.pipeline.noteId) return '笔记已保存'
+  if (snap?.pipeline.ambiguous) return '需要处理 · 有多篇同名笔记，请从列表选择'
+  if (!snap?.engine.fresh) return '需要处理 · 等待引擎连接'
+  if (!snap.control.enabled) return '自动检测已关闭'
+  if (!pipelineTitle.value) return '等待打开课程'
+  const classification = pipelineStages.value.find(stage => stage.key === 'classify')
+  if (classification?.detail.includes('非课程')) return '未生成 · 识别为非课程'
+  return classification?.done ? '正在整理' : '已检测到视频'
+})
 const activeStage = computed(() => pipelineStages.value.findIndex((stage) => !stage.done))
 const foreground = computed(() => store.snapshot?.foreground ?? null)
 const stateInfo = computed(() => engineStateInfo(store.state))
@@ -79,11 +90,13 @@ function pipelineDetail(detail: string): string {
 
         <div class="now-pipeline">
           <div class="pipeline-head">
-            <span class="pipeline-title">{{ pipelineTitle || '一节课的去向' }}</span>
+            <span class="pipeline-title">{{ course }}</span>
             <span v-if="pipelineStages.length" class="pipeline-progress">
               {{ pipelineStages.filter((stage) => stage.done).length }}/{{ pipelineStages.length }} 步完成
             </span>
           </div>
+          <p v-if="pipelineTitle" class="now-meta">最近课程 · {{ pipelineTitle }}</p>
+          <button v-if="store.snapshot?.pipeline.noteId" class="text-button" @click="openNote(store.snapshot.pipeline.noteId)">查看本节笔记</button>
           <ol v-if="pipelineStages.length" class="pipeline-steps">
             <li
               v-for="(stage, index) in pipelineStages"
@@ -104,7 +117,7 @@ function pipelineDetail(detail: string): string {
               </span>
             </li>
           </ol>
-          <p v-else class="quiet">等引擎跑起来后，这里会显示这节课走到了哪一步。</p>
+          <p v-else class="quiet">暂无课程记录。</p>
         </div>
 
         <div class="now-foot">
