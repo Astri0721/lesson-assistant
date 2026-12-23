@@ -158,6 +158,15 @@ describe('service helpers', () => {
       const summary = service.importSummary()
       expect(summary.errors).toBe(4)
       expect(summary.results).toHaveLength(20)
+      expect(() => service.retryImport('old', 20)).toThrow('已更换')
+      expect(() => service.retryImport(job.id, 20)).toThrow('原分集')
+      job.episodes = episodes.map(ep => ({ ...ep, cid: ep.index + 100 }))
+      writeFileSync(paths.importJobPath, JSON.stringify(job))
+      expect(() => service.retryImport(job.id, 2)).toThrow('最多')
+      expect(service.retryImport(job.id, 20).queued).toBe(4)
+      const next = JSON.parse(readFileSync(paths.importJobPath, 'utf8'))
+      expect(next.episodes.map((ep: { cid: number }) => ep.cid)).toEqual([101, 102, 103, 104])
+      expect(() => service.retryImport(job.id, 20)).toThrow('已更换')
     } finally {
       cleanup()
     }

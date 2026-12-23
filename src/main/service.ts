@@ -606,6 +606,29 @@ export class LessonService {
     }
   }
 
+  retryImport(jobId: string, maxEpisodes: number) {
+    const core = this.core()
+    const job = core.readJsonSafe(this.paths.importJobPath, null)
+    const status = core.readJsonSafe(this.paths.importStatusPath, null)
+    if (!jobId || job?.id !== jobId || status?.jobId !== jobId) throw new Error('原任务已更换，请刷新进度')
+    if (!['done', 'error', 'cancelled'].includes(status.state)) throw new Error('原任务尚未结束')
+    if (!Array.isArray(status.results) || !Array.isArray(job.episodes) || !job.collection?.kind)
+      throw new Error('原任务信息不完整，请重新解析原链接')
+    const failed = new Set<number>()
+    for (const row of status.results) {
+      if (row?.ok === false && !row.skipped) failed.add(row.index)
+    }
+    if (!failed.size) throw new Error('没有可重试的失败集')
+    const episodes = job.episodes.filter((ep: { index: number }) => failed.has(ep?.index))
+    for (const ep of episodes) {
+      if (!Number.isInteger(ep.index) || !failed.delete(ep.index) || !ep.bvid ||
+          (job.collection.kind === 'multipart' && !ep.cid))
+        throw new Error('无法确认原分集，请重新解析原链接')
+    }
+    if (failed.size) throw new Error('原任务缺少分集，请重新解析原链接')
+    return this.startImport({ episodes, maxEpisodes, collection: job.collection, autoDeliver: job.options?.autoDeliver })
+  }
+
   startImport(body: Record<string, unknown>) {
     const episodes = Array.isArray(body.episodes) ? (body.episodes as Array<Record<string, unknown>>) : []
     if (episodes.length === 0) throw new Error('没有勾选任何一集')
