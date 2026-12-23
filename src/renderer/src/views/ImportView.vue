@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { storeToRefs } from 'pinia'
 import { computed, ref } from 'vue'
 import { useDialog, useMessage } from 'naive-ui'
 import { useAppStore } from '@/stores/app'
@@ -11,10 +12,8 @@ const store = useAppStore()
 const message = useMessage()
 const dialog = useDialog()
 
-const input = ref('')
+const { importInput: input, importLimit: maxEpisodes, importDelivery: autoDeliver } = storeToRefs(store)
 const resolving = ref(false)
-const maxEpisodes = ref(20)
-const autoDeliver = ref(false)
 const episodeScope = ref<'all' | 'new'>('all')
 const resultFilter = ref<'all' | 'failed' | 'skipped'>('all')
 

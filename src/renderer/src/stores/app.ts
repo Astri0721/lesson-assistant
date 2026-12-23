@@ -27,6 +27,9 @@ export const useAppStore = defineStore('app', () => {
 
   const resolved = ref<ResolvedImport | null>(null)
   const importSelected = ref<number[]>([])
+  const importInput = ref('')
+  const importLimit = ref(20)
+  const importDelivery = ref(false)
   const importing = ref(false)
 
   const state = computed(() => snapshot.value?.state ?? 'offline')
@@ -226,6 +229,9 @@ export const useAppStore = defineStore('app', () => {
     resolved,
     importSelected,
     importing,
+    importInput,
+    importLimit,
+    importDelivery,
     state,
     control,
     notes,

@@ -21,3 +21,15 @@ it('keeps the original draft on failed save and only switches after confirmation
   await app.selectNote('B', 'discard')
   expect(app.editorBody).toBe('new')
 })
+
+it('retains the import form across page visits', () => {
+  const store = useAppStore()
+  store.importInput = 'BVabc'
+  store.importLimit = 12
+  store.importSelected = [4, 6]
+  store.importDelivery = true
+  store.openNotes()
+  expect(useAppStore()).toMatchObject({
+    importInput: 'BVabc', importLimit: 12, importSelected: [4, 6], importDelivery: true, importing: false,
+  })
+})
