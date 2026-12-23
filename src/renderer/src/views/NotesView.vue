@@ -85,22 +85,11 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 async function onSelect(row: NoteSummary) {
-  if (row.id === store.selectedId) return
-  const switchTo = async () => {
+  try {
     await store.selectNote(row.id)
-    moveSubject.value = row.subject
+  } catch (error) {
+    message.error(String(error))
   }
-  if (dirty.value) {
-    dialog.warning({
-      title: '这篇笔记还有没保存的修改',
-      content: '切换之后这些修改会丢掉。',
-      positiveText: '放弃修改并切换',
-      negativeText: '继续编辑',
-      onPositiveClick: switchTo,
-    })
-    return
-  }
-  await switchTo()
 }
 
 async function save() {

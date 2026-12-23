@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, type Component } from 'vue'
-import { useMessage } from 'naive-ui'
+import { NModal, useMessage } from 'naive-ui'
 import * as api from '@/api'
 import { useAppStore } from '@/stores/app'
 import { useTheme } from '@/composables/useTheme'
@@ -199,10 +199,7 @@ onMounted(async () => {
     if (target.studyId) {
       store.openStudy(target.studyId)
     } else if (target.noteId) {
-      store.noteSearch = ''
-      store.noteSubjectFilter = ''
-      store.activeTab = 'notes'
-      void store.selectNote(target.noteId)
+      void store.selectNote(target.noteId).catch(e => message.error(errorText(e)))
     } else if (target.tab && allTabs.some((tab) => tab.key === target.tab)) {
       store.activeTab = target.tab
     }
@@ -224,6 +221,14 @@ onBeforeUnmount(() => {
   store.disconnect()
   stopNavigate?.()
 })
+async function finishDraft(choice: 'save' | 'discard') {
+  try {
+    await store.selectNote(store.draftTarget, choice)
+  } catch (error) {
+    store.activeTab = 'notes'
+    message.error(errorText(error))
+  }
+}
 </script>
 
 <template>
@@ -369,6 +374,14 @@ onBeforeUnmount(() => {
 
     <CommandPalette v-model:open="commandOpen" />
   </div>
+  <NModal preset="dialog" title="笔记修改尚未保存" :show="!!store.draftTarget"
+    @update:show="show => { if (!show) store.draftTarget = '' }">
+    <template #action>
+      <n-button @click="store.draftTarget = ''; store.activeTab = 'notes'">继续编辑</n-button>
+      <n-button @click="finishDraft('discard')">放弃修改</n-button>
+      <n-button type="primary" @click="finishDraft('save')">保存并切换</n-button>
+    </template>
+  </NModal>
 </template>
 
 <style scoped>

@@ -39,8 +39,7 @@ const latestStatus = computed(() => (latest.value ? noteStatusInfo(latest.value)
 const pollSeconds = computed(() => Math.round((store.control?.pollIntervalMs ?? 15000) / 1000))
 
 function openNote(id: string) {
-  store.openNotes()
-  void store.selectNote(id)
+  void store.selectNote(id).catch(e => store.lastError = String(e))
 }
 
 function openSubject(subject = '') {
