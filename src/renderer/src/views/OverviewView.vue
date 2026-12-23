@@ -18,6 +18,9 @@ const sortedNotes = computed(() =>
 )
 const latest = computed<NoteSummary | null>(() => sortedNotes.value[0] ?? null)
 const recentOthers = computed(() => sortedNotes.value.slice(1, 3))
+const resume = computed(() => store.studyItems.find(item => item.id === store.studySelectedId)
+  ?? store.studyItems.find(item => item.quizCount)
+  ?? store.studyItems[0])
 const subjects = computed(() => store.subjects)
 const ledger = computed(() => store.snapshot?.notes.ledger)
 const pipelineStages = computed(() => store.snapshot?.pipeline?.stages ?? [])
@@ -161,8 +164,13 @@ function pipelineDetail(detail: string): string {
 
         <article class="panel ledger-card">
           <div class="panel-head compact">
-            <h3>小账本</h3>
+            <h3>继续复习</h3>
+            <button class="text-button" @click="store.openStudy()">全部资料</button>
           </div>
+          <button v-if="resume" class="latest-title" @click="store.openStudy(resume.id)">{{ resume.title }}</button>
+          <button v-else class="text-button" @click="store.openStudy()">导入资料</button>
+          <details class="diagnostics">
+            <summary>学习统计与诊断</summary>
           <dl class="stat-grid">
             <div>
               <dt>学科</dt>
@@ -186,6 +194,9 @@ function pipelineDetail(detail: string): string {
             {{ ledger?.counts.failed ?? 0 }} · 放弃 {{ ledger?.counts.gaveup ?? 0 }}
             {{ ledger?.primed ? ' · 已初始化' : ' · 未初始化' }}
           </p>
+          <p class="ledger-foot">引擎心跳 · {{ store.snapshot?.engine.fresh ? '正常' : '未连接' }}</p>
+          <button class="text-button" @click="store.activeTab = 'logs'">查看日志</button>
+          </details>
         </article>
       </aside>
     </section>
@@ -457,6 +468,9 @@ function pipelineDetail(detail: string): string {
 .ledger-card {
   padding: var(--panel-pad);
 }
+
+.diagnostics { margin-top: 14px; border-top: 1px solid var(--line); }
+.diagnostics summary { padding: 12px 0; cursor: pointer; color: var(--muted); }
 
 .stat-grid {
   display: grid;
