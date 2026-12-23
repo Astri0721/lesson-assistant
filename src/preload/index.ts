@@ -23,6 +23,7 @@ const api: LessonIpcApi = {
   retryImport: (jobId, limit) => ipcRenderer.invoke(IpcChannels.retryImport, jobId, limit),
   listTrash: () => ipcRenderer.invoke(IpcChannels.listTrash),
   restoreNote: (id) => ipcRenderer.invoke(IpcChannels.restoreNote, id),
+  studyFromNote: (id) => ipcRenderer.invoke(IpcChannels.studyFromNote, id),
   cancelImport: () => ipcRenderer.invoke(IpcChannels.importCancel),
   getDshStatus: () => ipcRenderer.invoke(IpcChannels.dshStatus),
   refreshDsh: () => ipcRenderer.invoke(IpcChannels.dshRefresh),

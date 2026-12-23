@@ -149,6 +149,18 @@ function remove() {
   })
 }
 
+async function addToStudy() {
+  if (dirty.value) return message.warning('请先保存修改，再加入复习')
+  busy.value = true
+  try {
+    const result = await window.lessonApi.studyFromNote(store.selectedId)
+    await store.refresh()
+    message.info(result.duplicate ? '已打开这篇笔记的复习资料' : '已将保存的笔记加入复习')
+    store.openStudy(result.id)
+  } catch (error) { message.error(String(error)) }
+  finally { busy.value = false }
+}
+
 async function redeliver() {
   try {
     const result = (await store.redeliverNote()) as { queued?: boolean; duplicate?: boolean; message?: string }
@@ -273,6 +285,7 @@ async function recategorize() {
               <button :class="{ active: store.previewMode }" @click="store.previewMode = true">预览</button>
             </div>
             <n-button size="small" type="primary" :disabled="!dirty" :loading="busy" @click="save">保存</n-button>
+            <n-button size="small" :disabled="busy" @click="addToStudy">加入复习</n-button>
             <n-button size="small" @click="redeliver">重新投递</n-button>
             <n-button size="small" type="error" ghost @click="remove">删除</n-button>
           </div>

@@ -214,6 +214,23 @@ export class StudyService {
     }
   }
 
+  importNote(note: { id: string; title: string; subject: string; hash: string; body: string }) {
+    this.ensureDirs()
+    const existing = this.snapshot().items.find(item =>
+      item.sourceNote?.id === note.id && item.sourceNote.hash === note.hash)
+    if (existing) return { id: existing.id, duplicate: true }
+    const id = randomUUID().replace(/-/g, '')
+    const fileName = note.title.replace(/[\\/:*?"<>|]/g, '_') + '.md'
+    const meta = this.newMeta(id, fileName, 'text', note.subject)
+    meta.sourceNote = { id: note.id, hash: note.hash }
+    mkdirSync(this.itemDir(id), { recursive: true })
+    writeFileSync(join(this.itemDir(id), 'source.md'), note.body, 'utf8')
+    this.writeMeta(meta)
+    this.queue.push({ id, fileName, subject: meta.subject, kind: meta.kind })
+    void this.drain()
+    return { id, duplicate: false }
+  }
+
   async importPaths(files: string[], subjectInput: string): Promise<StudyImportResult> {
     this.ensureDirs()
     const subject = cleanSubject(subjectInput)

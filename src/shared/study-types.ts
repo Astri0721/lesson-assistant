@@ -33,6 +33,7 @@ export interface StudyDocument {
 }
 
 export interface StudyMeta {
+  sourceNote?: { id: string; hash: string }
   id: string
   title: string
   subject: string

@@ -1,5 +1,6 @@
 import * as core from '../src/shared/notes-core.mjs'
-import { describe, expect, it } from 'vitest'
+import { StudyService } from '../src/main/study'
+import { describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -26,6 +27,18 @@ function tempPaths() {
 function normTitle(title: string): string {
   return title.replace(/\s+/g, '')
 }
+
+it('deduplicates saved note snapshots by source and content', () => {
+  const { paths, cleanup } = tempPaths()
+  try {
+    const service = new StudyService(paths)
+    vi.spyOn(service as any, 'drain').mockResolvedValue(undefined)
+    const note = { id: '科#题', title: '题', subject: '科', body: '内容', hash: 'abc' }
+    const first = service.importNote(note)
+    expect(service.importNote(note)).toEqual({ id: first.id, duplicate: true })
+    expect(service.importNote({ ...note, hash: 'updated', body: '更新' }).id).not.toBe(first.id)
+  } finally { cleanup() }
+})
 
 describe('service helpers', () => {
   it('cleans multipart prefixes from episode titles', () => {
