@@ -55,6 +55,10 @@ function pipelineDetail(detail: string): string {
   <div class="home">
     <SetupGuide v-if="!dshReady" />
 
+    <div v-if="store.snapshot && !store.snapshot.engine.fresh" class="notice warn">
+      <span>未收到近期引擎心跳。自动记录、批量导入和资料整理等待引擎，本地笔记和已有练习可用。</span>
+      <button class="text-button" @click="store.activeTab = 'settings'">检查 DSH</button>
+    </div>
     <section class="hero-grid">
       <article class="panel now-card">
         <div class="now-top">

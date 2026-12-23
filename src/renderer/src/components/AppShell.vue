@@ -42,7 +42,9 @@ const collapsed = computed(() => appearance.value.sidebarCollapsed)
 const appliedHint = computed(() => {
   const engine = store.snapshot?.engine.raw
   const applied = engine && typeof engine === 'object' ? (engine as { applied?: { enabled?: boolean } }).applied : undefined
-  if (!applied || applied.enabled === undefined) return ''
+  if (!store.snapshot?.engine.fresh) return '等待引擎确认'
+  if (typeof applied?.enabled !== 'boolean') return '等待引擎确认'
+  if (applied.enabled !== enabled.value) return '引擎仍为' + (applied.enabled ? '开' : '关') + '，等待同步'
   return '引擎已生效：' + (applied.enabled ? '开' : '关')
 })
 
@@ -162,7 +164,7 @@ function onLogoClick() {
 async function toggleEnabled(value: boolean) {
   try {
     await store.setControl({ enabled: value })
-    message.success(value ? '已开启：恢复检测与知识笔记生成' : '已关闭：不检测、不总结、不写笔记')
+    message.success('已保存设置，等待引擎确认')
   } catch (error) {
     message.error(errorText(error))
   }
@@ -332,7 +334,7 @@ async function finishDraft(choice: 'save' | 'discard') {
             启动引擎
           </n-button>
           <div class="gen-control" :title="stateTitle">
-            <span class="gen-label">生成</span>
+            <span class="gen-label">自动检测并记笔记</span>
             <n-switch :value="enabled" size="small" @update:value="toggleEnabled" />
             <span class="gen-state">{{ enabled ? '开' : '关' }}</span>
           </div>

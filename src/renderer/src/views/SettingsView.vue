@@ -380,9 +380,10 @@ onMounted(() => {
           <div>
             <h3>DSH 环境与插件</h3>
             <p>安装或更新插件后，需要重启 DSH 才会生效。</p>
+            <p v-if="dsh && !dsh.dshExeExists">未找到 DSH Desktop，无法自动重启。请退出并重新启动 DSH 或重启命令行服务，再点「重新检测」。</p>
           </div>
           <div class="panel-actions">
-            <n-button size="small" :loading="dshLoading" @click="loadDsh(true)">重新检查</n-button>
+            <n-button size="small" :loading="dshLoading" @click="loadDsh(true)">重新检测</n-button>
             <n-button size="small" :disabled="!dsh?.cli" @click="openDshGui">打开 DSH 界面</n-button>
             <n-button size="small" :disabled="!dsh?.dshExeExists || setupBusy" @click="restartDsh">重启 DSH</n-button>
             <n-button size="small" :disabled="setupBusy" :loading="installing === 'config'" @click="applyConfig">仅写入插件配置</n-button>

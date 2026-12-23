@@ -183,7 +183,7 @@ const filterOptions = computed(() => [
         </div>
         <div v-if="control && !control.enabled" class="notice warn">
           <AppIcon name="alert" :size="15" />
-          <span>应用已关闭生成：还会继续观察窗口，但不会生成新笔记。</span>
+          <span>已设置关闭自动检测并记笔记。引擎确认后停止自动记录。</span>
         </div>
         <p class="fg-note">
           助手只会把前台窗口当作线索；B 站、浏览器和视频标题的识别，都在这张卡下面进行。
