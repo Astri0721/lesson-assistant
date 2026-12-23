@@ -24,6 +24,7 @@ const api: LessonIpcApi = {
   listTrash: () => ipcRenderer.invoke(IpcChannels.listTrash),
   restoreNote: (id) => ipcRenderer.invoke(IpcChannels.restoreNote, id),
   studyFromNote: (id) => ipcRenderer.invoke(IpcChannels.studyFromNote, id),
+  studyReference: (id, questionId) => ipcRenderer.invoke(IpcChannels.studyReference, id, questionId),
   cancelImport: () => ipcRenderer.invoke(IpcChannels.importCancel),
   getDshStatus: () => ipcRenderer.invoke(IpcChannels.dshStatus),
   refreshDsh: () => ipcRenderer.invoke(IpcChannels.dshRefresh),

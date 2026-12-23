@@ -24,6 +24,7 @@ export const IpcChannels = {
   listTrash: 'notes:trash',
   restoreNote: 'notes:restore',
   studyFromNote: 'study:from-note',
+  studyReference: 'study:reference',
   importCancel: 'import:cancel',
   dshStatus: 'dsh:status',
   dshRefresh: 'dsh:refresh',
@@ -249,6 +250,7 @@ export interface LessonIpcApi {
   listTrash: () => Promise<{ id: string; title: string; subject: string }[]>
   restoreNote: (id: string) => Promise<ActionOkResult>
   studyFromNote: (id: string) => Promise<{ id: string; duplicate: boolean }>
+  studyReference: (id: string, questionId: string) => Promise<{ label: string; text: string }>
   cancelImport: () => Promise<ImportCancelResult>
   getDshStatus: () => Promise<DshStatusResult>
   refreshDsh: () => Promise<DshStatusResult>

@@ -528,6 +528,20 @@ export class StudyService {
     }
   }
 
+  reference(id: string, questionId: string) {
+    const detail = this.detail(id)
+    const question = detail?.quiz?.questions.find(q => q.id === questionId)
+    if (!detail || !question) throw new Error('资料或题目已变更，请重新打开练习')
+    const ref = question.point?.trim()
+    const points = detail.result?.keyPoints.filter(p => ref && (p.text === ref || p.source === ref)) ?? []
+    if (points.length === 1) return { label: points[0].source || '对应重点', text: points[0].text }
+    if (!existsSync(this.documentFile(id))) throw new Error('原文已移除')
+    const doc = JSON.parse(readFileSync(this.documentFile(id), 'utf8')) as StudyDocument
+    const block = ref && doc.blocks?.find(b => b.ref === ref)
+    if (block) return { label: block.ref, text: block.text }
+    return { label: '未定位到具体段落 · ' + detail.meta.title, text: doc.text || '暂无可读原文' }
+  }
+
   detail(id: string): StudyDetail | null {
     const meta = this.readMeta(id)
     if (!meta) return null

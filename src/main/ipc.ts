@@ -79,6 +79,7 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
   ipcMain.handle(IpcChannels.listTrash, () => service.listTrash())
   ipcMain.handle(IpcChannels.restoreNote, (_event, id: unknown) => service.restoreNote(parseId(id, '回收站编号')))
   ipcMain.handle(IpcChannels.studyFromNote, (_event, id: unknown) => studyService.importNote(service.getNote(parseId(id, '笔记编号')).note))
+  ipcMain.handle(IpcChannels.studyReference, (_event, id: unknown, questionId: unknown) => studyService.reference(parseId(id, '资料编号'), parseId(questionId, '题号')))
   ipcMain.handle(IpcChannels.importCancel, () => service.cancelImport())
 
   ipcMain.handle(IpcChannels.studyPickFiles, async () => {

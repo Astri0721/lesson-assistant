@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useDialog, useMessage } from 'naive-ui'
+import { NModal, useDialog, useMessage } from 'naive-ui'
 import * as api from '@/api'
 import { useAppStore } from '@/stores/app'
 import type {
@@ -434,6 +434,17 @@ async function answerCurrent(choice: number) {
   }
 }
 
+const reference = ref<{ label: string; text: string } | null>(null)
+async function reviewPoint() {
+  const id = selectedId.value
+  const question = currentQuestion.value
+  if (!question) return
+  try {
+    const result = await window.lessonApi.studyReference(id, question.id)
+    if (id === selectedId.value && question.id === currentQuestion.value?.id) reference.value = result
+  } catch (e) { message.error(String(e)) }
+}
+
 function optionClass(index: number): Record<string, boolean> {
   const question = currentQuestion.value
   const answer = currentAnswer.value
@@ -749,6 +760,12 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
                       <strong>{{ currentAnswer.correct ? '回答正确' : '回答错误' }}</strong>
                       <span>正确答案：{{ String.fromCharCode(65 + currentQuestion.answer) }}</span>
                     </div>
+                    <button class="text-button" @click="reviewPoint">回看重点与原文</button>
+                    <NModal preset="card" :show="!!reference" :title="reference?.label" style="width:min(660px,90vw)"
+                      @update:show="show => { if (!show) reference = null }">
+                      <div style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:60vh;overflow:auto" tabindex="0">{{ reference?.text }}</div>
+                      <button class="text-button" @click="reference = null">返回当前题</button>
+                    </NModal>
                     <p v-if="currentQuestion.explanation">{{ currentQuestion.explanation }}</p>
                   </div>
                   <div class="quiz-nav">
