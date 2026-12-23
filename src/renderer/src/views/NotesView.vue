@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { NModal, useDialog, useMessage } from 'naive-ui'
+import { useListDetail } from '@/composables/useListDetail'
 import { useAppStore } from '@/stores/app'
 import type { NoteSummary } from '@/types'
 import { formatDateTime, formatRelative } from '@/utils/format'
@@ -9,6 +10,9 @@ import { mdToHtml } from '@/utils/md'
 import AppIcon from '@/components/AppIcon.vue'
 
 const store = useAppStore()
+const { showingDetail, listPane, backButton, showList, showDetail } =
+  useListDetail(computed(() => store.selectedId), !!store.selectedId)
+watch(() => store.selectedId, id => { if (id) showDetail() })
 const message = useMessage()
 const dialog = useDialog()
 
@@ -86,6 +90,7 @@ function onKeydown(event: KeyboardEvent) {
 
 async function onSelect(row: NoteSummary) {
   try {
+    if (row.id === store.selectedId) return showDetail()
     await store.selectNote(row.id)
   } catch (error) {
     message.error(String(error))
@@ -205,8 +210,8 @@ async function recategorize() {
 </script>
 
 <template>
-  <div class="notes-layout">
-    <aside class="panel list-panel">
+  <div class="notes-layout" :class="{ viewing: showingDetail && current }">
+    <aside ref="listPane" class="panel list-panel">
       <div class="list-head">
         <n-button size="small" @click="showTrash">回收站</n-button>
         <NModal v-model:show="trashOpen" preset="card" title="笔记回收站" style="width:min(540px,92vw)">
@@ -269,6 +274,7 @@ async function recategorize() {
     </aside>
 
     <section class="panel editor-panel">
+      <button ref="backButton" class="text-button back-list" @click="showList">返回笔记列表</button>
       <template v-if="current">
         <header class="editor-head">
           <div class="editor-title">
@@ -635,5 +641,16 @@ async function recategorize() {
     height: calc(100vh - 132px);
     min-height: 360px;
   }
+}
+.back-list { display: none; }
+@media (max-width: 980px) {
+  .notes-layout { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .notes-layout.viewing .list-panel, .notes-layout:not(.viewing) .editor-panel { display: none; }
+  .notes-layout .list-panel { height: max(360px, calc(100vh - 140px)); }
+  .back-list { display: block; align-self: flex-start; }
+  .editor-panel { height: auto; overflow: visible; }
+  .editor-canvas { min-height: 260px; }
+  .editor-head, .editor-actions, .editor-tags { flex-wrap: wrap; gap: 8px; }
+  .editor-title { flex-basis: 100%; }
 }
 </style>

@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { NModal, useDialog, useMessage } from 'naive-ui'
 import * as api from '@/api'
+import { useListDetail } from '@/composables/useListDetail'
 import { useAppStore } from '@/stores/app'
 import type {
   StudyDetail,
@@ -43,6 +44,9 @@ const selectedId = computed({
     store.studySelectedId = value
   },
 })
+
+const { showingDetail, listPane, backButton, showList, showDetail } =
+  useListDetail(selectedId, !!selectedId.value)
 
 const subjectNames = computed(() => {
   const names = new Set<string>()
@@ -153,6 +157,7 @@ function progressStatus(status: StudyStatus): 'success' | 'warning' | 'error' {
 
 function selectItem(id: string) {
   selectedId.value = id
+  showDetail()
 }
 
 async function loadDetail(id: string) {
@@ -246,7 +251,7 @@ function fileToDataUrl(file: File): Promise<string> {
 
 function pickFirstImported(results: Array<{ ok: boolean; imported: number; items?: StudyMeta[]; errors?: string[] }>) {
   const first = results.flatMap((row) => row.items ?? [])[0]
-  if (first) selectedId.value = first.id
+  if (first) selectItem(first.id)
   const errors = results.flatMap((row) => row.errors ?? [])
   if (errors.length) message.warning(errors[0]!)
   const imported = results.reduce((sum, row) => sum + (row.imported || 0), 0)
@@ -554,8 +559,8 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
       </div>
     </section>
 
-    <div class="study-layout">
-      <section class="panel list-panel">
+    <div class="study-layout" :class="{ viewing: showingDetail && selectedMeta }">
+      <section ref="listPane" class="panel list-panel">
         <div class="panel-head compact">
           <div>
             <h3>资料列表</h3>
@@ -626,6 +631,7 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
       </section>
 
       <section class="panel detail-panel">
+        <button ref="backButton" class="text-button back-list" @click="showList">返回资料列表</button>
         <template v-if="selectedMeta">
           <div class="detail-head">
             <div class="detail-title">
@@ -1602,5 +1608,14 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
     position: static;
     max-height: 300px;
   }
+}
+.back-list { display: none; }
+@media (max-width: 980px) {
+  .study-layout { grid-template-columns: minmax(0, 1fr); }
+  .study-layout.viewing .list-panel, .study-layout:not(.viewing) .detail-panel { display: none; }
+  .study-layout .list-panel { position: static; max-height: max(320px, 65vh); }
+  .back-list { display: block; margin-bottom: 10px; }
+  .detail-head, .detail-actions, .quiz-toolbar, .quiz-nav { flex-wrap: wrap; gap: 8px; }
+  .detail-title, .item-title, .detail-notice { overflow-wrap: anywhere; min-width: 0; }
 }
 </style>

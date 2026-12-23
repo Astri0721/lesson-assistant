@@ -570,7 +570,9 @@ function cancel() {
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 980px) {
+  .panel-head, .import-controls { flex-wrap: wrap; }
+  .panel-head > div { min-width: 0; overflow-wrap: anywhere; }
   .link-row {
     grid-template-columns: minmax(0, 1fr);
   }

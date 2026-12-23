@@ -335,7 +335,7 @@ async function finishDraft(choice: 'save' | 'discard') {
           </n-button>
           <div class="gen-control" :title="stateTitle">
             <span class="gen-label">自动检测并记笔记</span>
-            <n-switch :value="enabled" size="small" @update:value="toggleEnabled" />
+            <n-switch aria-label="自动检测并记笔记" :value="enabled" size="small" @update:value="toggleEnabled" />
             <span class="gen-state">{{ enabled ? '开' : '关' }}</span>
           </div>
         </div>
@@ -1056,7 +1056,7 @@ async function finishDraft(choice: 'save' | 'discard') {
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 980px) {
   .platform-win .topbar {
     padding-right: 144px;
   }
