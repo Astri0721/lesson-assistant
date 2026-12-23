@@ -72,6 +72,10 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
   ipcMain.handle(IpcChannels.importStart, (_event, payload: unknown) =>
     service.startImport(parseImportStartPayload(payload) as unknown as Record<string, unknown>),
   )
+  ipcMain.handle(IpcChannels.retryImport, (_event, jobId: unknown, limit: number) => {
+    if (!Number.isInteger(limit) || limit < 1 || limit > 60) throw new Error('导入上限无效')
+    return service.retryImport(parseId(jobId, '任务 ID'), limit)
+  })
   ipcMain.handle(IpcChannels.importCancel, () => service.cancelImport())
 
   ipcMain.handle(IpcChannels.studyPickFiles, async () => {
