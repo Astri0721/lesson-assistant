@@ -100,9 +100,11 @@ App 自己的设置和日志在 Electron 用户数据目录：`%APPDATA%\lesson-
 
 - Windows（当前只支持 Windows）
 - Node.js `^22.18.0 || >=24.12.0`，包管理器 `pnpm`
-- 已安装 DSH（`dsh` 命令或桌面版 `DSH Desktop.exe`）
+- 当前自动配置需要可用的 `dsh` 命令和已初始化的配置目录，默认使用 Web 环境（`web`）。
 - 四个插件已随安装包内置，首次配置不依赖 GitHub 下载；仅内置文件缺失时回退联网安装
 - **不需要 Python / python-docx**（Word 由内置 JS 转换器生成）
+
+**仅安装 DSH Desktop 的用户请注意**　现在可以在设置中选择「自动识别」或「DSH Desktop」。首次使用前请启动 Desktop 完成 profile 初始化，再完全退出并点「重新检测」。课程助手会使用 Desktop 随附的 `resources/runtime/cli/bin/dsh.cmd` 管理 `desktop` profile。真实 Desktop 版本和插件生效仍需按 [M3 验收](todo.md#m3)核对。
 
 ## 安装依赖、开发与构建
 

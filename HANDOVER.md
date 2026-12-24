@@ -198,6 +198,14 @@ pnpm dist          # electron-builder（NSIS + portable）
 - [M2 · P2](todo.md#m2) 从切页恢复、笔记与复习互通开始，再调整首页与小窗口布局。导航合并和跨资料错题本先评估。
 - 每次提交附相关测试和文档，签名后验签。发布前单独核对 P0 实机结果及[发布检查](todo.md#发布前核对)。
 
+### M3 · DSH Desktop 适配（P0，代码已完成）
+
+实施顺序和三种环境的验收标准见 [M3 清单](todo.md#m3)。本机用模拟 Desktop 目录验证了入口和 profile 隔离，尚未验证真实 Desktop 安装实例。
+
+- `@deepseek-ai/dsh` 的 `README.zh.md` 和 `parseDshArgs()` 表明，npm CLI 会拒绝对保留的 `desktop` profile 执行插件管理。Desktop 随附的 `resources/runtime/cli/bin/dsh.cmd` 可管理已初始化的专属 profile。
+- [环境检测](src/main/dsh.ts)区分自动、Desktop 和 Web。Desktop 模式使用 `$DSH_HOME/profiles/desktop`，要求先启动一次 Desktop，再完全退出后安装插件。自动模式同时发现两套环境时停在选择状态。
+- [笔记桥接插件](plugin/dsh-course-notes/lib/index.js)从 `profileDir` 配置读取 cordis 文件路径，不再固定使用 `profiles/web/cordis.yml`。配置同步、插件安装和回滚使用同一目标 profile。
+
 ### 当前实现与限制
 
 - 插件应用内更新/回滚已覆盖四个内置插件（比较内置源码版本，更新/重装前备份，保留最近 3 份）。
