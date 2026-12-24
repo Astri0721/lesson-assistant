@@ -254,68 +254,55 @@ export function parseNoteFile(text) {
   return { meta, body: String(text).slice(m[0].length).trim() }
 }
 
-/** 在笔记中心里找某篇笔记的文件（命名规则 <时间戳>-<安全标题>[-hash8].md）。 */
-export function findNoteFile(notesDir, subject, title) {
-  const dir = join(notesDir, safeSegment(subject, '未分类'))
-  if (!existsSync(dir)) return null
+// 笔记中心可能是 Obsidian 仓库。只新增文件，绝不按标题清理、改名或覆盖。
+function noteDirectory(notesDir, subject) {
+  const segment = safeSegment(subject, '未分类')
+  if (/^\.+$/.test(segment)) throw new Error('学科目录无效')
+  return join(notesDir, segment)
+}
+
+function matchingNoteFiles(notesDir, subject, title) {
+  const dir = noteDirectory(notesDir, subject)
+  if (!existsSync(dir)) return []
   const want = safeSegment(title, '未命名视频')
-  for (const entry of readdirSync(dir)) {
-    if (!String(entry).toLowerCase().endsWith('.md')) continue
-    const name = String(entry).slice(0, -3)
-    if (!name.includes(want)) continue
-    const path = join(dir, String(entry))
-    const video = parseNoteFile(readFileSync(path, 'utf8')).meta['视频']
-    if (video ? normTitle(video) === normTitle(title) : name === want || name.endsWith('-' + want)) return path
+  const matches = []
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith('.md') || !entry.name.includes(want)) continue
+    const path = join(dir, entry.name)
+    const content = readFileSync(path, 'utf8')
+    const { meta, body } = parseNoteFile(content)
+    if (meta['学科'] === subject && normTitle(meta['视频']) === normTitle(title)) {
+      matches.push({ path, content, body })
+    }
   }
-  return null
+  return matches
+}
+
+export function findNoteFile(notesDir, subject, title) {
+  const matches = matchingNoteFiles(notesDir, subject, title)
+  return matches.length === 1 ? matches[0].path : null
+}
+
+function createNoteFile(notesDir, subject, title, content) {
+  const dir = noteDirectory(notesDir, subject)
+  ensureDir(dir)
+  const base = stamp() + '-' + safeSegment(title, '未命名视频')
+  for (let i = 0; i < 1000; i++) {
+    const file = join(dir, base + (i ? '-' + i : '') + '.md')
+    try {
+      writeFileSync(file, content, { flag: 'wx' })
+      return file
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error
+    }
+  }
+  throw new Error('同名笔记过多，已停止写入')
 }
 
 export function writeNoteFile(notesDir, note) {
-  const dir = join(notesDir, safeSegment(note.subject, '未分类'))
-  ensureDir(dir)
-  const content = noteFileBody(note)
-  const existing = findNoteFile(notesDir, note.subject, note.title)
-  if (existing) {
-    const old = parseNoteFile(readFileSync(existing, 'utf8'))
-    if (old.body === note.body && (old.meta['学科'] || '') === note.subject) return existing
-    atomicWrite(existing, content)
-    return existing
-  }
-  const file = join(dir, stamp() + '-' + safeSegment(note.title, '未命名视频') + '.md')
-  atomicWrite(file, content)
-  return file
-}
-
-export function moveNoteFile(notesDir, fromSubject, title, toSubject) {
-  const source = findNoteFile(notesDir, fromSubject, title)
-  // 清掉同一篇在源学科里的重复副本（历史往返操作可能留下多份）
-  const sourceDir = join(notesDir, safeSegment(fromSubject, '未分类'))
-  const want = safeSegment(title, '未命名视频')
-  if (existsSync(sourceDir)) {
-    for (const entry of readdirSync(sourceDir)) {
-      if (!String(entry).toLowerCase().endsWith('.md')) continue
-      const path = join(sourceDir, String(entry))
-      if (path === source) continue
-      if (String(entry).indexOf(want) !== -1) rmSync(path, { force: true })
-    }
-  }
-  if (!source) return null
-  const targetDir = join(notesDir, safeSegment(toSubject, '未分类'))
-  ensureDir(targetDir)
-  const target = join(targetDir, String(source).split(/[\\/]/).pop())
-  if (source === target) return source
-  if (existsSync(target)) rmSync(target, { force: true })
-  renameSync(source, target)
-  const parsed = parseNoteFile(readFileSync(target, 'utf8'))
-  atomicWrite(target, noteFileBody({ subject: toSubject, title, body: parsed.body, createdAt: parsed.meta['生成时间'] || nowText(), editedAt: nowText() }))
-  return target
-}
-
-export function deleteNoteFile(notesDir, subject, title) {
-  const file = findNoteFile(notesDir, subject, title)
-  if (!file) return false
-  rmSync(file, { force: true })
-  return true
+  const matches = matchingNoteFiles(notesDir, note.subject, note.title)
+  return matches.find(m => m.body === note.body)?.path
+    ?? createNoteFile(notesDir, note.subject, note.title, noteFileBody(note))
 }
 
 /* ───────────────────────── index.md / docx 重生成 ───────────────────────── */
@@ -372,9 +359,9 @@ export async function saveNoteBody(view, { subject, title, body }) {
   if (idx === -1) return { ok: false, error: '手册里找不到这篇笔记：' + subject + ' / ' + title }
   const cleaned = String(body || '').replace(/\s+$/, '')
   if (cleaned.indexOf('## ') !== 0) return { ok: false, error: '笔记正文必须以 "## 标题" 开头' }
+  const noteFile = writeNoteFile(view.notesDir, { subject, title, body: cleaned, editedAt: nowText() })
   manual.blocks[idx] = { title, body: cleaned }
   writeManual(view.manualsDir, subject, manual)
-  const noteFile = writeNoteFile(view.notesDir, { subject, title, body: cleaned, createdAt: nowText(), editedAt: nowText() })
   moveLedgerKey(view.ledgerPath, noteKey(subject, title), noteKey(subject, title), { hash: hashNote(subject, title, cleaned), noteFile, status: 'delivered' })
   const docx = await regenerateDocx({ manualsDir: view.manualsDir, outputDir: view.outputDir, subject })
   return { ok: true, subject, title, files: [manualsPath(view.manualsDir, subject), noteFile], docx }
@@ -401,6 +388,7 @@ export async function recategorizeNote(view, { subject, title, toSubject, create
     return { ok: false, error: '学科「' + target + '」里已有同名笔记，请先改名或删除' }
   }
 
+  const movedFile = writeNoteFile(view.notesDir, { subject: target, title, body: block.body })
   source.blocks.splice(idx, 1)
   destination.blocks.push(block)
   // ⚠️ 顺序很重要：先落目标手册，再落源手册。反过来的话，目标写失败会丢笔记（2026-11-22 实测踩坑）。
@@ -415,7 +403,6 @@ export async function recategorizeNote(view, { subject, title, toSubject, create
   if (!state.subjects[target].videos.some((v) => normTitle(v) === normTitle(title))) state.subjects[target].videos.push(title)
   writeCourseState(view.statePath, state)
 
-  const movedFile = moveNoteFile(view.notesDir, subject, title, target)
   const ledger = readLedger(view.ledgerPath)
   const previous = ledger.notes[noteKey(subject, title)] || {}
   delete ledger.notes[noteKey(subject, title)]
@@ -424,7 +411,7 @@ export async function recategorizeNote(view, { subject, title, toSubject, create
     subject: target,
     title,
     hash: hashNote(target, title, block.body),
-    noteFile: movedFile || previous.noteFile || '',
+    noteFile: movedFile,
     status: previous.status === 'delivered' || previous.status === 'baseline' ? previous.status : 'delivered',
     manualEditedAt: Date.now(),
     attempts: previous.attempts || 0,
@@ -468,20 +455,22 @@ export async function restoreNote(view, id) {
   const ledger = readLedger(view.ledgerPath)
   const key = noteKey(subject, title)
   const state = readCourseState(view.statePath)
-  if (conflict || ledger.notes[key] || findNoteFile(view.notesDir, subject, title))
+  if (conflict || ledger.notes[key])
     throw new Error('已有同名笔记，请先处理冲突')
   manual.blocks.splice(item.index, 0, block)
   const course = state.subjects[subject] ??= { ...item.course, videos: [] }
   course.videos ??= []
-  if (!course.videos.some(v => normTitle(v.title) === normTitle(title))) course.videos.push(video || { title })
-  if (entry) ledger.notes[key] = entry
-  const file = join(view.notesDir, safeSegment(subject), stamp() + '-' + safeSegment(title) + '.md')
-  if (existsSync(file)) throw new Error('同名文件已存在')
-  const originals = [view.ledgerPath, view.statePath, manual.file, file].map(f => [f, existsSync(f) ? readFileSync(f) : null])
+  if (!course.videos.some(v => normTitle(v?.title ?? v) === normTitle(title))) course.videos.push(video || title)
+  // 旧回收站可能保存了 Obsidian 修订版。保留原始字节，冲突时另存。
+  const file = content == null
+    ? writeNoteFile(view.notesDir, { subject, title, body: block.body })
+    : matchingNoteFiles(view.notesDir, subject, title).find(m => m.content === content)?.path
+      ?? createNoteFile(view.notesDir, subject, title, content)
+  if (entry) ledger.notes[key] = { ...entry, noteFile: file }
+  const originals = [view.ledgerPath, view.statePath, manual.file].map(f => [f, existsSync(f) ? readFileSync(f) : null])
   try {
     writeLedger(view.ledgerPath, ledger)
     writeCourseState(view.statePath, state)
-    atomicWrite(file, content ?? noteFileBody({ subject, title, body: block.body }))
     writeManual(view.manualsDir, subject, manual)
   } catch (error) {
     for (const [f, data] of originals) {
@@ -506,7 +495,7 @@ export async function deleteNote(view, { subject, title }) {
   const record = {
     subject, block: manual.blocks[idx], index: idx,
     course: { ...course, videos: undefined },
-    video: course?.videos?.find(v => normTitle(v.title) === normTitle(title)),
+    video: course?.videos?.find(v => normTitle(v?.title ?? v) === normTitle(title)),
     entry: readLedger(view.ledgerPath).notes[noteKey(subject, title)],
     content: file ? readFileSync(file, 'utf8') : null,
   }
@@ -521,7 +510,7 @@ export async function deleteNote(view, { subject, title }) {
   }
   writeCourseState(view.statePath, state)
   removeLedgerKey(view.ledgerPath, noteKey(subject, title))
-  const removedFile = deleteNoteFile(view.notesDir, subject, title)
+  const removedFile = false
   const docx = existsSync(manualsPath(view.manualsDir, subject))
     ? await regenerateDocx({ manualsDir: view.manualsDir, outputDir: view.outputDir, subject })
     : { ok: false, error: '学科手册已空，跳过 docx' }
@@ -541,6 +530,7 @@ export function appendNote(view, { subject, title, body }) {
   if (manual.blocks.some((block) => normTitle(block.title) === normTitle(title))) {
     return { ok: false, duplicate: true, error: '学科「' + subject + '」里已有同名笔记：' + title }
   }
+  const noteFile = writeNoteFile(view.notesDir, { subject, title, body: cleaned })
   manual.blocks.push({ title, body: cleaned })
   writeManual(view.manualsDir, subject, manual)
   const state = readCourseState(view.statePath)
@@ -549,7 +539,6 @@ export function appendNote(view, { subject, title, body }) {
     state.subjects[subject].videos.push(title)
   }
   writeCourseState(view.statePath, state)
-  const noteFile = writeNoteFile(view.notesDir, { subject, title, body: cleaned, createdAt: nowText() })
   return { ok: true, noteFile, subject, title }
 }
 

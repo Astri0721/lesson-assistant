@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import * as biliCore from '../shared/bili.mjs'
 import * as notesCore from '../shared/notes-core.mjs'
 import { DEFAULTS_CONTROL, type AppPaths } from './paths'
@@ -73,7 +73,7 @@ export class LessonService {
   paths: AppPaths
   private foregroundCache: { at: number; value: { title: string; proc: string; at: number } | null } = { at: 0, value: null }
   private foregroundBusy = false
-  private onlineCache = { at: 0, value: false }
+  acceptHeartbeat: (raw: Record<string, unknown>) => boolean = () => true
   private notesCache: { key: string; data: ReturnType<LessonService['buildNotesSummary']> } | null = null
 
   constructor(paths: AppPaths) {
@@ -146,20 +146,8 @@ export class LessonService {
 
   engineFresh(engine: Record<string, any> | null): boolean {
     const ts = engine?.ts
-    return typeof ts === 'number' && Date.now() - ts < 20000
-  }
-
-  async engineOnline(force = false): Promise<boolean> {
-    if (!force && Date.now() - this.onlineCache.at < 3000) return this.onlineCache.value
-    let value = false
-    try {
-      await fetch(this.paths.dshGui + '/', { signal: AbortSignal.timeout(900) })
-      value = true
-    } catch {
-      value = false
-    }
-    this.onlineCache = { at: Date.now(), value }
-    return value
+    return !!engine && typeof ts === 'number' && Date.now() >= ts && Date.now() - ts < 20000
+      && engine.alive !== false && this.acceptHeartbeat(engine)
   }
 
   private waitApplied(want: boolean, timeoutMs: number): Promise<boolean> {
@@ -498,7 +486,7 @@ export class LessonService {
     const events = this.recentEvents(40)
     const foreground = await this.readForeground()
     const fresh = this.engineFresh(engine)
-    const online = fresh || (await this.engineOnline())
+    const online = fresh
     return {
       at: Date.now(),
       control,
@@ -582,7 +570,7 @@ export class LessonService {
       }
       const request = { id: 'r-' + Date.now(), type: 'redeliver', subject: note.subject, title: note.title, at: Date.now() }
       this.writeControl({ requests: [...control.requests, request] })
-      const online = this.engineFresh(this.readEngine()) || (await this.engineOnline())
+      const online = this.engineFresh(this.readEngine())
       return {
         ok: true,
         queued: true,
@@ -708,15 +696,6 @@ export class LessonService {
 
   /* ── 启动 DSH ── */
 
-  async startEngine(): Promise<{ ok: boolean; already?: boolean; started?: boolean; message?: string; error?: string }> {
-    if (!existsSync(this.paths.dshExe)) {
-      return { ok: false, error: '找不到 DSH 可执行文件：' + (this.paths.dshExe || '（未自动检测到）') }
-    }
-    if (await this.engineOnline(true)) return { ok: true, already: true, message: '引擎已在运行' }
-    const child = spawn(this.paths.dshExe, [], { detached: true, stdio: 'ignore', cwd: dirname(this.paths.dshExe) })
-    child.unref()
-    return { ok: true, started: true, message: '已启动 DSH Desktop，等待心跳…' }
-  }
 
   private activeImport(): { total: number; done: number; state: string } | null {
     const core = this.core()

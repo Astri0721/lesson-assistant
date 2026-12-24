@@ -373,6 +373,7 @@ export function apply(ctx, rawConfig = {}) {
     const payload = {
       version: 1,
       alive: true,
+      profileDir: config.profileDir,
       ts: Date.now(),
       pid: process.pid,
       coursemap: engineState.coursemap,
@@ -894,18 +895,18 @@ export function apply(ctx, rawConfig = {}) {
     ensureDir(dir)
     const content = buildNoteFile(note)
     const base = nowStamp() + '-' + safeSegment(note.title, '未命名视频')
-    let file = join(dir, base + '.md')
-    if (existsSync(file)) {
+    for (let i = 0; i < 1000; i++) {
+      const suffix = i === 0 ? '' : '-' + note.hash.slice(0, 8) + (i > 1 ? '-' + i : '')
+      const file = join(dir, base + suffix + '.md')
       try {
+        writeFileSync(file, content, { flag: 'wx' })
+        return file
+      } catch (error) {
+        if (error.code !== 'EEXIST') throw error
         if (readFileSync(file, 'utf8') === content) return file
-      } catch { /* 忽略 */ }
-      file = join(dir, base + '-' + note.hash.slice(0, 8) + '.md')
-      try {
-        if (existsSync(file) && readFileSync(file, 'utf8') === content) return file
-      } catch { /* 忽略 */ }
+      }
     }
-    writeFileSync(file, content, 'utf8')
-    return file
+    throw new Error('同名笔记过多，已停止写入')
   }
 
   function buildPrompt(note) {

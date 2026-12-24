@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useDialog, useMessage } from 'naive-ui'
 import * as api from '@/api'
 import { useAppStore } from '@/stores/app'
+import { useDshActions } from '@/composables/useDshActions'
 import { useTheme } from '@/composables/useTheme'
 import type { AppSettings, ConfigSyncResult, DshEnvStatus } from '@/types'
 import { defaultSettings } from '@/types'
@@ -242,14 +243,7 @@ async function openWorkspace() {
   }
 }
 
-async function openDshGui() {
-  try {
-    const result = await api.openDshGui()
-    if (!result.ok) message.error(result.message ?? '无法打开 DSH 界面')
-  } catch (error) {
-    message.error(error instanceof Error ? error.message : String(error))
-  }
-}
+const { openDsh, pending, locating, settings: locateDsh, label: openLabel, status: runtimeStatus } = useDshActions()
 
 function restartDsh() {
   dialog.warning({
@@ -322,6 +316,7 @@ const allReady = computed(() =>
 )
 
 onMounted(() => {
+  if (locating.value) void locateDsh()
   void loadSettings()
   void loadDsh()
 })
@@ -381,12 +376,12 @@ onMounted(() => {
           <div>
             <h3>DSH 环境与插件</h3>
             <p>安装或更新插件后，需要重启 DSH 才会生效。</p>
-            <p v-if="dsh && !dsh.dshExeExists">未找到 DSH Desktop，无法自动重启。请退出并重新启动 DSH 或重启命令行服务，再点「重新检测」。</p>
+            <p>{{ runtimeStatus }}</p>
           </div>
           <div class="panel-actions">
             <n-button size="small" :loading="dshLoading" @click="loadDsh(true)">重新检测</n-button>
-            <n-button size="small" :disabled="!dsh?.cli" @click="openDshGui">打开 DSH 界面</n-button>
-            <n-button size="small" :disabled="!dsh?.dshExeExists || setupBusy" @click="restartDsh">重启 DSH</n-button>
+            <n-button size="small" :loading="pending" @click="openDsh">{{ openLabel }}</n-button>
+            <n-button v-if="dsh?.mode === 'desktop'" size="small" :disabled="!dsh.dshExeExists || setupBusy || pending" @click="restartDsh">重启 DSH</n-button>
             <n-button size="small" :disabled="setupBusy" :loading="installing === 'config'" @click="applyConfig">仅写入插件配置</n-button>
             <n-button
               size="small"
@@ -589,7 +584,7 @@ onMounted(() => {
         </div>
       </section>
 
-      <section class="panel">
+      <section id="dsh-paths" class="panel">
         <div class="panel-head compact">
           <h3>路径设置</h3>
         </div>

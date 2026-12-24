@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useDialog, useMessage } from 'naive-ui'
 import * as api from '@/api'
 import { useAppStore } from '@/stores/app'
+import { useDshActions } from '@/composables/useDshActions'
 import AppIcon from './AppIcon.vue'
 import SetupNotice from './SetupNotice.vue'
 
@@ -87,14 +88,7 @@ async function installAll() {
   }
 }
 
-async function openGui() {
-  try {
-    const result = await api.openDshGui()
-    if (!result.ok) message.error(result.message ?? '无法打开 DSH 界面')
-  } catch (error) {
-    message.error(error instanceof Error ? error.message : String(error))
-  }
-}
+const { openDsh, pending, label, status } = useDshActions()
 
 function restartDsh() {
   dialog.warning({
@@ -158,11 +152,11 @@ function restartDsh() {
       >
         {{ repairStudy ? '修复复习资料插件' : pluginsReady && configReady ? '重新检查并修复' : '一键安装并配置' }}
       </n-button>
-      <n-button size="small" :disabled="!dsh?.cli" @click="openGui">
+      <n-button size="small" :loading="pending" :title="status" @click="openDsh">
         <template #icon><AppIcon name="external" :size="14" /></template>
-        打开 DSH 界面
+        {{ label }}
       </n-button>
-      <n-button size="small" :disabled="!dsh?.dshExeExists || running" @click="restartDsh">重启 DSH</n-button>
+      <n-button v-if="dsh?.mode === 'desktop'" size="small" :disabled="!dsh.dshExeExists || running || pending" @click="restartDsh">重启 DSH</n-button>
       <span v-if="dsh?.issue" class="setup-hint">{{ dsh.issue }}</span>
       <span v-else-if="!canInstall" class="setup-hint">请先安装并启动一次 DSH，再点「重新检查」。</span>
     </div>

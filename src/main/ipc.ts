@@ -1,5 +1,6 @@
 import { app, dialog, ipcMain, Notification, shell } from 'electron'
 import { join } from 'node:path'
+import { desktopState, DshRuntime } from './dsh-runtime'
 import type { ConfigSyncResult, Snapshot } from '../shared/api-types'
 import {
   IpcChannels,
@@ -62,11 +63,26 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
     return service.noteAction(parsed.id, parsed.payload as unknown as Record<string, unknown>)
   })
 
-  ipcMain.handle(IpcChannels.engineStart, async () => {
-    const exe = dsh.exe() ?? deps.getPaths().dshExe
-    if (exe) deps.getPaths().dshExe = exe
-    return service.startEngine()
+  const runtime = new DshRuntime({
+    target: () => ({
+      mode: dsh.environmentMode(), dshExe: dsh.exe(),
+      profileDir: dsh.profileDir(), dshGui: deps.getPaths().dshGui,
+    }),
+    ready: () => service.engineFresh(service.readEngine()),
+    desktop: desktopState,
+    launch: exe => shell.openPath(exe),
+    openWeb: async url => {
+      if (!['http:', 'https:'].includes(new URL(url).protocol)) throw new Error('请设置 HTTP 或 HTTPS 地址')
+      await shell.openExternal(url)
+    },
+    reachable: async url => {
+      try {
+        const response = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(1500), redirect: 'manual' })
+        return Boolean(response.status)
+      } catch { return false }
+    },
   })
+  ipcMain.handle(IpcChannels.engineStart, () => runtime.request(false))
 
   ipcMain.handle(IpcChannels.importResolve, (_event, input: unknown) => service.resolveImport(parseSearchInput(input)))
   ipcMain.handle(IpcChannels.importStart, (_event, payload: unknown) =>
@@ -128,20 +144,7 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
   ipcMain.handle(IpcChannels.dshInstallOne, (_event, key: unknown) => setup.run(false, parsePluginKey(key) as PluginKey))
   ipcMain.handle(IpcChannels.dshRollback, (_event, key: unknown) => setup.run(false, parsePluginKey(key) as PluginKey, true))
   ipcMain.handle(IpcChannels.dshApplyConfig, () => deps.syncProfileConfig() ?? { ok: false, message: '找不到 DSH 配置目录' })
-  ipcMain.handle(IpcChannels.dshOpenGui, async () => {
-    try {
-      if (dsh.status().mode === 'desktop') {
-        const exe = dsh.exe()
-        if (!exe) return { ok: false, message: '未找到 DSH Desktop 程序' }
-        const error = await shell.openPath(exe)
-        return error ? { ok: false, message: error } : { ok: true }
-      }
-      await shell.openExternal(deps.getPaths().dshGui)
-      return { ok: true }
-    } catch (error) {
-      return { ok: false, message: error instanceof Error ? error.message : String(error) }
-    }
-  })
+  ipcMain.handle(IpcChannels.dshOpenGui, () => runtime.request(true))
   ipcMain.handle(IpcChannels.dshRestart, () => setup.restartDsh())
 
   ipcMain.handle(IpcChannels.settingsGet, () => ({

@@ -136,7 +136,7 @@ function remove() {
   if (dirty.value) return message.warning('请先保存修改，再移到回收站')
   dialog.warning({
     title: '移到回收站？',
-    content: `「${note.subject}」中的《${note.title}》将从单篇笔记和手册中移除，同时更新台账、索引和 Word。`,
+    content: `《${note.title}》将从「${note.subject}」手册移到回收站。笔记中心的 Markdown 原件会保留。`,
     positiveText: '移到回收站',
     negativeText: '取消',
     onPositiveClick: async () => {
@@ -188,7 +188,7 @@ async function recategorize() {
   }
   dialog.warning({
     title: '改学科到「' + target + '」？',
-    content: '会同步手册、state.json、台账、笔记中心与 Word。',
+    content: '手册和 Word 会更新。笔记中心将按手册内容在目标学科保存副本，原学科文件和外部修改会保留。',
     positiveText: '确认',
     negativeText: '取消',
     onPositiveClick: async () => {
@@ -310,7 +310,7 @@ async function recategorize() {
           />
           <n-button size="small" :disabled="dirty" @click="recategorize">改学科</n-button>
           <span v-if="dirty" class="recat-hint">保存后才能改学科</span>
-          <span class="save-hint">Ctrl + S 保存</span>
+          <span class="save-hint">保存时保留已有 Markdown</span>
         </div>
 
         <div class="editor-canvas">

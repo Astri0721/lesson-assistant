@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useMessage } from 'naive-ui'
-import * as api from '@/api'
+import { useDshActions } from '@/composables/useDshActions'
 import { useAppStore } from '@/stores/app'
 import { useTheme } from '@/composables/useTheme'
 import { allTabs } from '@/navigation'
@@ -56,17 +56,7 @@ async function toggleSidebar() {
   await store.saveAppearance({ sidebarCollapsed: !appearance.value.sidebarCollapsed })
 }
 
-async function openDsh() {
-  const result = await api.openDshGui()
-  if (!result.ok) message.error(result.message ?? '无法打开 DSH 界面')
-}
-
-async function startEngine() {
-  const result = await api.startEngine()
-  if (!result.ok) message.error(result.error ?? result.message ?? '启动失败')
-  else message.success(result.message ?? '已请求启动引擎')
-  window.setTimeout(() => void store.refresh(), 3000)
-}
+const { openDsh, startEngine, label, status } = useDshActions()
 
 async function refreshSnapshot() {
   await store.refresh()
@@ -134,8 +124,8 @@ const commands = computed<CommandItem[]>(() => {
     {
       id: 'action:dsh',
       group: '系统',
-      label: '打开 DSH 界面',
-      hint: '在浏览器中打开 DeepSeek Harness',
+      label: label.value,
+      hint: status.value,
       icon: 'external',
       keywords: 'dsh open 打开 界面',
       run: openDsh,
