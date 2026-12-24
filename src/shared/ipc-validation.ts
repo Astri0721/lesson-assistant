@@ -159,6 +159,10 @@ export function parseSettingsPatch(value: unknown): AppSettingsPatch {
   if (!isRecord(value)) fail('设置参数格式不正确')
   const patch: AppSettingsPatch = {}
   if (value.workspaceDir !== undefined) patch.workspaceDir = requireString(value.workspaceDir, '工作区目录', { max: 1000 })
+  if (value.dshMode !== undefined) {
+    if (value.dshMode !== 'auto' && value.dshMode !== 'desktop' && value.dshMode !== 'web') fail('DSH 环境无效')
+    patch.dshMode = value.dshMode
+  }
   if (value.dshExe !== undefined) patch.dshExe = requireString(value.dshExe, 'DSH 程序路径', { allowEmpty: true, max: 1000 })
   if (value.dshCli !== undefined) patch.dshCli = requireString(value.dshCli, 'DSH 命令路径', { allowEmpty: true, max: 1000 })
   if (value.dshGui !== undefined) patch.dshGui = requireString(value.dshGui, 'DSH 界面地址', { max: 1000 })

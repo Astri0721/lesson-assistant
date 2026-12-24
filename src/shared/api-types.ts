@@ -115,6 +115,9 @@ export interface DshPluginState {
 }
 
 export interface DshEnvStatus {
+  mode: 'desktop' | 'web' | 'choose'
+  issue: string
+  desktopRunning?: boolean
   build?: { mode: '开发版' | '便携版' | '安装版', version: string }
   pdfWorkerMissing: boolean
   cli: string | null

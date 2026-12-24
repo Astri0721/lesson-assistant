@@ -1,5 +1,6 @@
 export const SETTINGS_SCHEMA_VERSION = 2
 
+export type DshMode = 'auto' | 'desktop' | 'web'
 export type ThemeMode = 'dark' | 'light'
 export type DensityMode = 'compact' | 'comfortable'
 
@@ -21,6 +22,7 @@ export interface WindowBounds {
 export interface AppSettings {
   schemaVersion: number
   workspaceDir: string
+  dshMode: DshMode
   dshExe: string
   dshCli: string
   dshGui: string
@@ -32,6 +34,7 @@ export interface AppSettings {
 
 export interface AppSettingsPatch {
   workspaceDir?: string
+  dshMode?: DshMode
   dshExe?: string
   dshCli?: string
   dshGui?: string
@@ -97,6 +100,7 @@ export function defaultSettings(documentsDir: string, dshGui = 'http://127.0.0.1
   return {
     schemaVersion: SETTINGS_SCHEMA_VERSION,
     workspaceDir: joinPath(documentsDir, '课程助手'),
+    dshMode: 'auto',
     dshExe: '',
     dshCli: '',
     dshGui: normalizeGui(dshGui),
@@ -129,6 +133,7 @@ export function migrateSettings(raw: unknown, defaults: AppSettings): { settings
   const settings: AppSettings = {
     schemaVersion: SETTINGS_SCHEMA_VERSION,
     workspaceDir: text(raw.workspaceDir, safeDefaults.workspaceDir) || safeDefaults.workspaceDir,
+    dshMode: raw.dshMode === 'desktop' || raw.dshMode === 'web' ? raw.dshMode : 'auto',
     dshExe: text(raw.dshExe, safeDefaults.dshExe),
     dshCli: text(raw.dshCli, safeDefaults.dshCli),
     dshGui: normalizeGui(typeof raw.dshGui === 'string' ? raw.dshGui : safeDefaults.dshGui),
@@ -151,6 +156,7 @@ export function applySettingsPatch(current: AppSettings, patch: AppSettingsPatch
     ...current,
     schemaVersion: SETTINGS_SCHEMA_VERSION,
     workspaceDir: (patch.workspaceDir ?? current.workspaceDir).trim() || current.workspaceDir,
+    dshMode: patch.dshMode ?? current.dshMode,
     dshExe: (patch.dshExe ?? current.dshExe).trim(),
     dshCli: (patch.dshCli ?? current.dshCli).trim(),
     dshGui: normalizeGui(patch.dshGui ?? current.dshGui),

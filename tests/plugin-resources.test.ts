@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { DshManager, windowsDshEntry } from '../src/main/dsh'
+import { dirname, join } from 'node:path'
+import { DshManager, desktopCommand, desktopProfileDir, windowsDshEntry } from '../src/main/dsh'
 import { SetupController } from '../src/main/setup'
 import { buildPaths, defaultSettings } from '../src/main/paths'
 import { checkBundle, pdfWorker } from '../src/main/plugin-files.mjs'
@@ -104,6 +104,24 @@ describe('packaged plugin checks', () => {
     expect(windowsDshEntry(bare + '.txt')).toBeNull()
     writeFileSync(bare + '.ps1', 'exit 0')
     expect(windowsDshEntry(bare)).toBe(bare + '.ps1')
+  })
+
+  it.runIf(process.platform === 'win32')('detects the Desktop bundled command and desktop profile', () => {
+    const { root, paths } = fixture()
+    const exe = join(root, 'DeepSeek Harness', 'DeepSeek Harness.exe')
+    const command = join(root, 'DeepSeek Harness', 'resources', 'runtime', 'cli', 'bin', 'dsh.cmd')
+    mkdirSync(dirname(command), { recursive: true })
+    writeFileSync(exe, 'MZ')
+    writeFileSync(command, '@echo off\r\nexit /b 0\r\n')
+    vi.stubEnv('DSH_HOME', join(root, '.dsh'))
+    mkdirSync(desktopProfileDir(), { recursive: true })
+    writeFileSync(join(desktopProfileDir(), 'package.json'), JSON.stringify({ dsh: { profile: { bundles: [] } } }))
+    const settings = { ...defaultSettings(root), dshMode: 'desktop' as const, dshExe: exe }
+    const manager = new DshManager(settings, paths)
+    expect(desktopCommand(exe)).toBe(command)
+    expect(manager.status().mode).toBe('desktop')
+    expect(manager.status().profile).toBe('desktop')
+    expect(manager.status().profileDir).toBe(desktopProfileDir())
   })
 
   it.runIf(process.platform === 'win32')('resolves saved bare paths and respects explicit Windows entries', () => {
