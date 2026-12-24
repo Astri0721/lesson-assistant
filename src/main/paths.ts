@@ -54,8 +54,13 @@ export function loadSettings(userDataDir: string, defaults: AppSettings): AppSet
   let raw: unknown
   try {
     raw = JSON.parse(readFileSync(file, 'utf8'))
-  } catch {
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
     return { ...defaults, appearance: { ...defaults.appearance } }
+  }
+  if (!raw || typeof raw !== 'object' || !('workspaceDir' in raw)
+    || typeof raw.workspaceDir !== 'string' || !raw.workspaceDir.trim()) {
+    throw new Error('设置缺少有效的工作区路径')
   }
   const { settings, migrated } = migrateSettings(raw, defaults)
   if (migrated) {

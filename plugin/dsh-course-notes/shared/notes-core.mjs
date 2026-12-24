@@ -13478,63 +13478,49 @@ function parseNoteFile(text) {
   }
   return { meta, body: String(text).slice(m[0].length).trim() };
 }
-function findNoteFile(notesDir, subject, title) {
-  const dir = join(notesDir, safeSegment(subject, "\u672A\u5206\u7C7B"));
-  if (!existsSync2(dir)) return null;
-  const want = safeSegment(title, "\u672A\u547D\u540D\u89C6\u9891");
-  for (const entry of readdirSync(dir)) {
-    if (!String(entry).toLowerCase().endsWith(".md")) continue;
-    const name = String(entry).slice(0, -3);
-    if (!name.includes(want)) continue;
-    const path = join(dir, String(entry));
-    const video = parseNoteFile(readFileSync2(path, "utf8")).meta["\u89C6\u9891"];
-    if (video ? normTitle(video) === normTitle(title) : name === want || name.endsWith("-" + want)) return path;
-  }
-  return null;
+function noteDirectory(notesDir, subject) {
+  const segment = safeSegment(subject, "\u672A\u5206\u7C7B");
+  if (/^\.+$/.test(segment)) throw new Error("\u5B66\u79D1\u76EE\u5F55\u65E0\u6548");
+  return join(notesDir, segment);
 }
-function writeNoteFile(notesDir, note) {
-  const dir = join(notesDir, safeSegment(note.subject, "\u672A\u5206\u7C7B"));
-  ensureDir(dir);
-  const content = noteFileBody(note);
-  const existing = findNoteFile(notesDir, note.subject, note.title);
-  if (existing) {
-    const old = parseNoteFile(readFileSync2(existing, "utf8"));
-    if (old.body === note.body && (old.meta["\u5B66\u79D1"] || "") === note.subject) return existing;
-    atomicWrite(existing, content);
-    return existing;
-  }
-  const file = join(dir, stamp() + "-" + safeSegment(note.title, "\u672A\u547D\u540D\u89C6\u9891") + ".md");
-  atomicWrite(file, content);
-  return file;
-}
-function moveNoteFile(notesDir, fromSubject, title, toSubject) {
-  const source = findNoteFile(notesDir, fromSubject, title);
-  const sourceDir = join(notesDir, safeSegment(fromSubject, "\u672A\u5206\u7C7B"));
+function matchingNoteFiles(notesDir, subject, title) {
+  const dir = noteDirectory(notesDir, subject);
+  if (!existsSync2(dir)) return [];
   const want = safeSegment(title, "\u672A\u547D\u540D\u89C6\u9891");
-  if (existsSync2(sourceDir)) {
-    for (const entry of readdirSync(sourceDir)) {
-      if (!String(entry).toLowerCase().endsWith(".md")) continue;
-      const path = join(sourceDir, String(entry));
-      if (path === source) continue;
-      if (String(entry).indexOf(want) !== -1) rmSync(path, { force: true });
+  const matches = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith(".md") || !entry.name.includes(want)) continue;
+    const path = join(dir, entry.name);
+    const content = readFileSync2(path, "utf8");
+    const { meta, body } = parseNoteFile(content);
+    if (meta["\u5B66\u79D1"] === subject && normTitle(meta["\u89C6\u9891"]) === normTitle(title)) {
+      matches.push({ path, content, body });
     }
   }
-  if (!source) return null;
-  const targetDir = join(notesDir, safeSegment(toSubject, "\u672A\u5206\u7C7B"));
-  ensureDir(targetDir);
-  const target = join(targetDir, String(source).split(/[\\/]/).pop());
-  if (source === target) return source;
-  if (existsSync2(target)) rmSync(target, { force: true });
-  renameSync(source, target);
-  const parsed = parseNoteFile(readFileSync2(target, "utf8"));
-  atomicWrite(target, noteFileBody({ subject: toSubject, title, body: parsed.body, createdAt: parsed.meta["\u751F\u6210\u65F6\u95F4"] || nowText(), editedAt: nowText() }));
-  return target;
+  return matches;
 }
-function deleteNoteFile(notesDir, subject, title) {
-  const file = findNoteFile(notesDir, subject, title);
-  if (!file) return false;
-  rmSync(file, { force: true });
-  return true;
+function findNoteFile(notesDir, subject, title) {
+  const matches = matchingNoteFiles(notesDir, subject, title);
+  return matches.length === 1 ? matches[0].path : null;
+}
+function createNoteFile(notesDir, subject, title, content) {
+  const dir = noteDirectory(notesDir, subject);
+  ensureDir(dir);
+  const base = stamp() + "-" + safeSegment(title, "\u672A\u547D\u540D\u89C6\u9891");
+  for (let i = 0; i < 1e3; i++) {
+    const file = join(dir, base + (i ? "-" + i : "") + ".md");
+    try {
+      writeFileSync2(file, content, { flag: "wx" });
+      return file;
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+    }
+  }
+  throw new Error("\u540C\u540D\u7B14\u8BB0\u8FC7\u591A\uFF0C\u5DF2\u505C\u6B62\u5199\u5165");
+}
+function writeNoteFile(notesDir, note) {
+  const matches = matchingNoteFiles(notesDir, note.subject, note.title);
+  return matches.find((m) => m.body === note.body)?.path ?? createNoteFile(notesDir, note.subject, note.title, noteFileBody(note));
 }
 function buildIndexMarkdown(state) {
   const subjects = Object.keys(state.subjects || {});
@@ -13580,9 +13566,9 @@ async function saveNoteBody(view, { subject, title, body }) {
   if (idx === -1) return { ok: false, error: "\u624B\u518C\u91CC\u627E\u4E0D\u5230\u8FD9\u7BC7\u7B14\u8BB0\uFF1A" + subject + " / " + title };
   const cleaned = String(body || "").replace(/\s+$/, "");
   if (cleaned.indexOf("## ") !== 0) return { ok: false, error: '\u7B14\u8BB0\u6B63\u6587\u5FC5\u987B\u4EE5 "## \u6807\u9898" \u5F00\u5934' };
+  const noteFile = writeNoteFile(view.notesDir, { subject, title, body: cleaned, editedAt: nowText() });
   manual.blocks[idx] = { title, body: cleaned };
   writeManual(view.manualsDir, subject, manual);
-  const noteFile = writeNoteFile(view.notesDir, { subject, title, body: cleaned, createdAt: nowText(), editedAt: nowText() });
   moveLedgerKey(view.ledgerPath, noteKey(subject, title), noteKey(subject, title), { hash: hashNote(subject, title, cleaned), noteFile, status: "delivered" });
   const docx = await regenerateDocx({ manualsDir: view.manualsDir, outputDir: view.outputDir, subject });
   return { ok: true, subject, title, files: [manualsPath(view.manualsDir, subject), noteFile], docx };
@@ -13605,6 +13591,7 @@ async function recategorizeNote(view, { subject, title, toSubject, create }) {
   if (destination.blocks.some((b) => normTitle(b.title) === normTitle(title))) {
     return { ok: false, error: "\u5B66\u79D1\u300C" + target + "\u300D\u91CC\u5DF2\u6709\u540C\u540D\u7B14\u8BB0\uFF0C\u8BF7\u5148\u6539\u540D\u6216\u5220\u9664" };
   }
+  const movedFile = writeNoteFile(view.notesDir, { subject: target, title, body: block.body });
   source.blocks.splice(idx, 1);
   destination.blocks.push(block);
   writeManual(view.manualsDir, target, destination);
@@ -13616,7 +13603,6 @@ async function recategorizeNote(view, { subject, title, toSubject, create }) {
   if (!state.subjects[target]) state.subjects[target] = { createdAt: Date.now(), videos: [] };
   if (!state.subjects[target].videos.some((v) => normTitle(v) === normTitle(title))) state.subjects[target].videos.push(title);
   writeCourseState(view.statePath, state);
-  const movedFile = moveNoteFile(view.notesDir, subject, title, target);
   const ledger = readLedger(view.ledgerPath);
   const previous = ledger.notes[noteKey(subject, title)] || {};
   delete ledger.notes[noteKey(subject, title)];
@@ -13625,7 +13611,7 @@ async function recategorizeNote(view, { subject, title, toSubject, create }) {
     subject: target,
     title,
     hash: hashNote(target, title, block.body),
-    noteFile: movedFile || previous.noteFile || "",
+    noteFile: movedFile,
     status: previous.status === "delivered" || previous.status === "baseline" ? previous.status : "delivered",
     manualEditedAt: Date.now(),
     attempts: previous.attempts || 0,
@@ -13666,20 +13652,18 @@ async function restoreNote(view, id) {
   const ledger = readLedger(view.ledgerPath);
   const key = noteKey(subject, title);
   const state = readCourseState(view.statePath);
-  if (conflict || ledger.notes[key] || findNoteFile(view.notesDir, subject, title))
+  if (conflict || ledger.notes[key])
     throw new Error("\u5DF2\u6709\u540C\u540D\u7B14\u8BB0\uFF0C\u8BF7\u5148\u5904\u7406\u51B2\u7A81");
   manual.blocks.splice(item.index, 0, block);
   const course = state.subjects[subject] ??= { ...item.course, videos: [] };
   course.videos ??= [];
-  if (!course.videos.some((v) => normTitle(v.title) === normTitle(title))) course.videos.push(video || { title });
-  if (entry) ledger.notes[key] = entry;
-  const file = join(view.notesDir, safeSegment(subject), stamp() + "-" + safeSegment(title) + ".md");
-  if (existsSync2(file)) throw new Error("\u540C\u540D\u6587\u4EF6\u5DF2\u5B58\u5728");
-  const originals = [view.ledgerPath, view.statePath, manual.file, file].map((f) => [f, existsSync2(f) ? readFileSync2(f) : null]);
+  if (!course.videos.some((v) => normTitle(v?.title ?? v) === normTitle(title))) course.videos.push(video || title);
+  const file = content == null ? writeNoteFile(view.notesDir, { subject, title, body: block.body }) : matchingNoteFiles(view.notesDir, subject, title).find((m) => m.content === content)?.path ?? createNoteFile(view.notesDir, subject, title, content);
+  if (entry) ledger.notes[key] = { ...entry, noteFile: file };
+  const originals = [view.ledgerPath, view.statePath, manual.file].map((f) => [f, existsSync2(f) ? readFileSync2(f) : null]);
   try {
     writeLedger(view.ledgerPath, ledger);
     writeCourseState(view.statePath, state);
-    atomicWrite(file, content ?? noteFileBody({ subject, title, body: block.body }));
     writeManual(view.manualsDir, subject, manual);
   } catch (error) {
     for (const [f, data] of originals) {
@@ -13705,7 +13689,7 @@ async function deleteNote(view, { subject, title }) {
     block: manual.blocks[idx],
     index: idx,
     course: { ...course, videos: void 0 },
-    video: course?.videos?.find((v) => normTitle(v.title) === normTitle(title)),
+    video: course?.videos?.find((v) => normTitle(v?.title ?? v) === normTitle(title)),
     entry: readLedger(view.ledgerPath).notes[noteKey(subject, title)],
     content: file ? readFileSync2(file, "utf8") : null
   };
@@ -13720,7 +13704,7 @@ async function deleteNote(view, { subject, title }) {
   }
   writeCourseState(view.statePath, state);
   removeLedgerKey(view.ledgerPath, noteKey(subject, title));
-  const removedFile = deleteNoteFile(view.notesDir, subject, title);
+  const removedFile = false;
   const docx = existsSync2(manualsPath(view.manualsDir, subject)) ? await regenerateDocx({ manualsDir: view.manualsDir, outputDir: view.outputDir, subject }) : { ok: false, error: "\u5B66\u79D1\u624B\u518C\u5DF2\u7A7A\uFF0C\u8DF3\u8FC7 docx" };
   const index = await regenerateIndex({ manualsDir: view.manualsDir, outputDir: view.outputDir, state });
   return { ok: true, subject, title, removedFile, docx, index };
@@ -13732,6 +13716,7 @@ function appendNote(view, { subject, title, body }) {
   if (manual.blocks.some((block) => normTitle(block.title) === normTitle(title))) {
     return { ok: false, duplicate: true, error: "\u5B66\u79D1\u300C" + subject + "\u300D\u91CC\u5DF2\u6709\u540C\u540D\u7B14\u8BB0\uFF1A" + title };
   }
+  const noteFile = writeNoteFile(view.notesDir, { subject, title, body: cleaned });
   manual.blocks.push({ title, body: cleaned });
   writeManual(view.manualsDir, subject, manual);
   const state = readCourseState(view.statePath);
@@ -13740,7 +13725,6 @@ function appendNote(view, { subject, title, body }) {
     state.subjects[subject].videos.push(title);
   }
   writeCourseState(view.statePath, state);
-  const noteFile = writeNoteFile(view.notesDir, { subject, title, body: cleaned, createdAt: nowText() });
   return { ok: true, noteFile, subject, title };
 }
 async function regenerateAll({ manualsDir, outputDir, statePath, subjects }) {
@@ -13763,7 +13747,6 @@ export {
   buildManual,
   buildOverview,
   deleteNote,
-  deleteNoteFile,
   ensureDir,
   errText,
   findNote,
@@ -13773,7 +13756,6 @@ export {
   listTrash,
   manualsPath,
   moveLedgerKey,
-  moveNoteFile,
   normTitle,
   noteFileBody,
   noteKey,

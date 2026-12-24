@@ -160,7 +160,7 @@ function findDshExe(settings: AppSettings): string | null {
     join(programFilesX86, 'DSH Desktop', 'DSH Desktop.exe'),
   )
   for (const c of candidates) {
-    if (c && existsSync(c)) return c
+    if (/\.exe$/i.test(c) && hasFile(c)) return c
   }
   try {
     const out = execFileSync(
@@ -170,7 +170,7 @@ function findDshExe(settings: AppSettings): string | null {
     )
     for (const line of out.split(/\r?\n/)) {
       const t = line.trim()
-      if (t && /\.exe$/i.test(t) && existsSync(t)) return t
+      if (/[\\/]DSH Desktop\.exe$/i.test(t) && hasFile(t)) return t
     }
   } catch {
     /* 忽略 */
@@ -353,11 +353,9 @@ export class DshManager {
     if (this.settings.dshMode === 'desktop') return 'desktop'
     if (this.settings.dshMode === 'web') return 'web'
     const desktop = Boolean(this.exe())
-    const desktopProfile = existsSync(desktopProfileDir())
     const webProfile = existsSync(profileDirOf({ ...this.settings, dshMode: 'web' }))
-    if (desktop && desktopProfile && webProfile) return 'choose'
-    if (desktop && !webProfile) return 'desktop'
-    return desktop && desktopProfile ? 'desktop' : 'web'
+    if (desktop && webProfile) return 'choose'
+    return desktop ? 'desktop' : 'web'
   }
 
   environmentIssue(): string {
@@ -426,7 +424,6 @@ export class DshManager {
     return {
       mode,
       issue: this.environmentIssue(),
-      desktopRunning: Boolean(exe),
       build: this.paths.build,
       pdfWorkerMissing: Boolean(this.paths.pdfWorkerPath && !hasFile(this.paths.pdfWorkerPath)),
       cli: this.cli(),

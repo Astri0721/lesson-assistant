@@ -1,16 +1,19 @@
 // Run after pnpm build with pnpm exec electron tests/window-smoke.cjs.
 const { app, BrowserWindow, ipcMain } = require('electron')
 const { join } = require('node:path')
-const { mkdtempSync } = require('node:fs')
+const { mkdtempSync, mkdirSync, writeFileSync } = require('node:fs')
 const { tmpdir } = require('node:os')
 const assert = require('node:assert/strict')
 app.setPath('userData', mkdtempSync(join(tmpdir(), 'lesson-ui-')))
 const title = '测试长标题'.repeat(15)
 const note = { id: 'n', title, subject: '数学', chars: 42, status: 'pending', body: '正文' }
 const item = { id: 's', title, subject: '数学', status: 'done', warnings: [], fileName: 'test.txt', kind: 'text' }
-ipcMain.handle('settings:get', () => ({ settings: { appearance: { theme: 'dark', terminalEffects: false } } }))
+let collapsed = false
+let online = false
+ipcMain.handle('settings:get', () => ({ settings: { appearance: { theme: 'dark', terminalEffects: false, sidebarCollapsed: collapsed } } }))
 ipcMain.handle('state:get', () => ({
-  at: Date.now(), state: 'offline', engine: { fresh: false }, control: { enabled: true }, events: [],
+  at: Date.now(), state: online ? 'running' : 'offline', engine: { fresh: online }, control: { enabled: true }, events: [],
+  dsh: { mode: 'desktop', cli: 'test', plugins: [], dshExeExists: true, desktopRunning: online },
   notes: { notes: [note], subjects: [], ledger: { counts: {} } },
   pipeline: { stages: [] }, import: { results: [], state: 'idle' }, study: { items: [item] },
 }))
@@ -20,14 +23,19 @@ ipcMain.handle('study:detail', () => ({ ok: true, detail: { meta: item } }))
 async function exercise() {
   const win = new BrowserWindow({
     show: false, frame: false,
-    webPreferences: { preload: join(__dirname, '../out/preload/index.mjs'), sandbox: false, backgroundThrottling: false },
+    webPreferences: { preload: join(__dirname, '../out/preload/index.mjs'), sandbox: false, offscreen: true, backgroundThrottling: false },
   })
   const page = win.webContents
   const errors = []
   page.on('console-message', event => { if (event.level === 'error') errors.push(event.message) })
   const run = code => page.executeJavaScript(code)
-  for (const scale of [1.25, 1.5]) {
-    for (const [width, height] of [[800, 520], [960, 600]]) {
+  const screenshots = join(__dirname, '../release/window-smoke')
+  mkdirSync(screenshots, { recursive: true })
+  for (const scale of [1, 1.25, 1.5]) {
+    for (const [width, height] of [[960, 600], [800, 520], [1040, 640]]) {
+      for (const variant of [0, 1, 2, 3]) {
+      collapsed = !!(variant & 1)
+      online = !!(variant & 2)
       win.setContentSize(width, height)
       await page.loadFile(join(__dirname, '../out/renderer/index.html'))
       page.enableDeviceEmulation({
@@ -50,6 +58,36 @@ async function exercise() {
         }
         await wait('.now-card')
         check()
+        const heading = q('.crumb h1')
+        if (heading.textContent !== '首页' || !heading.clientWidth || heading.scrollWidth > heading.clientWidth + 1)
+          throw new Error('clipped title ' + heading.textContent + ' ' + heading.clientWidth)
+        await wait('[aria-label="打开 DSH Desktop"]')
+        for (const button of document.querySelectorAll('.topbar button, .topbar [role=switch]')) {
+          const r = button.getBoundingClientRect()
+          if (!r.width || r.right > innerWidth - 138 || !button.contains(document.elementFromPoint(r.x+r.width/2, r.y+r.height/2)))
+            throw new Error('blocked ' + button.outerHTML.slice(0, 140))
+        }
+        return [innerWidth,innerHeight,devicePixelRatio]
+      })()`)
+      if (width === 960 && variant === 0) {
+        await run('document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))))')
+        const image = await page.capturePage(undefined, { stayHidden: true })
+        assert.ok(!image.isEmpty())
+        writeFileSync(join(screenshots, 'home-' + scale + '.png'), image.toPNG())
+      }
+      if (variant === 0 && width <= 960) await run(`(async () => {
+        const wait = async s => {
+          for (let i = 0; i < 100; i++) {
+            const el = document.querySelector(s)
+            if (el?.offsetWidth) return el
+            await new Promise(resolve => setTimeout(resolve, 40))
+          }
+          throw new Error('missing ' + s)
+        }
+        const check = () => {
+          for (const el of document.querySelectorAll('.content,.topbar,.panel,.editor-actions,.detail-actions'))
+            if (el.clientWidth && el.scrollWidth > el.clientWidth + 2) throw new Error('overflow ' + el.className)
+        }
         for (const [tab, selector] of [['笔记管理','.note-row'],['复习资料','.study-item'],['批量导入','.link-row']]) {
           const button = await wait('.nav-item[title="'+tab+'"]')
           button.click()
@@ -70,6 +108,7 @@ async function exercise() {
       assert.deepEqual(report.slice(0, 2), [width, height])
       assert.ok(Math.abs(report[2] - scale) < 0.001)
       page.disableDeviceEmulation()
+      }
     }
   }
   assert.deepEqual(errors, [])

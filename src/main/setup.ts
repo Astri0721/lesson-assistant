@@ -87,6 +87,7 @@ export class SetupController {
   }
 
   async restartDsh(): Promise<{ ok: boolean; message: string }> {
+    if (this.options.dsh.environmentMode() !== 'desktop') return { ok: false, message: '请先选择 Desktop 环境。Web 服务需手动重启。' }
     const exe = this.options.dsh.exe() ?? this.options.getPaths().dshExe
     if (!exe || !existsSync(exe)) {
       return { ok: false, message: '未找到 DSH Desktop 程序，无法自动重启，请手动重启 DSH。' }

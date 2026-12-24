@@ -2,6 +2,7 @@
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, type Component } from 'vue'
 import { NModal, useMessage } from 'naive-ui'
 import * as api from '@/api'
+import { useDshActions } from '@/composables/useDshActions'
 import { useAppStore } from '@/stores/app'
 import { useTheme } from '@/composables/useTheme'
 import { engineStateDescription, engineStateInfo } from '@/utils/status'
@@ -24,7 +25,7 @@ const views: Record<string, Component> = {
 const store = useAppStore()
 const message = useMessage()
 const { appearance, isDark } = useTheme()
-const engineStarting = ref(false)
+const { openDsh, startEngine, pending: engineStarting, label, status, failure, retry, settings: locateDsh } = useDshActions()
 const commandOpen = ref(false)
 const alertMode = ref(false)
 const bootVisible = ref(false)
@@ -170,28 +171,6 @@ async function toggleEnabled(value: boolean) {
   }
 }
 
-async function startEngine() {
-  engineStarting.value = true
-  try {
-    const result = await api.startEngine()
-    if (!result.ok) message.error(result.error ?? result.message ?? '启动失败')
-    else message.success(result.message ?? '已请求启动引擎')
-    setTimeout(() => void store.refresh(), 3000)
-  } catch (error) {
-    message.error(errorText(error))
-  } finally {
-    engineStarting.value = false
-  }
-}
-
-async function openDsh() {
-  try {
-    const result = await api.openDshGui()
-    if (!result.ok) message.error(result.message ?? '无法打开 DSH 界面')
-  } catch (error) {
-    message.error(errorText(error))
-  }
-}
 
 onMounted(async () => {
   window.addEventListener('keydown', onGlobalKeydown)
@@ -321,17 +300,17 @@ async function finishDraft(choice: 'save' | 'discard') {
           </span>
           <span v-if="appliedHint" class="applied-hint">{{ appliedHint }}</span>
           <button
-            v-if="store.snapshot?.dsh?.cli"
+            :disabled="engineStarting"
             class="chrome-btn"
             type="button"
-            title="打开 DSH 界面"
-            aria-label="打开 DSH 界面"
+            :title="label"
+            :aria-label="label"
             @click="openDsh"
           >
             <AppIcon name="external" :size="15" />
           </button>
           <n-button v-if="store.state === 'offline'" size="tiny" type="primary" :loading="engineStarting" @click="startEngine">
-            启动引擎
+            {{ engineStarting ? '检测中' : '启动引擎' }}
           </n-button>
           <div class="gen-control" :title="stateTitle">
             <span class="gen-label">自动检测并记笔记</span>
@@ -341,6 +320,12 @@ async function finishDraft(choice: 'save' | 'discard') {
         </div>
       </header>
 
+      <div v-if="failure" class="dsh-error" role="alert">
+        <details><summary>DSH 连接失败 · 查看详情</summary>{{ failure }} · {{ status }}</details>
+        <n-button size="tiny" @click="retry">重试</n-button>
+        <n-button size="tiny" @click="locateDsh">设置</n-button>
+        <button class="chrome-btn" aria-label="关闭提示" @click="failure = ''">×</button>
+      </div>
       <main class="content">
         <div class="content-inner">
           <Suspense>
@@ -689,7 +674,7 @@ async function finishDraft(choice: 'save' | 'discard') {
   align-items: center;
   gap: 7px;
   min-width: 0;
-  flex: 0 1 auto;
+  flex: 0 0 auto;
 }
 
 .chrome-btn {
@@ -1004,7 +989,18 @@ async function finishDraft(choice: 'save' | 'discard') {
   opacity: 0;
 }
 
-@media (max-width: 1080px) {
+.dsh-error {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 12px;
+  color: var(--err);
+  overflow-wrap: anywhere;
+}
+.dsh-error details { flex: 1; min-width: 0; }
+.dsh-error summary { cursor: pointer; }
+
+@media (max-width: 1260px) {
   .applied-hint {
     display: none;
   }
@@ -1056,7 +1052,7 @@ async function finishDraft(choice: 'save' | 'discard') {
   }
 }
 
-@media (max-width: 980px) {
+@media (max-width: 1150px) {
   .platform-win .topbar {
     padding-right: 144px;
   }
@@ -1067,7 +1063,7 @@ async function finishDraft(choice: 'save' | 'discard') {
   }
 
   .command-trigger {
-    flex: 0 1 34px;
+    flex: 0 0 34px;
     justify-content: center;
     padding: 0;
   }
