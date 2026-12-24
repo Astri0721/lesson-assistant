@@ -356,6 +356,7 @@ export class DshManager {
     const desktopProfile = existsSync(desktopProfileDir())
     const webProfile = existsSync(profileDirOf({ ...this.settings, dshMode: 'web' }))
     if (desktop && desktopProfile && webProfile) return 'choose'
+    if (desktop && !webProfile) return 'desktop'
     return desktop && desktopProfile ? 'desktop' : 'web'
   }
 
