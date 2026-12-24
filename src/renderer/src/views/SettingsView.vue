@@ -86,6 +86,7 @@ async function saveSettings() {
   savingSettings.value = true
   try {
     const result = await api.saveSettings({
+      dshMode: settings.value.dshMode,
       dshExe: settings.value.dshExe,
       dshCli: settings.value.dshCli,
       dshGui: settings.value.dshGui,
@@ -405,10 +406,10 @@ onMounted(() => {
             <AppIcon :name="configResult.ok ? 'check' : 'alert'" :size="15" />
             <span>{{ configResult.message }}<span v-if="configResult.backup"> · 原配置已备份到 <span class="mono">{{ configResult.backup }}</span></span></span>
           </div>
-          <div v-if="dsh" class="notice" :class="dsh.cli && dsh.profileExists ? 'success' : 'warn'">
-            <AppIcon :name="dsh.cli && dsh.profileExists ? 'check' : 'alert'" :size="15" />
-            <span v-if="dsh.cli && dsh.profileExists">DSH 已找到，配置目录：<span class="mono">{{ dsh.profileDir }}</span></span>
-            <span v-else>未完整识别 DSH：{{ dsh.cli ? '缺少配置目录 ' + dsh.profileDir : '未找到 dsh 命令' }}。可以在下面的路径设置里手动填写。</span>
+          <div v-if="dsh" class="notice" :class="dsh.issue ? 'warn' : 'success'">
+            <AppIcon :name="dsh.issue ? 'alert' : 'check'" :size="15" />
+            <span v-if="!dsh.issue">已选择 {{ dsh.mode === 'desktop' ? 'DSH Desktop' : 'DSH Web / CLI' }}，配置目录：<span class="mono">{{ dsh.profileDir }}</span></span>
+            <span v-else>{{ dsh.issue }} 可以在下面选择运行环境或填写路径。</span>
           </div>
         </div>
 
@@ -593,6 +594,14 @@ onMounted(() => {
           <h3>路径设置</h3>
         </div>
         <div class="form-stack">
+          <label class="form-field">
+            <span>DSH 环境</span>
+            <n-select v-model:value="settings.dshMode" :options="[
+              { label: '自动识别', value: 'auto' },
+              { label: 'DSH Desktop', value: 'desktop' },
+              { label: 'DSH Web / CLI', value: 'web' },
+            ]" />
+          </label>
           <label class="form-field">
             <span>工作区目录</span>
             <div class="input-row">
