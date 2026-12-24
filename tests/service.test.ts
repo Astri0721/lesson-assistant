@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import * as core from '../src/shared/notes-core.mjs'
+import { StudyService } from '../src/main/study'
+import { describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -25,6 +27,18 @@ function tempPaths() {
 function normTitle(title: string): string {
   return title.replace(/\s+/g, '')
 }
+
+it('deduplicates saved note snapshots by source and content', () => {
+  const { paths, cleanup } = tempPaths()
+  try {
+    const service = new StudyService(paths)
+    vi.spyOn(service as any, 'drain').mockResolvedValue(undefined)
+    const note = { id: '科#题', title: '题', subject: '科', body: '内容', hash: 'abc' }
+    const first = service.importNote(note)
+    expect(service.importNote(note)).toEqual({ id: first.id, duplicate: true })
+    expect(service.importNote({ ...note, hash: 'updated', body: '更新' }).id).not.toBe(first.id)
+  } finally { cleanup() }
+})
 
 describe('service helpers', () => {
   it('cleans multipart prefixes from episode titles', () => {
@@ -158,6 +172,15 @@ describe('service helpers', () => {
       const summary = service.importSummary()
       expect(summary.errors).toBe(4)
       expect(summary.results).toHaveLength(20)
+      expect(() => service.retryImport('old', 20)).toThrow('已更换')
+      expect(() => service.retryImport(job.id, 20)).toThrow('原分集')
+      job.episodes = episodes.map(ep => ({ ...ep, cid: ep.index + 100 }))
+      writeFileSync(paths.importJobPath, JSON.stringify(job))
+      expect(() => service.retryImport(job.id, 2)).toThrow('最多')
+      expect(service.retryImport(job.id, 20).queued).toBe(4)
+      const next = JSON.parse(readFileSync(paths.importJobPath, 'utf8'))
+      expect(next.episodes.map((ep: { cid: number }) => ep.cid)).toEqual([101, 102, 103, 104])
+      expect(() => service.retryImport(job.id, 20)).toThrow('已更换')
     } finally {
       cleanup()
     }
@@ -180,4 +203,37 @@ describe('service helpers', () => {
       cleanup()
     }
   })
+})
+
+it('only links the matching course when its title is unique', () => {
+  const { paths, cleanup } = tempPaths()
+  try {
+    const service = new LessonService(paths)
+    const events = [{ kind: 'browser', title: '课', at: new Date().toISOString() }]
+    const note = { title: '课', subject: '数学', id: 'A', chars: 5, status: '', sessionId: '' }
+    expect(service.pipelineView(events, [note]).noteId).toBe('A')
+    expect(service.pipelineView(events, [note, { ...note, id: 'B' }]).noteId).toBeUndefined()
+  } finally { cleanup() }
+})
+
+it('restores deleted notes and delivery state without overwriting a conflict', async () => {
+  const { paths, cleanup } = tempPaths()
+  try {
+    const view = new LessonService(paths).noteView()
+    const note = { subject: '数学', title: '函数', body: '## 函数\n正文' }
+    core.appendNote(view, note)
+    const ledger = core.readLedger(view.ledgerPath)
+    ledger.notes['数学#函数'] = { status: 'delivered' }
+    core.writeLedger(view.ledgerPath, ledger)
+    await core.deleteNote(view, note)
+    const [item] = core.listTrash(view)
+    expect(core.listNotes(view.manualsDir)).toHaveLength(0)
+    await core.restoreNote(view, item.id)
+    expect(core.listNotes(view.manualsDir)[0].body).toContain('正文')
+    expect(core.readLedger(view.ledgerPath).notes['数学#函数'].status).toBe('delivered')
+    expect(core.listTrash(view)).toHaveLength(0)
+    await core.deleteNote(view, note)
+    core.appendNote(view, note)
+    await expect(core.restoreNote(view, core.listTrash(view)[0].id)).rejects.toThrow('同名')
+  } finally { cleanup() }
 })

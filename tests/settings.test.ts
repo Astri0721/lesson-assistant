@@ -14,6 +14,7 @@ describe('settings schema migration', () => {
   it('builds v2 defaults with dark compact appearance', () => {
     expect(defaults.schemaVersion).toBe(SETTINGS_SCHEMA_VERSION)
     expect(defaults.workspaceDir).toBe(join('D:\\Documents', '课程助手'))
+    expect(defaults.dshMode).toBe('auto')
     expect(defaults.appearance).toEqual({
       theme: 'dark',
       density: 'compact',
@@ -38,6 +39,7 @@ describe('settings schema migration', () => {
     expect(settings.workspaceDir).toBe('E:\\My Lessons')
     expect(settings.dshGui).toBe('http://127.0.0.1:9999')
     expect(settings.dshProfile).toBe('work')
+    expect(settings.dshMode).toBe('auto')
     expect(settings.notificationsEnabled).toBe(false)
     expect(settings.appearance.theme).toBe('dark')
   })

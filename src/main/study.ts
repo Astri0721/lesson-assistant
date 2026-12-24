@@ -214,6 +214,23 @@ export class StudyService {
     }
   }
 
+  importNote(note: { id: string; title: string; subject: string; hash: string; body: string }) {
+    this.ensureDirs()
+    const existing = this.snapshot().items.find(item =>
+      item.sourceNote?.id === note.id && item.sourceNote.hash === note.hash)
+    if (existing) return { id: existing.id, duplicate: true }
+    const id = randomUUID().replace(/-/g, '')
+    const fileName = note.title.replace(/[\\/:*?"<>|]/g, '_') + '.md'
+    const meta = this.newMeta(id, fileName, 'text', note.subject)
+    meta.sourceNote = { id: note.id, hash: note.hash }
+    mkdirSync(this.itemDir(id), { recursive: true })
+    writeFileSync(join(this.itemDir(id), 'source.md'), note.body, 'utf8')
+    this.writeMeta(meta)
+    this.queue.push({ id, fileName, subject: meta.subject, kind: meta.kind })
+    void this.drain()
+    return { id, duplicate: false }
+  }
+
   async importPaths(files: string[], subjectInput: string): Promise<StudyImportResult> {
     this.ensureDirs()
     const subject = cleanSubject(subjectInput)
@@ -509,6 +526,20 @@ export class StudyService {
     } catch (error) {
       return { ok: false, message: errorText(error) }
     }
+  }
+
+  reference(id: string, questionId: string) {
+    const detail = this.detail(id)
+    const question = detail?.quiz?.questions.find(q => q.id === questionId)
+    if (!detail || !question) throw new Error('资料或题目已变更，请重新打开练习')
+    const ref = question.point?.trim()
+    const points = detail.result?.keyPoints.filter(p => ref && (p.text === ref || p.source === ref)) ?? []
+    if (points.length === 1) return { label: points[0].source || '对应重点', text: points[0].text }
+    if (!existsSync(this.documentFile(id))) throw new Error('原文已移除')
+    const doc = JSON.parse(readFileSync(this.documentFile(id), 'utf8')) as StudyDocument
+    const block = ref && doc.blocks?.find(b => b.ref === ref)
+    if (block) return { label: block.ref, text: block.text }
+    return { label: '未定位到具体段落 · ' + detail.meta.title, text: doc.text || '暂无可读原文' }
   }
 
   detail(id: string): StudyDetail | null {

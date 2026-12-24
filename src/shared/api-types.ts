@@ -115,6 +115,9 @@ export interface DshPluginState {
 }
 
 export interface DshEnvStatus {
+  mode: 'desktop' | 'web' | 'choose'
+  issue: string
+  desktopRunning?: boolean
   build?: { mode: '开发版' | '便携版' | '安装版', version: string }
   pdfWorkerMissing: boolean
   cli: string | null
@@ -145,7 +148,7 @@ export interface Snapshot {
   state: 'running' | 'paused' | 'online' | 'offline'
   foreground: { title: string; proc: string; at: number } | null
   events: PollEvent[]
-  pipeline: { title: string; stages: PipelineStage[] }
+  pipeline: { noteId?: string; ambiguous?: boolean; title: string; stages: PipelineStage[] }
   import: ImportProgress
   notes: {
     subjects: SubjectInfo[]

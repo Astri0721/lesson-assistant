@@ -49,8 +49,7 @@ const latestStatus = computed(() => (latest.value ? noteStatusInfo(latest.value)
 
 function openLatest() {
   if (!latest.value) return
-  store.openNotes()
-  void store.selectNote(latest.value.id)
+  void store.selectNote(latest.value.id).catch(e => store.lastError = String(e))
 }
 </script>
 

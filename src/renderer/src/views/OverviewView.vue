@@ -18,10 +18,24 @@ const sortedNotes = computed(() =>
 )
 const latest = computed<NoteSummary | null>(() => sortedNotes.value[0] ?? null)
 const recentOthers = computed(() => sortedNotes.value.slice(1, 3))
+const resume = computed(() => store.studyItems.find(item => item.id === store.studySelectedId)
+  ?? store.studyItems.find(item => item.quizCount)
+  ?? store.studyItems[0])
 const subjects = computed(() => store.subjects)
 const ledger = computed(() => store.snapshot?.notes.ledger)
 const pipelineStages = computed(() => store.snapshot?.pipeline?.stages ?? [])
 const pipelineTitle = computed(() => store.snapshot?.pipeline?.title ?? '')
+const course = computed(() => {
+  const snap = store.snapshot
+  if (snap?.pipeline.noteId) return '笔记已保存'
+  if (snap?.pipeline.ambiguous) return '需要处理 · 有多篇同名笔记，请从列表选择'
+  if (!snap?.engine.fresh) return '需要处理 · 等待引擎连接'
+  if (!snap.control.enabled) return '自动检测已关闭'
+  if (!pipelineTitle.value) return '等待打开课程'
+  const classification = pipelineStages.value.find(stage => stage.key === 'classify')
+  if (classification?.detail.includes('非课程')) return '未生成 · 识别为非课程'
+  return classification?.done ? '正在整理' : '已检测到视频'
+})
 const activeStage = computed(() => pipelineStages.value.findIndex((stage) => !stage.done))
 const foreground = computed(() => store.snapshot?.foreground ?? null)
 const stateInfo = computed(() => engineStateInfo(store.state))
@@ -39,8 +53,7 @@ const latestStatus = computed(() => (latest.value ? noteStatusInfo(latest.value)
 const pollSeconds = computed(() => Math.round((store.control?.pollIntervalMs ?? 15000) / 1000))
 
 function openNote(id: string) {
-  store.openNotes()
-  void store.selectNote(id)
+  void store.selectNote(id).catch(e => store.lastError = String(e))
 }
 
 function openSubject(subject = '') {
@@ -56,6 +69,10 @@ function pipelineDetail(detail: string): string {
   <div class="home">
     <SetupGuide v-if="!dshReady" />
 
+    <div v-if="store.snapshot && !store.snapshot.engine.fresh" class="notice warn">
+      <span>未收到近期引擎心跳。自动记录、批量导入和资料整理等待引擎，本地笔记和已有练习可用。</span>
+      <button class="text-button" @click="store.activeTab = 'settings'">检查 DSH</button>
+    </div>
     <section class="hero-grid">
       <article class="panel now-card">
         <div class="now-top">
@@ -76,11 +93,13 @@ function pipelineDetail(detail: string): string {
 
         <div class="now-pipeline">
           <div class="pipeline-head">
-            <span class="pipeline-title">{{ pipelineTitle || '一节课的去向' }}</span>
+            <span class="pipeline-title">{{ course }}</span>
             <span v-if="pipelineStages.length" class="pipeline-progress">
               {{ pipelineStages.filter((stage) => stage.done).length }}/{{ pipelineStages.length }} 步完成
             </span>
           </div>
+          <p v-if="pipelineTitle" class="now-meta">最近课程 · {{ pipelineTitle }}</p>
+          <button v-if="store.snapshot?.pipeline.noteId" class="text-button" @click="openNote(store.snapshot.pipeline.noteId)">查看本节笔记</button>
           <ol v-if="pipelineStages.length" class="pipeline-steps">
             <li
               v-for="(stage, index) in pipelineStages"
@@ -101,7 +120,7 @@ function pipelineDetail(detail: string): string {
               </span>
             </li>
           </ol>
-          <p v-else class="quiet">等引擎跑起来后，这里会显示这节课走到了哪一步。</p>
+          <p v-else class="quiet">暂无课程记录。</p>
         </div>
 
         <div class="now-foot">
@@ -145,8 +164,13 @@ function pipelineDetail(detail: string): string {
 
         <article class="panel ledger-card">
           <div class="panel-head compact">
-            <h3>小账本</h3>
+            <h3>继续复习</h3>
+            <button class="text-button" @click="store.openStudy()">全部资料</button>
           </div>
+          <button v-if="resume" class="latest-title" @click="store.openStudy(resume.id)">{{ resume.title }}</button>
+          <button v-else class="text-button" @click="store.openStudy()">导入资料</button>
+          <details class="diagnostics">
+            <summary>学习统计与诊断</summary>
           <dl class="stat-grid">
             <div>
               <dt>学科</dt>
@@ -170,6 +194,9 @@ function pipelineDetail(detail: string): string {
             {{ ledger?.counts.failed ?? 0 }} · 放弃 {{ ledger?.counts.gaveup ?? 0 }}
             {{ ledger?.primed ? ' · 已初始化' : ' · 未初始化' }}
           </p>
+          <p class="ledger-foot">引擎心跳 · {{ store.snapshot?.engine.fresh ? '正常' : '未连接' }}</p>
+          <button class="text-button" @click="store.activeTab = 'logs'">查看日志</button>
+          </details>
         </article>
       </aside>
     </section>
@@ -441,6 +468,9 @@ function pipelineDetail(detail: string): string {
 .ledger-card {
   padding: var(--panel-pad);
 }
+
+.diagnostics { margin-top: 14px; border-top: 1px solid var(--line); }
+.diagnostics summary { padding: 12px 0; cursor: pointer; color: var(--muted); }
 
 .stat-grid {
   display: grid;

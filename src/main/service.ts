@@ -311,6 +311,14 @@ export class LessonService {
 
   /* ── 快照 ── */
 
+  listTrash() {
+    return this.core().listTrash(this.noteView())
+  }
+
+  restoreNote(id: string) {
+    return this.withEnginePaused(() => this.core().restoreNote(this.noteView(), id))
+  }
+
   noteView(): NoteView {
     return {
       manualsDir: this.paths.manualsDir,
@@ -408,7 +416,7 @@ export class LessonService {
     }
   }
 
-  pipelineView(events: PollEvent[], notes: Array<{ subject: string; title: string; chars: number; status: string; sessionId: string }>) {
+  pipelineView(events: PollEvent[], notes: Array<{ id?: string; subject: string; title: string; chars: number; status: string; sessionId: string }>) {
     const cutoff = Date.now() - 30 * 60000
     const recent = (event: PollEvent): boolean => {
       const at = Date.parse(event.at)
@@ -443,7 +451,8 @@ export class LessonService {
     } else if (events.some((e) => e.kind === 'fetchError' && e.title === title)) {
       stages[2].detail = '抓取失败（仅用标题总结）'
     }
-    const note = notes.find((n) => normTitleLocal(n.title) === normTitleLocal(title))
+    const matches = notes.filter((n) => normTitleLocal(n.title) === normTitleLocal(title))
+    const note = matches.length === 1 ? matches[0] : undefined
     if (note) {
       stages[3].done = true
       stages[3].detail = note.subject + ' · ' + note.chars + ' 字'
@@ -454,7 +463,7 @@ export class LessonService {
         stages[4].detail = '历史笔记（基线，未投递）'
       }
     }
-    return { title, stages }
+    return { title, stages, noteId: note?.id, ambiguous: matches.length > 1 }
   }
 
   importSummary() {
@@ -604,6 +613,29 @@ export class LessonService {
       limits: { defaultMax: IMPORT_DEFAULT_MAX, hardMax: IMPORT_HARD_MAX },
       engineFresh: this.engineFresh(this.readEngine()),
     }
+  }
+
+  retryImport(jobId: string, maxEpisodes: number) {
+    const core = this.core()
+    const job = core.readJsonSafe(this.paths.importJobPath, null)
+    const status = core.readJsonSafe(this.paths.importStatusPath, null)
+    if (!jobId || job?.id !== jobId || status?.jobId !== jobId) throw new Error('原任务已更换，请刷新进度')
+    if (!['done', 'error', 'cancelled'].includes(status.state)) throw new Error('原任务尚未结束')
+    if (!Array.isArray(status.results) || !Array.isArray(job.episodes) || !job.collection?.kind)
+      throw new Error('原任务信息不完整，请重新解析原链接')
+    const failed = new Set<number>()
+    for (const row of status.results) {
+      if (row?.ok === false && !row.skipped) failed.add(row.index)
+    }
+    if (!failed.size) throw new Error('没有可重试的失败集')
+    const episodes = job.episodes.filter((ep: { index: number }) => failed.has(ep?.index))
+    for (const ep of episodes) {
+      if (!Number.isInteger(ep.index) || !failed.delete(ep.index) || !ep.bvid ||
+          (job.collection.kind === 'multipart' && !ep.cid))
+        throw new Error('无法确认原分集，请重新解析原链接')
+    }
+    if (failed.size) throw new Error('原任务缺少分集，请重新解析原链接')
+    return this.startImport({ episodes, maxEpisodes, collection: job.collection, autoDeliver: job.options?.autoDeliver })
   }
 
   startImport(body: Record<string, unknown>) {

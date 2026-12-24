@@ -262,7 +262,10 @@ export function findNoteFile(notesDir, subject, title) {
   for (const entry of readdirSync(dir)) {
     if (!String(entry).toLowerCase().endsWith('.md')) continue
     const name = String(entry).slice(0, -3)
-    if (name === want || name.endsWith('-' + want) || name.indexOf(want) !== -1) return join(dir, String(entry))
+    if (!name.includes(want)) continue
+    const path = join(dir, String(entry))
+    const video = parseNoteFile(readFileSync(path, 'utf8')).meta['视频']
+    if (video ? normTitle(video) === normTitle(title) : name === want || name.endsWith('-' + want)) return path
   }
   return null
 }
@@ -442,13 +445,76 @@ export async function recategorizeNote(view, { subject, title, toSubject, create
 }
 
 /** 删除一篇笔记：手册块 + state + 台账 + 笔记中心 + docx。 */
+function trashDir(view) { return join(dirname(view.statePath), 'note-trash') }
+
+export function listTrash(view) {
+  const dir = trashDir(view)
+  if (!existsSync(dir)) return []
+  return readdirSync(dir).filter(name => /^\d+\.json$/.test(name)).sort().reverse().flatMap(name => {
+    const item = readJsonSafe(join(dir, name), null)
+    return item?.block ? [{ id: name.slice(0, -5), title: item.block.title, subject: item.subject }] : []
+  })
+}
+
+export async function restoreNote(view, id) {
+  if (!/^\d+$/.test(id)) throw new Error('回收站编号无效')
+  const path = join(trashDir(view), id + '.json')
+  const item = readJsonSafe(path, null)
+  if (!item?.block?.title || !item.subject || /[\\/:]/.test(item.subject) || /^\.+$/.test(item.subject))
+    throw new Error('恢复记录不存在或已损坏')
+  const { subject, block, video, entry, content } = item
+  const { title } = block
+  const { manual, block: conflict } = findNote(view.manualsDir, subject, title)
+  const ledger = readLedger(view.ledgerPath)
+  const key = noteKey(subject, title)
+  const state = readCourseState(view.statePath)
+  if (conflict || ledger.notes[key] || findNoteFile(view.notesDir, subject, title))
+    throw new Error('已有同名笔记，请先处理冲突')
+  manual.blocks.splice(item.index, 0, block)
+  const course = state.subjects[subject] ??= { ...item.course, videos: [] }
+  course.videos ??= []
+  if (!course.videos.some(v => normTitle(v.title) === normTitle(title))) course.videos.push(video || { title })
+  if (entry) ledger.notes[key] = entry
+  const file = join(view.notesDir, safeSegment(subject), stamp() + '-' + safeSegment(title) + '.md')
+  if (existsSync(file)) throw new Error('同名文件已存在')
+  const originals = [view.ledgerPath, view.statePath, manual.file, file].map(f => [f, existsSync(f) ? readFileSync(f) : null])
+  try {
+    writeLedger(view.ledgerPath, ledger)
+    writeCourseState(view.statePath, state)
+    atomicWrite(file, content ?? noteFileBody({ subject, title, body: block.body }))
+    writeManual(view.manualsDir, subject, manual)
+  } catch (error) {
+    for (const [f, data] of originals) {
+      if (data === null) rmSync(f, { force: true })
+      else atomicWrite(f, data)
+    }
+    throw error
+  }
+  rmSync(path)
+  const docx = await regenerateDocx({ manualsDir: view.manualsDir, outputDir: view.outputDir, subject })
+  const index = await regenerateIndex({ manualsDir: view.manualsDir, outputDir: view.outputDir, state })
+  return { ok: true, message: docx.ok && index.ok ? '已还原' : '已还原正文，请检查 Word 和索引' }
+}
+
 export async function deleteNote(view, { subject, title }) {
   const manual = readManual(view.manualsDir, subject)
   const idx = manual.blocks.findIndex((b) => normTitle(b.title) === normTitle(title))
   if (idx === -1) return { ok: false, error: '手册里找不到这篇笔记：' + subject + ' / ' + title }
+  const state = readCourseState(view.statePath)
+  const file = findNoteFile(view.notesDir, subject, title)
+  const course = state.subjects[subject]
+  const record = {
+    subject, block: manual.blocks[idx], index: idx,
+    course: { ...course, videos: undefined },
+    video: course?.videos?.find(v => normTitle(v.title) === normTitle(title)),
+    entry: readLedger(view.ledgerPath).notes[noteKey(subject, title)],
+    content: file ? readFileSync(file, 'utf8') : null,
+  }
+  const path = join(trashDir(view), Date.now() + '.json')
+  if (existsSync(path)) throw new Error('请稍后重试')
+  atomicWrite(path, JSON.stringify(record))
   manual.blocks.splice(idx, 1)
   writeManual(view.manualsDir, subject, manual)
-  const state = readCourseState(view.statePath)
   if (state.subjects[subject] && Array.isArray(state.subjects[subject].videos)) {
     state.subjects[subject].videos = state.subjects[subject].videos.filter((v) => normTitle(v) !== normTitle(title))
     if (state.subjects[subject].videos.length === 0) delete state.subjects[subject]

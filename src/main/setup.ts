@@ -38,10 +38,10 @@ export class SetupController {
         if (!auto) this.options.dsh.refreshDetection()
         const status = this.options.dsh.status()
         this.missingPrereq = !status.cli || !status.profileExists
-        if (!status.cli || !status.profileExists) {
-          const message = !status.cli
+        if (status.issue || !status.cli || !status.profileExists) {
+          const message = status.issue || (!status.cli
             ? missingDshCliMessage
-            : '找不到 DSH 配置目录：' + status.profileDir + '（请先启动一次 DSH Web / Desktop）'
+            : '找不到 DSH 配置目录：' + status.profileDir + '（请先启动一次 DSH Web / Desktop）')
           this.state = { phase: 'failed', message, logs: [], at: Date.now(), auto }
           this.options.logApp('环境检查：' + message)
           return { ok: false, message, logs: [] }

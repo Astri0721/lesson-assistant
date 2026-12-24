@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { storeToRefs } from 'pinia'
 import { computed, ref } from 'vue'
 import { useDialog, useMessage } from 'naive-ui'
 import { useAppStore } from '@/stores/app'
@@ -11,10 +12,8 @@ const store = useAppStore()
 const message = useMessage()
 const dialog = useDialog()
 
-const input = ref('')
+const { importInput: input, importLimit: maxEpisodes, importDelivery: autoDeliver } = storeToRefs(store)
 const resolving = ref(false)
-const maxEpisodes = ref(20)
-const autoDeliver = ref(false)
 const episodeScope = ref<'all' | 'new'>('all')
 const resultFilter = ref<'all' | 'failed' | 'skipped'>('all')
 
@@ -36,16 +35,6 @@ const visibleEpisodes = computed(() => {
   if (!resolved.value) return []
   if (episodeScope.value === 'new') return resolved.value.episodes.filter((episode) => !episode.imported)
   return resolved.value.episodes
-})
-
-const failedIndices = computed(() => {
-  const rows = progress.value?.results ?? []
-  return [...new Set(rows.filter((row) => !row.ok && !row.skipped).map((row) => row.index))]
-})
-const retryableFailed = computed(() => {
-  if (!resolved.value) return []
-  const failed = new Set(failedIndices.value)
-  return resolved.value.episodes.filter((episode) => failed.has(episode.index)).map((episode) => episode.index)
 })
 
 const reverseResults = computed<ImportResult[]>(() => [...(progress.value?.results ?? [])].reverse())
@@ -134,17 +123,27 @@ async function start() {
 }
 
 async function retryFailed() {
-  if (!resolved.value) {
-    message.warning('请先重新解析同一个链接，再重试失败集')
-    return
-  }
-  if (retryableFailed.value.length === 0) {
-    message.warning('当前解析结果里没有可重试的失败集')
-    return
-  }
-  store.importSelected = [...retryableFailed.value]
-  if (maxEpisodes.value < store.importSelected.length) maxEpisodes.value = store.importSelected.length
-  await start()
+  const job = progress.value
+  if (!job || store.importing) return
+  const limit = maxEpisodes.value
+  dialog.warning({
+    title: '重试原任务的失败集？',
+    content: `《${job.collection?.title || '原任务'}》共失败 ${job.errors} 集，本次上限 ${limit} 集。沿用原投递设置。`,
+    positiveText: '确认重试',
+    negativeText: '取消',
+    onPositiveClick: async () => {
+      store.importing = true
+      try {
+        const result = await window.lessonApi.retryImport(job.jobId, limit)
+        message.success('已重新排队 ' + result.queued + ' 集')
+        await store.refresh()
+      } catch (error) {
+        message.error(String(error))
+      } finally {
+        store.importing = false
+      }
+    },
+  })
 }
 
 function cancel() {
@@ -273,13 +272,14 @@ function cancel() {
         <div class="panel-actions">
           <span class="status-badge" :class="`tone-${stateInfo.tone}`">{{ stateInfo.label }}</span>
           <n-button
-            v-if="failedIndices.length > 0 && terminal"
+            v-if="progress?.errors && terminal"
+            :loading="store.importing"
             size="small"
             type="warning"
             ghost
             @click="retryFailed"
           >
-            重新导入失败集（{{ failedIndices.length }}）
+            重新导入失败集（{{ progress.errors }}）
           </n-button>
           <n-button size="small" type="error" ghost :disabled="!canCancel" @click="cancel">取消</n-button>
         </div>
@@ -570,7 +570,9 @@ function cancel() {
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 980px) {
+  .panel-head, .import-controls { flex-wrap: wrap; }
+  .panel-head > div { min-width: 0; overflow-wrap: anywhere; }
   .link-row {
     grid-template-columns: minmax(0, 1fr);
   }

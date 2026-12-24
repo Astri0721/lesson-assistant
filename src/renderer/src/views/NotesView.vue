@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useDialog, useMessage } from 'naive-ui'
+import { NModal, useDialog, useMessage } from 'naive-ui'
+import { useListDetail } from '@/composables/useListDetail'
 import { useAppStore } from '@/stores/app'
 import type { NoteSummary } from '@/types'
 import { formatDateTime, formatRelative } from '@/utils/format'
@@ -9,6 +10,9 @@ import { mdToHtml } from '@/utils/md'
 import AppIcon from '@/components/AppIcon.vue'
 
 const store = useAppStore()
+const { showingDetail, listPane, backButton, showList, showDetail } =
+  useListDetail(computed(() => store.selectedId), !!store.selectedId)
+watch(() => store.selectedId, id => { if (id) showDetail() })
 const message = useMessage()
 const dialog = useDialog()
 
@@ -85,22 +89,12 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 async function onSelect(row: NoteSummary) {
-  if (row.id === store.selectedId) return
-  const switchTo = async () => {
+  try {
+    if (row.id === store.selectedId) return showDetail()
     await store.selectNote(row.id)
-    moveSubject.value = row.subject
+  } catch (error) {
+    message.error(String(error))
   }
-  if (dirty.value) {
-    dialog.warning({
-      title: '这篇笔记还有没保存的修改',
-      content: '切换之后这些修改会丢掉。',
-      positiveText: '放弃修改并切换',
-      negativeText: '继续编辑',
-      onPositiveClick: switchTo,
-    })
-    return
-  }
-  await switchTo()
 }
 
 async function save() {
@@ -116,24 +110,60 @@ async function save() {
   }
 }
 
+const trashOpen = ref(false)
+const trash = ref<Awaited<ReturnType<typeof window.lessonApi.listTrash>>>([])
+async function showTrash() {
+  try {
+    trash.value = await window.lessonApi.listTrash()
+    trashOpen.value = true
+  } catch (e) { message.error(String(e)) }
+}
+
+async function restore(id: string) {
+  busy.value = true
+  try {
+    const result = await window.lessonApi.restoreNote(id)
+    message.info(result.message || '已还原')
+    await store.refresh()
+    await showTrash()
+  } catch (e) { message.error(String(e)) }
+  finally { busy.value = false }
+}
+
 function remove() {
+  const note = current.value
+  if (!note) return
+  if (dirty.value) return message.warning('请先保存修改，再移到回收站')
   dialog.warning({
-    title: '删除这篇笔记？',
-    content: '会同时清理手册块、state.json、台账、笔记中心文件与 Word，删除后不能恢复。',
-    positiveText: '删除',
+    title: '移到回收站？',
+    content: `「${note.subject}」中的《${note.title}》将从单篇笔记和手册中移除，同时更新台账、索引和 Word。`,
+    positiveText: '移到回收站',
     negativeText: '取消',
     onPositiveClick: async () => {
       try {
+        if (store.selectedId !== note.id || dirty.value) return message.warning('笔记已变更，请重新确认')
         await store.removeNote()
         moveSubject.value = null
         allowCreate.value = false
         newSubject.value = ''
-        message.success('已删除')
+        message.success('已移到回收站')
       } catch (error) {
         message.error(error instanceof Error ? error.message : String(error))
       }
     },
   })
+}
+
+async function addToStudy() {
+  if (dirty.value) return message.warning('请先保存修改，再加入复习')
+  busy.value = true
+  try {
+    const result = await window.lessonApi.studyFromNote(store.selectedId)
+    await store.refresh()
+    message.info(result.duplicate ? '已打开这篇笔记的复习资料' : '已将保存的笔记加入复习')
+    store.openStudy(result.id)
+  } catch (error) { message.error(String(error)) }
+  finally { busy.value = false }
 }
 
 async function redeliver() {
@@ -180,9 +210,17 @@ async function recategorize() {
 </script>
 
 <template>
-  <div class="notes-layout">
-    <aside class="panel list-panel">
+  <div class="notes-layout" :class="{ viewing: showingDetail && current }">
+    <aside ref="listPane" class="panel list-panel">
       <div class="list-head">
+        <n-button size="small" @click="showTrash">回收站</n-button>
+        <NModal v-model:show="trashOpen" preset="card" title="笔记回收站" style="width:min(540px,92vw)">
+          <p v-if="!trash.length">回收站为空</p>
+          <div v-for="item in trash" :key="item.id" class="trash-row">
+            <span>{{ item.subject }} · {{ item.title }}</span>
+            <n-button size="small" :disabled="busy" @click="restore(item.id)">还原</n-button>
+          </div>
+        </NModal>
         <div class="search-field">
           <AppIcon name="search" :size="14" />
           <input v-model="store.noteSearch" type="search" placeholder="搜索标题或学科" aria-label="搜索笔记" />
@@ -236,6 +274,7 @@ async function recategorize() {
     </aside>
 
     <section class="panel editor-panel">
+      <button ref="backButton" class="text-button back-list" @click="showList">返回笔记列表</button>
       <template v-if="current">
         <header class="editor-head">
           <div class="editor-title">
@@ -252,6 +291,7 @@ async function recategorize() {
               <button :class="{ active: store.previewMode }" @click="store.previewMode = true">预览</button>
             </div>
             <n-button size="small" type="primary" :disabled="!dirty" :loading="busy" @click="save">保存</n-button>
+            <n-button size="small" :disabled="busy" @click="addToStudy">加入复习</n-button>
             <n-button size="small" @click="redeliver">重新投递</n-button>
             <n-button size="small" type="error" ghost @click="remove">删除</n-button>
           </div>
@@ -312,6 +352,7 @@ async function recategorize() {
   padding: 12px 10px 8px;
 }
 
+.trash-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 0; overflow-wrap:anywhere }
 .list-head {
   display: flex;
   flex-direction: column;
@@ -600,5 +641,16 @@ async function recategorize() {
     height: calc(100vh - 132px);
     min-height: 360px;
   }
+}
+.back-list { display: none; }
+@media (max-width: 980px) {
+  .notes-layout { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .notes-layout.viewing .list-panel, .notes-layout:not(.viewing) .editor-panel { display: none; }
+  .notes-layout .list-panel { height: max(360px, calc(100vh - 140px)); }
+  .back-list { display: block; align-self: flex-start; }
+  .editor-panel { height: auto; overflow: visible; }
+  .editor-canvas { min-height: 260px; }
+  .editor-head, .editor-actions, .editor-tags { flex-wrap: wrap; gap: 8px; }
+  .editor-title { flex-basis: 100%; }
 }
 </style>

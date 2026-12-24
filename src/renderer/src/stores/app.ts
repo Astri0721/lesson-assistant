@@ -20,6 +20,12 @@ export const useAppStore = defineStore('app', () => {
   const noteSubjectFilter = ref('')
   const studySelectedId = ref('')
 
+  const practice = ref<Record<string, { generatedAt: number; index: number; wrong: string[] }>>({})
+  function practicePosition(id: string, generatedAt: number) {
+    const saved = practice.value[id]
+    return saved?.generatedAt === generatedAt ? saved : null
+  }
+
   const selectedId = ref('')
   const editorBody = ref('')
   const savedBody = ref('')
@@ -27,6 +33,9 @@ export const useAppStore = defineStore('app', () => {
 
   const resolved = ref<ResolvedImport | null>(null)
   const importSelected = ref<number[]>([])
+  const importInput = ref('')
+  const importLimit = ref(20)
+  const importDelivery = ref(false)
   const importing = ref(false)
 
   const state = computed(() => snapshot.value?.state ?? 'offline')
@@ -102,16 +111,36 @@ export const useAppStore = defineStore('app', () => {
     logLines.value = result.lines.slice(-200)
   }
 
-  async function selectNote(id: string) {
-    selectedId.value = id
-    previewMode.value = false
+  const draftTarget = ref('')
+  const switching = ref(false)
+  async function selectNote(id: string, choice?: 'save' | 'discard') {
+    if (!id || switching.value || (draftTarget.value && !choice)) return
+    if (id === selectedId.value) {
+      activeTab.value = 'notes'
+      return
+    }
+    if (selectedId.value && editorBody.value !== savedBody.value && !choice) {
+      draftTarget.value = id
+      return
+    }
+    draftTarget.value = ''
+    switching.value = true
+    const original = selectedId.value
+    const body = editorBody.value
     try {
+      if (choice === 'save') await saveNote()
       const result = await api.getNote(id)
-      editorBody.value = result.note.body
-      savedBody.value = result.note.body
-    } catch (error) {
-      editorBody.value = ''
-      savedBody.value = ''
+      if (original !== selectedId.value || body !== editorBody.value) return
+      if (activeTab.value !== 'notes') {
+        noteSearch.value = ''
+        noteSubjectFilter.value = ''
+      }
+      selectedId.value = id
+      previewMode.value = false
+      editorBody.value = savedBody.value = result.note.body
+      activeTab.value = 'notes'
+    } finally {
+      switching.value = false
     }
   }
 
@@ -120,9 +149,11 @@ export const useAppStore = defineStore('app', () => {
   }
 
   async function saveNote() {
-    const result = await api.postNoteAction(selectedId.value, 'edit', { body: editorBody.value })
+    const id = selectedId.value
+    const body = editorBody.value
+    const result = await api.postNoteAction(id, 'edit', { body })
+    if (selectedId.value === id) savedBody.value = body
     await refresh()
-    savedBody.value = editorBody.value
     return result
   }
 
@@ -204,6 +235,9 @@ export const useAppStore = defineStore('app', () => {
     resolved,
     importSelected,
     importing,
+    importInput,
+    importLimit,
+    importDelivery,
     state,
     control,
     notes,
@@ -212,6 +246,8 @@ export const useAppStore = defineStore('app', () => {
     study,
     studyItems,
     studySelectedId,
+    practice,
+    practicePosition,
     loadSettings,
     saveAppearance,
     refresh,
@@ -220,6 +256,8 @@ export const useAppStore = defineStore('app', () => {
     setControl,
     loadLogs,
     selectNote,
+    draftTarget,
+    switching,
     noteSummary,
     saveNote,
     recategorize,

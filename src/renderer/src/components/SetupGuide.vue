@@ -42,6 +42,12 @@ const steps = computed(() => [
     value: dsh.value?.profileDir || '未检测',
   },
   {
+    key: 'environment',
+    label: '运行环境',
+    ok: Boolean(dsh.value && !dsh.value.issue),
+    value: dsh.value?.issue || (dsh.value?.mode === 'desktop' ? 'DSH Desktop' : 'DSH Web / CLI'),
+  },
+  {
     key: 'plugins',
     label: '插件',
     ok: pluginsReady.value,
@@ -157,7 +163,8 @@ function restartDsh() {
         打开 DSH 界面
       </n-button>
       <n-button size="small" :disabled="!dsh?.dshExeExists || running" @click="restartDsh">重启 DSH</n-button>
-      <span v-if="!canInstall" class="setup-hint">请先安装并启动一次 DSH，再点「重新检查」。</span>
+      <span v-if="dsh?.issue" class="setup-hint">{{ dsh.issue }}</span>
+      <span v-else-if="!canInstall" class="setup-hint">请先安装并启动一次 DSH，再点「重新检查」。</span>
     </div>
 
   </section>

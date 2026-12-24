@@ -29,7 +29,7 @@
   - 备份/恢复：新增 `src/main/backup.ts`，把知识地图（仅 `.state/manuals` 及产出，不含运行态日志/状态）、笔记中心、复习资料（不含 `jobs/` 与插件运行文件）打为带 `manifest.json` 的 zip；恢复前校验清单与路径、解压到暂存目录、生成 `pre-restore` 安全备份后整目录替换，支持失败回退。IPC 新增 `backup:create`/`backup:restore`，设置页有「备份到文件 / 从备份恢复」。
   - 插件更新/回滚：`DshManager` 对四个内置插件比较源码版本（`coursemap`/`memory-evolve` 也已覆盖），更新或重装前把已安装包复制到 `plugin-backups/<key>/<时间>-<随机>/package`（保留最近 3 份）；设置页显示 `availableVersion`/`updateAvailable`/`rollbackVersion`，可单个更新或回滚，回滚前也会先备份当前版本；`dsh plugin` 的 `.cmd` 调用改用 `windowsVerbatimArguments` 避免参数被二次拆包。
   - 开发数据隔离：`main/index.ts` 在非打包且未显式传 `--user-data-dir`/`LESSON_ASSISTANT_USER_DATA` 时，把 `userData` 指向 `%APPDATA%\lesson-assistant-dev`，并给 `setAppUserModelId` 加 `--dev` 后缀，避免 `pnpm dev` 和已安装版抢单实例锁。
-  - 测试：新增 `tests/backup.test.ts`、`tests/study-quiz.test.ts`；目前 6 个测试文件共 31 个用例通过。
+  - 测试：新增 `tests/backup.test.ts`、`tests/study-quiz.test.ts`；该阶段 6 个测试文件共 31 个用例通过。
 
 ## 2. 目录与模块
 
@@ -167,7 +167,7 @@ pnpm dist          # electron-builder（NSIS + portable）
 ```
 
 - 插件共享模块：改 `src/shared/*.mjs` 后必须 `pnpm build:plugin`，再重装插件并重启 DSH（DSH host 插件模块按版本缓存）。
-- 测试文件：`tests/settings.test.ts`、`tests/ipc-validation.test.ts`、`tests/backup.test.ts`、`tests/study-quiz.test.ts`、`tests/dsh.test.ts`、`tests/service.test.ts`，共 31 个用例；改动设置/迁移/IPC 契约/备份路径/出题规范化时同步补测试。
+- M2 通过 10 个文件共 55 项 Vitest 测试。生产构建后运行 `pnpm exec electron tests/window-smoke.cjs`，使用临时用户目录、模拟 IPC 数据和隐藏窗口检查两种窗口尺寸与两档缩放。
 - 开发提示：本工作区在 Windows 上曾受完整性标签/杀软影响导致 Electron 从 `node_modules` 启动失败；如果遇到类似 `0x80000003`/沙箱错误，可把 Electron 可执行文件临时复制到普通目录运行，或调整文件权限/白名单。
 
 ## 6. 用户约定与踩坑
@@ -190,11 +190,29 @@ pnpm dist          # electron-builder（NSIS + portable）
 - **主题与外观**：设置里的 `appearance`（theme/density/sidebarCollapsed/terminalEffects）是唯一数据源；`useTheme` 负责把外观同步到 `documentElement` 的 `data-theme`/`data-density`/`data-effects` 并持久化，首次加载会把旧 `localStorage['lesson-assistant-theme']` 迁入新设置后删除；`theme.ts` 的 `buildThemeOverrides(dark)` 给 naive-ui 组件提供亮/暗 token，`styles.css` 的 CSS 变量（亮/暗）是自定义组件配色依据，新增 UI 必须走变量，避免写死颜色。深/浅主题切换热键为 `T`，命令面板 `Ctrl+K`，侧栏折叠 `Ctrl+B`。
 - **界面彩蛋**：侧栏 Logo 连续点击 10 次切换警戒配色（红/橙强调色）；命令面板输入 `>` 进入本地终端模式，支持 `help`、`theme`、`density`、`effects`、`sidebar`、`page` 等本地命令，纯本地不联网；终端效果开关关闭后只做静态显示。新增彩蛋不要影响真实业务路径。
 
-## 7. 当前遗留 / 后续可做
+## 7. 开发计划与已知限制
+
+提交顺序、依赖和验收结果统一维护在 [todo.md](todo.md)。M1、M2 已本地提交，真实环境验收仍待完成。
+
+- [M1 · P1](todo.md#m1) 先处理草稿保护、原任务重试和误删恢复，再区分引擎状态与当前课程进度。涉及任务或笔记文件的变更需覆盖旧数据和失败恢复。
+- [M2 · P2](todo.md#m2) 从切页恢复、笔记与复习互通开始，再调整首页与小窗口布局。导航合并和跨资料错题本先评估。
+- 每次提交附相关测试和文档，签名后验签。发布前单独核对 P0 实机结果及[发布检查](todo.md#发布前核对)。
+
+### M3 · DSH Desktop 适配（P0，代码已完成）
+
+实施顺序和三种环境的验收标准见 [M3 清单](todo.md#m3)。本机用模拟 Desktop 目录验证了入口和 profile 隔离，尚未验证真实 Desktop 安装实例。
+
+- `@deepseek-ai/dsh` 的 `README.zh.md` 和 `parseDshArgs()` 表明，npm CLI 会拒绝对保留的 `desktop` profile 执行插件管理。Desktop 随附的 `resources/runtime/cli/bin/dsh.cmd` 可管理已初始化的专属 profile。
+- [环境检测](src/main/dsh.ts)区分自动、Desktop 和 Web。Desktop 模式使用 `$DSH_HOME/profiles/desktop`，要求先启动一次 Desktop，再完全退出后安装插件。自动模式同时发现两套环境时停在选择状态。
+- [笔记桥接插件](plugin/dsh-course-notes/lib/index.js)从 `profileDir` 配置读取 cordis 文件路径，不再固定使用 `profiles/web/cordis.yml`。配置同步、插件安装和回滚使用同一目标 profile。
+
+### 当前实现与限制
 
 - 插件应用内更新/回滚已覆盖四个内置插件（比较内置源码版本，更新/重装前备份，保留最近 3 份）。
 - v0.5 已完成：主进程拆分、shared IPC 类型/校验、设置 schema v2 迁移、界面大改、命令面板/彩蛋、窗口 bounds 记忆、懒加载拆分与体积生成物入库清理；已 push 并创建 PR #5。
-- 导入失败集重试目前只覆盖当前解析结果中的集（快照只保留最近 20 条导入结果）；失败结果更多时需要重新解析链接。
+- 导入快照展示最近 20 条，`LessonService.retryImport()` 按任务 ID 读取完整失败记录，复用原分集和投递选项，拒绝来源不明的重试。
+- 笔记回收站位于课程状态文件旁的 `note-trash/`。恢复保留原投递记录，重新生成 Word 和索引。同名冲突不会覆盖已有文件。
+- Pinia 在当前会话保存导入表单和按资料分组的练习位置。复习资料的 `sourceNote` 保存来源 ID 和内容哈希，原文回看通过 `study:reference` 按需读取。
 - 安装包（NSIS/portable）尚未在干净机器上做完整回归；开发机 Electron 启动曾受完整性标签限制。
 - 插件升级与回滚、数据备份与恢复已完成；安装包完善（NSIS/portable 干净机回归、卸载残留）仍待做。
 - 复习资料后续可做：题库/错题本持久化、多选题/主观题、往年卷拆题（当前明确不做）；支持旧版 `.doc`/`.ppt` 需额外的转换方案或引导另存；OCR 只覆盖 Windows 自带语言包。

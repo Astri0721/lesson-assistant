@@ -60,10 +60,24 @@ const PACKAGES: Record<PluginKey, { name: string; label: string; spec?: string }
   },
 }
 
+function dshHomeRoot(): string {
+  const home = process.env.DSH_HOME?.trim()
+  return home ? (home.replace(/^~(?=[\\/]|$)/, homedir())) : join(homedir(), '.dsh')
+}
+
+export function desktopProfileDir(): string {
+  return join(dshHomeRoot(), 'profiles', 'desktop')
+}
+
+export function desktopCommand(exe: string | null): string | null {
+  if (!exe || !/\.exe$/i.test(exe)) return null
+  return windowsDshEntry(join(dirname(exe), 'resources', 'runtime', 'cli', 'bin', 'dsh'))
+}
+
 export function profileDirOf(settings: AppSettings): string {
   const envDir = process.env.DSH_PROFILE_DIR
   if (envDir && existsSync(envDir)) return envDir
-  return join(homedir(), '.dsh', 'profiles', settings.dshProfile || 'web')
+  return join(dshHomeRoot(), 'profiles', settings.dshProfile || 'web')
 }
 
 const windowsCliExtensions = ['.cmd', '.exe', '.ps1', '.bat']
@@ -318,7 +332,11 @@ export class DshManager {
   }
 
   cli(): string | null {
-    if (this.cliCache === undefined) this.cliCache = resolveDshCli(this.settings)
+    if (this.cliCache === undefined) {
+      this.cliCache = this.environmentMode() === 'desktop'
+        ? desktopCommand(this.exe())
+        : this.environmentMode() === 'choose' ? null : resolveDshCli(this.settings)
+    }
     return this.cliCache
   }
 
@@ -328,7 +346,29 @@ export class DshManager {
   }
 
   profileDir(): string {
-    return profileDirOf(this.settings)
+    return this.environmentMode() === 'desktop' ? desktopProfileDir() : profileDirOf(this.settings)
+  }
+
+  environmentMode(): DshEnvStatus['mode'] {
+    if (this.settings.dshMode === 'desktop') return 'desktop'
+    if (this.settings.dshMode === 'web') return 'web'
+    const desktop = Boolean(this.exe())
+    const desktopProfile = existsSync(desktopProfileDir())
+    const webProfile = existsSync(profileDirOf({ ...this.settings, dshMode: 'web' }))
+    if (desktop && desktopProfile && webProfile) return 'choose'
+    if (desktop && !webProfile) return 'desktop'
+    return desktop && desktopProfile ? 'desktop' : 'web'
+  }
+
+  environmentIssue(): string {
+    const mode = this.environmentMode()
+    if (mode === 'choose') return '同时检测到 Desktop 和 Web，请在设置中选择目标环境。'
+    if (mode === 'desktop') {
+      if (!this.exe()) return '未找到 DSH Desktop，请在设置中填写桌面程序路径。'
+      if (!this.cli()) return '未找到 Desktop 内置 dsh.cmd，请核对桌面程序位置。'
+      if (!existsSync(desktopProfileDir())) return '请先启动 Desktop 完成初始化，再完全退出并重新检测。'
+    }
+    return ''
   }
 
   patchFile(): string {
@@ -382,13 +422,19 @@ export class DshManager {
       }
     })
     const exe = this.exe()
+    const mode = this.environmentMode()
     return {
+      mode,
+      issue: this.environmentIssue(),
+      desktopRunning: Boolean(exe),
       build: this.paths.build,
       pdfWorkerMissing: Boolean(this.paths.pdfWorkerPath && !hasFile(this.paths.pdfWorkerPath)),
       cli: this.cli(),
-      profile: this.settings.dshProfile || 'web',
+      profile: mode === 'desktop' ? 'desktop' : this.settings.dshProfile || 'web',
       profileDir,
-      profileExists: existsSync(profileDir),
+      profileExists: mode === 'desktop'
+        ? existsSync(join(profileDir, 'package.json'))
+        : existsSync(profileDir),
       patchFile: this.patchFile(),
       dshExe: exe,
       dshExeExists: Boolean(exe && existsSync(exe)),
@@ -441,6 +487,7 @@ export class DshManager {
         id: PACKAGES['course-notes'].name,
         name: PACKAGES['course-notes'].name,
         config: {
+          profileDir: this.profileDir(),
           manualsDir: this.paths.manualsDir,
           notesDir: this.paths.notesDir,
           stateDir: this.paths.stateDir,
@@ -506,7 +553,7 @@ export class DshManager {
       return { ok: false, message: '找不到 DSH 配置目录：' + profileDir + '（请先启动一次 DSH Web / Desktop）', logs: [] }
     }
     const logs: string[] = []
-    const profile = this.settings.dshProfile || 'web'
+    const profile = this.environmentMode() === 'desktop' ? 'desktop' : this.settings.dshProfile || 'web'
     const status = this.status()
     let changed = false
     const report = (message: string): void => {
@@ -589,7 +636,7 @@ export class DshManager {
     const cli = this.cli()
     if (!cli) return { ok: false, message: missingDshCliMessage, logs: [] }
     const profileDir = this.profileDir()
-    const profile = this.settings.dshProfile || 'web'
+    const profile = this.environmentMode() === 'desktop' ? 'desktop' : this.settings.dshProfile || 'web'
     const logs: string[] = []
     const status = this.status()
     logs.push(...this.resourceLogs(status))
@@ -632,7 +679,7 @@ export class DshManager {
     if (!cli) return { ok: false, message: missingDshCliMessage, logs: [] }
     const profileDir = this.profileDir()
     if (!existsSync(profileDir)) return { ok: false, message: '找不到 DSH 配置目录：' + profileDir, logs: [] }
-    const profile = this.settings.dshProfile || 'web'
+    const profile = this.environmentMode() === 'desktop' ? 'desktop' : this.settings.dshProfile || 'web'
     const logs: string[] = []
     const current = this.status().plugins.find((plugin) => plugin.key === key)
     const backups = this.listPluginBackups(key)

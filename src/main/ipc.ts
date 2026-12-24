@@ -72,6 +72,14 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
   ipcMain.handle(IpcChannels.importStart, (_event, payload: unknown) =>
     service.startImport(parseImportStartPayload(payload) as unknown as Record<string, unknown>),
   )
+  ipcMain.handle(IpcChannels.retryImport, (_event, jobId: unknown, limit: number) => {
+    if (!Number.isInteger(limit) || limit < 1 || limit > 60) throw new Error('导入上限无效')
+    return service.retryImport(parseId(jobId, '任务 ID'), limit)
+  })
+  ipcMain.handle(IpcChannels.listTrash, () => service.listTrash())
+  ipcMain.handle(IpcChannels.restoreNote, (_event, id: unknown) => service.restoreNote(parseId(id, '回收站编号')))
+  ipcMain.handle(IpcChannels.studyFromNote, (_event, id: unknown) => studyService.importNote(service.getNote(parseId(id, '笔记编号')).note))
+  ipcMain.handle(IpcChannels.studyReference, (_event, id: unknown, questionId: unknown) => studyService.reference(parseId(id, '资料编号'), parseId(questionId, '题号')))
   ipcMain.handle(IpcChannels.importCancel, () => service.cancelImport())
 
   ipcMain.handle(IpcChannels.studyPickFiles, async () => {
@@ -122,6 +130,12 @@ export function registerIpcHandlers(deps: IpcDependencies): void {
   ipcMain.handle(IpcChannels.dshApplyConfig, () => deps.syncProfileConfig() ?? { ok: false, message: '找不到 DSH 配置目录' })
   ipcMain.handle(IpcChannels.dshOpenGui, async () => {
     try {
+      if (dsh.status().mode === 'desktop') {
+        const exe = dsh.exe()
+        if (!exe) return { ok: false, message: '未找到 DSH Desktop 程序' }
+        const error = await shell.openPath(exe)
+        return error ? { ok: false, message: error } : { ok: true }
+      }
       await shell.openExternal(deps.getPaths().dshGui)
       return { ok: true }
     } catch (error) {

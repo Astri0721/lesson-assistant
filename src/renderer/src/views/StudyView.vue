@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useDialog, useMessage } from 'naive-ui'
+import { NModal, useDialog, useMessage } from 'naive-ui'
 import * as api from '@/api'
+import { useListDetail } from '@/composables/useListDetail'
 import { useAppStore } from '@/stores/app'
 import type {
   StudyDetail,
@@ -43,6 +44,9 @@ const selectedId = computed({
     store.studySelectedId = value
   },
 })
+
+const { showingDetail, listPane, backButton, showList, showDetail } =
+  useListDetail(selectedId, !!selectedId.value)
 
 const subjectNames = computed(() => {
   const names = new Set<string>()
@@ -153,6 +157,7 @@ function progressStatus(status: StudyStatus): 'success' | 'warning' | 'error' {
 
 function selectItem(id: string) {
   selectedId.value = id
+  showDetail()
 }
 
 async function loadDetail(id: string) {
@@ -216,6 +221,23 @@ watch(
   },
 )
 
+watch(() => quiz.value?.generatedAt, (version) => {
+  if (!version) return
+  const saved = store.practicePosition(selectedId.value, version)
+  wrongQueue.value = saved?.wrong.slice() ?? []
+  quizMode.value = wrongQueue.value.length ? 'wrong' : 'all'
+  quizIndex.value = Math.min(saved?.index ?? 0, Math.max(0, practiceQuestions.value.length - 1))
+}, { immediate: true })
+
+watch([quizIndex, quizMode, wrongQueue], () => {
+  if (!quiz.value || !selectedId.value) return
+  store.practice[selectedId.value] = {
+    generatedAt: quiz.value.generatedAt,
+    index: quizIndex.value,
+    wrong: quizMode.value === 'wrong' ? wrongQueue.value.slice() : [],
+  }
+}, { flush: 'post' })
+
 watch(importSubject, (value) => localStorage.setItem('lesson.study.subject', value || '未分类'))
 
 function fileToDataUrl(file: File): Promise<string> {
@@ -229,7 +251,7 @@ function fileToDataUrl(file: File): Promise<string> {
 
 function pickFirstImported(results: Array<{ ok: boolean; imported: number; items?: StudyMeta[]; errors?: string[] }>) {
   const first = results.flatMap((row) => row.items ?? [])[0]
-  if (first) selectedId.value = first.id
+  if (first) selectItem(first.id)
   const errors = results.flatMap((row) => row.errors ?? [])
   if (errors.length) message.warning(errors[0]!)
   const imported = results.reduce((sum, row) => sum + (row.imported || 0), 0)
@@ -417,6 +439,17 @@ async function answerCurrent(choice: number) {
   }
 }
 
+const reference = ref<{ label: string; text: string } | null>(null)
+async function reviewPoint() {
+  const id = selectedId.value
+  const question = currentQuestion.value
+  if (!question) return
+  try {
+    const result = await window.lessonApi.studyReference(id, question.id)
+    if (id === selectedId.value && question.id === currentQuestion.value?.id) reference.value = result
+  } catch (e) { message.error(String(e)) }
+}
+
 function optionClass(index: number): Record<string, boolean> {
   const question = currentQuestion.value
   const answer = currentAnswer.value
@@ -526,8 +559,8 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
       </div>
     </section>
 
-    <div class="study-layout">
-      <section class="panel list-panel">
+    <div class="study-layout" :class="{ viewing: showingDetail && selectedMeta }">
+      <section ref="listPane" class="panel list-panel">
         <div class="panel-head compact">
           <div>
             <h3>资料列表</h3>
@@ -598,6 +631,7 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
       </section>
 
       <section class="panel detail-panel">
+        <button ref="backButton" class="text-button back-list" @click="showList">返回资料列表</button>
         <template v-if="selectedMeta">
           <div class="detail-head">
             <div class="detail-title">
@@ -732,6 +766,12 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
                       <strong>{{ currentAnswer.correct ? '回答正确' : '回答错误' }}</strong>
                       <span>正确答案：{{ String.fromCharCode(65 + currentQuestion.answer) }}</span>
                     </div>
+                    <button class="text-button" @click="reviewPoint">回看重点与原文</button>
+                    <NModal preset="card" :show="!!reference" :title="reference?.label" style="width:min(660px,90vw)"
+                      @update:show="show => { if (!show) reference = null }">
+                      <div style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:60vh;overflow:auto" tabindex="0">{{ reference?.text }}</div>
+                      <button class="text-button" @click="reference = null">返回当前题</button>
+                    </NModal>
                     <p v-if="currentQuestion.explanation">{{ currentQuestion.explanation }}</p>
                   </div>
                   <div class="quiz-nav">
@@ -1568,5 +1608,14 @@ onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
     position: static;
     max-height: 300px;
   }
+}
+.back-list { display: none; }
+@media (max-width: 980px) {
+  .study-layout { grid-template-columns: minmax(0, 1fr); }
+  .study-layout.viewing .list-panel, .study-layout:not(.viewing) .detail-panel { display: none; }
+  .study-layout .list-panel { position: static; max-height: max(320px, 65vh); }
+  .back-list { display: block; margin-bottom: 10px; }
+  .detail-head, .detail-actions, .quiz-toolbar, .quiz-nav { flex-wrap: wrap; gap: 8px; }
+  .detail-title, .item-title, .detail-notice { overflow-wrap: anywhere; min-width: 0; }
 }
 </style>
