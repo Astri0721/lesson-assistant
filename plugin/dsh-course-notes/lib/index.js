@@ -38,6 +38,7 @@ export const DEFAULTS = {
   notesDir: join(homedir(), '课程笔记'),
   // 台账与日志目录；null -> <notesDir>/../.state
   stateDir: null,
+  profileDir: join(homedir(), '.dsh', 'profiles', 'web'),
   // 新会话的工作目录；null -> <notesDir>/..
   deliverCwd: null,
   // 轮询间隔（毫秒）
@@ -74,7 +75,7 @@ export const DEFAULTS = {
 
 const NUMERIC_KEYS = ['pollMs', 'settleMs', 'maxDeliverPerPoll', 'retryLimit']
 const BOOLEAN_KEYS = ['deliverEnabled', 'deliverExisting', 'notifyWeb', 'aliasFromSubject']
-const STRING_KEYS = ['manualsDir', 'notesDir']
+const STRING_KEYS = ['manualsDir', 'notesDir', 'profileDir']
 
 function resolveConfig(raw) {
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
@@ -342,7 +343,7 @@ export function apply(ctx, rawConfig = {}) {
   }
 
   /** 护栏：loader 若把组合结果写回 profiles/web/cordis.yml，会与 bundle 补丁的 insert 冲突 → 启动快照回滚。 */
-  const cordisYmlPath = join(homedir(), '.dsh', 'profiles', 'web', 'cordis.yml')
+  const cordisYmlPath = join(config.profileDir, 'cordis.yml')
   let cordisSnapshot = null
   try { cordisSnapshot = readFileSync(cordisYmlPath, 'utf8') } catch { cordisSnapshot = null }
   function guardCordisYml() {
