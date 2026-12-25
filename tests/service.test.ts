@@ -1,9 +1,9 @@
 import * as core from '../src/shared/notes-core.mjs'
 import { StudyService } from '../src/main/study'
 import { describe, expect, it, vi } from 'vitest'
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { buildPaths, defaultSettings } from '../src/main/paths'
 import {
   LessonService,
@@ -27,6 +27,89 @@ function tempPaths() {
 function normTitle(title: string): string {
   return title.replace(/\s+/g, '')
 }
+
+describe('clear note trash', () => {
+  function fixture(cleanup: (fn: () => void) => void) {
+    const temp = tempPaths()
+    cleanup(temp.cleanup)
+    const { paths } = temp
+    const service = new LessonService(paths)
+    const dir = join(dirname(paths.statePath), 'note-trash')
+    const put = (name: string, title: string) =>
+      core.atomicWrite(join(dir, name), JSON.stringify({ subject: '数学', block: { title, body: '## ' + title } }))
+    const revisions = () => service.listTrash().items.map(item => item.revision)
+    return { paths, service, dir, put, revisions }
+  }
+
+  it('does nothing on empty, canceled or stale requests', async ({ onTestFinished }) => {
+    const { service, put, revisions } = fixture(onTestFinished)
+    const cancel = vi.fn(async (_count: number) => false)
+    await service.clearTrash([], cancel)
+    expect(cancel).not.toHaveBeenCalled()
+    put('1.json', '一')
+    const before = revisions()
+    expect((await service.clearTrash(before, cancel)).canceled).toBe(true)
+    expect(cancel).toHaveBeenCalledWith(1)
+    put('2.json', '二')
+    await expect(service.clearTrash(before, cancel)).rejects.toThrow('已变化')
+    await expect(service.clearTrash(['../1', '../2'], cancel)).rejects.toThrow('已变化')
+    expect(revisions()).toHaveLength(2)
+    expect(cancel).toHaveBeenCalledTimes(1)
+  })
+
+  it('removes only confirmed snapshots, preserves replaced and new records, and allows retry', async ({ onTestFinished }) => {
+    const { service, put, revisions, dir, paths } = fixture(onTestFinished)
+    put('1.json', '一')
+    put('2.json', '二')
+    const protectedFiles = [join(paths.notesDir, '数学', '一.md'), join(paths.manualsDir, '数学.md'),
+      paths.ledgerPath, paths.statePath, join(paths.userDataDir, 'backups', 'test.zip'),
+      join(dir, 'other.json'), join(dir, '3.json'), join(dir, 'nested', '4.json')]
+    for (const path of protectedFiles) core.atomicWrite(path, '原件')
+    const outcome = await service.clearTrash(revisions(), async count => {
+      expect(count).toBe(2)
+      put('2.json', '被替换')
+      put('5.json', '新加入')
+      return true
+    })
+    expect(outcome).toEqual({ canceled: false, removed: 1, failed: ['2'] })
+    expect(service.listTrash().items.map(item => item.title)).toEqual(['新加入', '被替换'])
+    expect((await service.clearTrash(revisions(), async () => true)).removed).toBe(2)
+    expect(service.listTrash()).toEqual({ items: [], skipped: 1 })
+    for (const path of protectedFiles) expect(readFileSync(path, 'utf8')).toBe('原件')
+  })
+
+  it('keeps invalid records out of both restore and clear', async ({ onTestFinished }) => {
+    const { service, dir, put, revisions } = fixture(onTestFinished)
+    put('1.json', '一')
+    const invalid = JSON.stringify({ subject: '..', block: { title: '二', body: '正文' } })
+    writeFileSync(join(dir, '2.json'), invalid)
+    expect(service.listTrash().skipped).toBe(1)
+    await expect(core.restoreNote(service.noteView(), '2')).rejects.toThrow('损坏')
+    expect((await service.clearTrash(revisions(), async () => true)).removed).toBe(1)
+    expect(readFileSync(join(dir, '2.json'), 'utf8')).toBe(invalid)
+  })
+
+  it('aborts if the workspace changes during confirmation', async ({ onTestFinished }) => {
+    const first = fixture(onTestFinished)
+    const second = fixture(onTestFinished)
+    first.put('1.json', '同名')
+    second.put('1.json', '同名')
+    await expect(first.service.clearTrash(first.revisions(), async () => {
+      first.service.updatePaths(second.paths)
+      return true
+    })).rejects.toThrow('工作区已切换')
+    first.service.updatePaths(first.paths)
+    expect(first.revisions()).toHaveLength(1)
+    expect(second.revisions()).toHaveLength(1)
+  })
+
+  it('rejects a redirected trash directory', ({ onTestFinished }) => {
+    const { paths, service, dir } = fixture(onTestFinished)
+    mkdirSync(dirname(dir), { recursive: true })
+    symlinkSync(paths.stateDir, dir, 'junction')
+    expect(() => service.listTrash()).toThrow('目录异常')
+  })
+})
 
 it('deduplicates saved note snapshots by source and content', () => {
   const { paths, cleanup } = tempPaths()

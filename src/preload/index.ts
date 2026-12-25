@@ -22,6 +22,7 @@ const api: LessonIpcApi = {
   startImport: (payload) => ipcRenderer.invoke(IpcChannels.importStart, payload),
   retryImport: (jobId, limit) => ipcRenderer.invoke(IpcChannels.retryImport, jobId, limit),
   listTrash: () => ipcRenderer.invoke(IpcChannels.listTrash),
+  clearTrash: (revisions) => ipcRenderer.invoke(IpcChannels.clearTrash, revisions),
   restoreNote: (id) => ipcRenderer.invoke(IpcChannels.restoreNote, id),
   studyFromNote: (id) => ipcRenderer.invoke(IpcChannels.studyFromNote, id),
   studyReference: (id, questionId) => ipcRenderer.invoke(IpcChannels.studyReference, id, questionId),

@@ -1,6 +1,6 @@
 // src/shared/notes-core.mjs
 import { createHash } from "node:crypto";
-import { existsSync as existsSync2, mkdirSync as mkdirSync2, readFileSync as readFileSync2, readdirSync, renameSync, rmSync, statSync, writeFileSync as writeFileSync2 } from "node:fs";
+import { existsSync as existsSync2, lstatSync, mkdirSync as mkdirSync2, readFileSync as readFileSync2, readdirSync, renameSync, rmSync, statSync, unlinkSync, writeFileSync as writeFileSync2 } from "node:fs";
 import { dirname as dirname2, join } from "node:path";
 
 // src/shared/md2docx.mjs
@@ -13632,19 +13632,79 @@ async function recategorizeNote(view, { subject, title, toSubject, create }) {
 function trashDir(view) {
   return join(dirname2(view.statePath), "note-trash");
 }
-function listTrash(view) {
+function checkTrashDir(dir) {
+  for (const path of [dirname2(dirname2(dir)), dirname2(dir), dir]) {
+    const info = lstatSync(path, { throwIfNoEntry: false });
+    if (!info) return false;
+    if (!info.isDirectory() || info.isSymbolicLink()) throw new Error("\u56DE\u6536\u7AD9\u76EE\u5F55\u5F02\u5E38\uFF0C\u5DF2\u505C\u6B62\u64CD\u4F5C");
+  }
+  return true;
+}
+function validTrashRecord(item) {
+  return typeof item?.subject === "string" && item.subject.trim() !== "" && !/[\\/:]/.test(item.subject) && !/^\.+$/.test(item.subject) && typeof item.block?.title === "string" && item.block.title.trim() !== "" && typeof item.block.body === "string";
+}
+function trashRecord(file, id) {
+  if (!lstatSync(file).isFile()) return null;
+  const data = readFileSync2(file);
+  let item;
+  try {
+    item = JSON.parse(data.toString("utf8"));
+  } catch {
+    return null;
+  }
+  if (!validTrashRecord(item)) return null;
+  const revision = createHash("sha256").update(file).update("\0").update(data).digest("hex");
+  return { id, title: item.block.title, subject: item.subject, revision };
+}
+function scanTrash(view) {
   const dir = trashDir(view);
-  if (!existsSync2(dir)) return [];
-  return readdirSync(dir).filter((name) => /^\d+\.json$/.test(name)).sort().reverse().flatMap((name) => {
-    const item = readJsonSafe(join(dir, name), null);
-    return item?.block ? [{ id: name.slice(0, -5), title: item.block.title, subject: item.subject }] : [];
-  });
+  const items = [];
+  let skipped = 0;
+  if (!checkTrashDir(dir)) return { items, skipped };
+  for (const name of readdirSync(dir).sort().reverse()) {
+    if (!/^\d+\.json$/.test(name)) continue;
+    try {
+      const item = trashRecord(join(dir, name), name.slice(0, -5));
+      if (item) items.push(item);
+      else skipped++;
+    } catch {
+      skipped++;
+    }
+  }
+  return { items, skipped };
+}
+function listTrash(view) {
+  return scanTrash(view).items;
+}
+function clearTrash(view, confirmed) {
+  const dir = trashDir(view);
+  const failed = [];
+  let removed = 0;
+  if (!checkTrashDir(dir)) return { removed, failed: confirmed.map((item) => item.id) };
+  for (const { id, revision } of confirmed) {
+    if (typeof id !== "string" || !/^\d+$/.test(id)) throw new Error("\u56DE\u6536\u7AD9\u7F16\u53F7\u65E0\u6548");
+    const file = join(dir, id + ".json");
+    try {
+      const current = trashRecord(file, id);
+      if (!current || current.revision !== revision) {
+        failed.push(id);
+        continue;
+      }
+      unlinkSync(file);
+      removed++;
+    } catch {
+      failed.push(id);
+    }
+  }
+  return { removed, failed };
 }
 async function restoreNote(view, id) {
   if (!/^\d+$/.test(id)) throw new Error("\u56DE\u6536\u7AD9\u7F16\u53F7\u65E0\u6548");
   const path = join(trashDir(view), id + ".json");
+  if (!checkTrashDir(trashDir(view)) || !lstatSync(path, { throwIfNoEntry: false })?.isFile())
+    throw new Error("\u6062\u590D\u8BB0\u5F55\u4E0D\u5B58\u5728\u6216\u5DF2\u635F\u574F");
   const item = readJsonSafe(path, null);
-  if (!item?.block?.title || !item.subject || /[\\/:]/.test(item.subject) || /^\.+$/.test(item.subject))
+  if (!validTrashRecord(item))
     throw new Error("\u6062\u590D\u8BB0\u5F55\u4E0D\u5B58\u5728\u6216\u5DF2\u635F\u574F");
   const { subject, block, video, entry, content } = item;
   const { title } = block;
@@ -13746,6 +13806,7 @@ export {
   buildIndexMarkdown,
   buildManual,
   buildOverview,
+  clearTrash,
   deleteNote,
   ensureDir,
   errText,
@@ -13774,6 +13835,7 @@ export {
   restoreNote,
   safeSegment,
   saveNoteBody,
+  scanTrash,
   splitManual,
   stamp,
   truncate,

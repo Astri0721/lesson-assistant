@@ -22,6 +22,7 @@ export const IpcChannels = {
   importStart: 'import:start',
   retryImport: 'import:retry',
   listTrash: 'notes:trash',
+  clearTrash: 'notes:clear-trash',
   restoreNote: 'notes:restore',
   studyFromNote: 'study:from-note',
   studyReference: 'study:reference',
@@ -247,7 +248,8 @@ export interface LessonIpcApi {
   resolveImport: (input: string) => Promise<ResolveImportResult>
   startImport: (payload: ImportStartPayload) => Promise<ImportStartResult>
   retryImport: (jobId: string, limit: number) => Promise<ImportStartResult>
-  listTrash: () => Promise<{ id: string; title: string; subject: string }[]>
+  listTrash: () => Promise<{ items: { id: string; title: string; subject: string; revision: string }[]; skipped: number }>
+  clearTrash: (revisions: string[]) => Promise<{ canceled: boolean; removed: number; failed: string[] }>
   restoreNote: (id: string) => Promise<ActionOkResult>
   studyFromNote: (id: string) => Promise<{ id: string; duplicate: boolean }>
   studyReference: (id: string, questionId: string) => Promise<{ label: string; text: string }>

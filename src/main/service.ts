@@ -300,7 +300,21 @@ export class LessonService {
   /* ── 快照 ── */
 
   listTrash() {
-    return this.core().listTrash(this.noteView())
+    return this.core().scanTrash(this.noteView())
+  }
+
+  async clearTrash(revisions: unknown, confirm: (count: number) => Promise<boolean>) {
+    const view = this.noteView()
+    const records = this.core().listTrash(view)
+    if (!Array.isArray(revisions) || revisions.length !== records.length ||
+        records.some((record, i) => record.revision !== revisions[i])) {
+      throw new Error('回收站内容已变化，请核对列表后重试')
+    }
+    if (!records.length || !await confirm(records.length)) {
+      return { canceled: true, removed: 0, failed: [] }
+    }
+    if (view.statePath !== this.paths.statePath) throw new Error('工作区已切换，已取消清空')
+    return { canceled: false, ...this.core().clearTrash(view, records) }
   }
 
   restoreNote(id: string) {

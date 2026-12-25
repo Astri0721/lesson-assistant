@@ -111,15 +111,46 @@ async function save() {
 }
 
 const trashOpen = ref(false)
-const trash = ref<Awaited<ReturnType<typeof window.lessonApi.listTrash>>>([])
+const clearing = ref(false)
+const trash = ref<Awaited<ReturnType<typeof window.lessonApi.listTrash>>['items']>([])
+const skipped = ref(0)
+const trashError = ref('')
 async function showTrash() {
   try {
-    trash.value = await window.lessonApi.listTrash()
+    const result = await window.lessonApi.listTrash()
+    trash.value = result.items
+    skipped.value = result.skipped
+    trashError.value = ''
     trashOpen.value = true
-  } catch (e) { message.error(String(e)) }
+  } catch (e) {
+    trash.value = []
+    skipped.value = 0
+    trashError.value = e instanceof Error ? e.message : String(e)
+    trashOpen.value = true
+  }
+}
+
+async function clearTrash() {
+  if (busy.value || clearing.value || !trash.value.length) return
+  clearing.value = true
+  try {
+    const result = await window.lessonApi.clearTrash(trash.value.map(item => item.revision))
+    if (result.canceled) return
+    if (result.failed.length) {
+      message.warning(`已清理 ${result.removed} 条，${result.failed.length} 条未清理。请核对后重试。`)
+    } else {
+      message.success(`已清理 ${result.removed} 条回收站记录`)
+    }
+  } catch (error) {
+    message.error(error instanceof Error ? error.message : String(error))
+  } finally {
+    if (trashOpen.value) await showTrash()
+    clearing.value = false
+  }
 }
 
 async function restore(id: string) {
+  if (busy.value || clearing.value) return
   busy.value = true
   try {
     const result = await window.lessonApi.restoreNote(id)
@@ -215,11 +246,25 @@ async function recategorize() {
       <div class="list-head">
         <n-button size="small" @click="showTrash">回收站</n-button>
         <NModal v-model:show="trashOpen" preset="card" title="笔记回收站" style="width:min(540px,92vw)">
-          <p v-if="!trash.length">回收站为空</p>
-          <div v-for="item in trash" :key="item.id" class="trash-row">
-            <span>{{ item.subject }} · {{ item.title }}</span>
-            <n-button size="small" :disabled="busy" @click="restore(item.id)">还原</n-button>
+          <div class="trash-list">
+            <p v-if="trashError" role="alert">{{ trashError }}</p>
+            <p v-else-if="skipped" role="status">已保留 {{ skipped }} 条异常或无法读取的记录。</p>
+            <p v-else-if="!trash.length">回收站为空</p>
+            <div v-for="item in trash" :key="item.id" class="trash-row">
+              <span>{{ item.subject }} · {{ item.title }}</span>
+              <n-button size="small" :disabled="busy || clearing" @click="restore(item.id)">还原</n-button>
+            </div>
           </div>
+          <template #footer>
+            <div class="trash-row">
+              <n-button v-if="trashError || skipped" size="small" :disabled="busy || clearing" @click="showTrash">重新读取</n-button>
+              <span v-else aria-live="polite">共 {{ trash.length }} 条</span>
+              <n-button size="small" type="error" secondary :disabled="!trash.length || busy || clearing" :loading="clearing" @click="clearTrash">
+                <template #icon><AppIcon name="trash" :size="15" /></template>
+                清空回收站
+              </n-button>
+            </div>
+          </template>
         </NModal>
         <div class="search-field">
           <AppIcon name="search" :size="14" />
@@ -352,7 +397,10 @@ async function recategorize() {
   padding: 12px 10px 8px;
 }
 
+.trash-list { max-height: 50vh; overflow-y: auto; overflow-wrap: anywhere }
 .trash-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 0; overflow-wrap:anywhere }
+.trash-row > span { min-width: 0 }
+.trash-row > button { flex-shrink: 0 }
 .list-head {
   display: flex;
   flex-direction: column;

@@ -346,7 +346,7 @@ async function finishDraft(choice: 'save' | 'discard') {
         <div class="boot-panel">
           <div class="boot-head">
             <span>SYSTEM BOOT // SELF CHECK</span>
-            <span>v0.5</span>
+            <span v-if="store.snapshot?.dsh?.build">v{{ store.snapshot.dsh.build.version }}</span>
           </div>
           <div class="boot-log">
             <p v-for="(line, index) in bootLines" :key="index">
