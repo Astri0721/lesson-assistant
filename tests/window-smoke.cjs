@@ -18,6 +18,14 @@ ipcMain.handle('state:get', () => ({
   pipeline: { stages: [] }, import: { results: [], state: 'idle' }, study: { items: [item] },
 }))
 ipcMain.handle('note:get', () => ({ ok: true, note }))
+let trash = []
+ipcMain.handle('notes:trash', () => ({ items: trash, skipped: 0 }))
+ipcMain.handle('notes:clear-trash', (_event, revisions) => {
+  assert.deepEqual(revisions, trash.map(item => item.revision))
+  const removed = trash.length
+  trash = []
+  return { canceled: false, removed, failed: [] }
+})
 ipcMain.handle('study:detail', () => ({ ok: true, detail: { meta: item } }))
 
 async function exercise() {
@@ -104,6 +112,34 @@ async function exercise() {
         }
         return [innerWidth,innerHeight,devicePixelRatio]
       })()`)
+      if (variant === 0 && width <= 960) {
+        trash = Array.from({ length: 20 }, (_, i) => ({ id: String(i), title, subject: '数学', revision: 'v' + i }))
+        await run(`(async () => {
+          const wait = async selector => {
+            for (let i = 0; i < 100; i++) {
+              const el = document.querySelector(selector)
+              if (el?.offsetWidth) return el
+              await new Promise(resolve => setTimeout(resolve, 40))
+            }
+            throw new Error('missing ' + selector)
+          }
+          document.querySelector('.nav-item[title="笔记管理"]').click()
+          const back = await wait('.notes-layout .back-list')
+          back.click()
+          const openTrash = await wait('.list-head button')
+          openTrash.click()
+          const list = await wait('.trash-list')
+          if (list.scrollHeight <= list.clientHeight) throw new Error('expected scrollable trash')
+          const clear = await wait('.n-card__footer button')
+          const rect = clear.getBoundingClientRect()
+          if (rect.bottom > innerHeight || !clear.textContent.includes('清空回收站') || clear.disabled)
+            throw new Error('clear button unavailable')
+          clear.click()
+          await wait('.trash-list p')
+          if (!clear.disabled) throw new Error('clear button enabled when empty')
+        })()`)
+        assert.equal(trash.length, 0)
+      }
       console.log(report)
       assert.deepEqual(report.slice(0, 2), [width, height])
       assert.ok(Math.abs(report[2] - scale) < 0.001)

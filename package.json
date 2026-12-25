@@ -1,6 +1,6 @@
 {
   "name": "lesson-assistant",
-  "version": "0.6.3",
+  "version": "0.6.4",
   "private": true,
   "description": "课程助手 — B站课程笔记的桌面管家（Electron + DSH 插件）",
   "author": "lesson-assistant",
